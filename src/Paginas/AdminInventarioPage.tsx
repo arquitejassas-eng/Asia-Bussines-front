@@ -697,6 +697,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                   <table className="inventario-tabla">
                     <thead>
                       <tr>
+                        <th>Sale de</th>
                         <th>Destino</th>
                         <th>Contenido</th>
                         <th>Estado</th>
@@ -705,10 +706,11 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                     </thead>
                     <tbody>
                       {c.enviosEnviados.length === 0 ? (
-                        <tr><td colSpan={4} className="inventario-vacio">No has creado envíos todavía.</td></tr>
+                        <tr><td colSpan={5} className="inventario-vacio">No has creado envíos todavía.</td></tr>
                       ) : (
                         c.enviosEnviados.map((e) => (
                           <tr key={e.id}>
+                            <td>Sin repartir{e.enviadoPor ? <><br /><small>{e.enviadoPor}</small></> : null}</td>
                             <td>{e.bodegaDestinoNombre || e.bodegaDestinoId}</td>
                             <td><ContenidoEnvio items={e.items} /></td>
                             <td>{ETIQUETAS_ESTADO_ENVIO[e.estado] || e.estado}</td>
