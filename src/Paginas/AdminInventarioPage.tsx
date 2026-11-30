@@ -651,15 +651,6 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                       historialRollo={historial.historialRollo}
                     />
                   )}
-                  <p className="inventario-carga-ayuda" style={{ marginTop: "0.5rem" }}>
-                    En cada sede se muestran los metros disponibles y, debajo, cuántos rollos de esa
-                    clasificación hay ahí. Si hay cotizaciones apartadas, se ve cuánto está apartado y
-                    cuánto queda <strong>libre para vender</strong>.{c.empresaResumen
-                      ? " Con el filtro de empresa se descuenta solo lo apartado de esa empresa."
-                      : " Las columnas Arquitejas y Asia muestran lo libre de cada empresa en cada código (lo físico de sus rollos menos lo apartado de sus cotizaciones)."} El peso es el peso ACTUAL de esos rollos (según lo que les
-                    queda hoy, no el peso con el que llegaron) — dale clic a ▼ para ver cada rollo
-                    individual con su propio peso, bodega y referencia.
-                  </p>
                   {c.comparativo.rollosSinPesoActualTotal > 0 && (
                     <p className="inventario-carga-ayuda" style={{ marginTop: "0.25rem" }}>
                       ⚠ {c.comparativo.rollosSinPesoActualTotal} rollo{c.comparativo.rollosSinPesoActualTotal === 1 ? "" : "s"} no
