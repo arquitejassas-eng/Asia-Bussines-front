@@ -16,7 +16,7 @@ import PanelRegistrarSalida from "../Componentes/PanelRegistrarSalida";
 import PanelSepararCotizacion from "../Componentes/PanelSepararCotizacion";
 import PanelUnirCotizacion from "../Componentes/PanelUnirCotizacion";
 import Paginacion from "../Componentes/Paginacion";
-import { factorIva, numeroSinEmpresa, useApartados } from "../Hooks/useApartados";
+import { esStockEnVezDeProducir, factorIva, numeroSinEmpresa, useApartados } from "../Hooks/useApartados";
 import { contarNotificacionesBarraLateral } from "../Utils/notificaciones";
 import { calcularSolicitudesPendientes, calcularStockParaAlistar, esColonial, metrosDeLinea, pideCorte } from "../Utils/produccion";
 import "../Style/Inventario.css";
@@ -1476,12 +1476,12 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
 
               <h3 className="apartado-form-seccion">
                 <span className="apartado-form-paso">2</span> Productos
-                <span className="apartado-form-contador">{a.formulario.items.length}</span>
+                <span className="apartado-form-contador">{a.formulario.items.filter((i) => !esStockEnVezDeProducir(i)).length}</span>
               </h3>
-              {a.formulario.items.map((item, indice) => (
+              {a.formulario.items.map((item, indice) => esStockEnVezDeProducir(item) ? null : (
                 <div key={indice} className="apartado-item">
                   <div className="apartado-item-cabecera">
-                  <span className="apartado-item-numero">Producto {indice + 1}</span>
+                  <span className="apartado-item-numero">Producto {a.formulario.items.slice(0, indice + 1).filter((i) => !esStockEnVezDeProducir(i)).length}</span>
                   {item.id && (item.metrosConsumidos || item.stockDescontado) ? (
                     <p className="apartado-linea-con-salida">
                       ✓ Esta línea ya tiene salida{item.stockDescontado ? " (stock descontado)" : `: ${item.metrosConsumidos} m`}.

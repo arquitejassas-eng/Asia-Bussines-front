@@ -1786,7 +1786,16 @@ def completar_con_stock(
     nuevos_metros = metros_de_linea(nueva_cantidad, item.medida, item.tipo_producto, item.descripcion) if nueva_cantidad > 0 else 0.0
     if nuevos_metros + 0.005 < (item.metros_consumidos or 0):
         raise HTTPException(status_code=400, detail="Esa línea ya tiene producido más de lo que quedaría: revisa la cantidad.")
-    descripcion_linea = item.descripcion
+    if item.siigo_cantidad is None:
+        # La línea original se sigue cobrando en Siigo por todas las unidades
+        # (la de stock va "incluida"): se fija su cantidad antes de bajarla.
+        from app.services.siigo_cotizacion import cantidad_sugerida
+        sugerida = cantidad_sugerida(
+            db, apartado.empresa, modalidad=getattr(item.modalidad, "value", item.modalidad),
+            codigo_interno=item.codigo_interno, descripcion=item.descripcion or "", cantidad=item.cantidad or 0,
+            medida=item.medida, tipo_producto=item.tipo_producto, producto_id=item.producto_id, rollo_id=item.rollo_id)
+        if sugerida.get("cantidad") is not None:
+            item.siigo_cantidad = sugerida["cantidad"]
     if nueva_cantidad > 0:
         item.descripcion = _cantidad_en_descripcion(item.descripcion, item.cantidad, nueva_cantidad)
         item.cantidad = nueva_cantidad
@@ -1796,8 +1805,10 @@ def completar_con_stock(
         db.delete(item)
     linea_stock = ApartadoItem(
         modalidad=ModalidadApartado.POR_STOCK, producto_id=producto.id, cantidad=cantidad,
-        descripcion=f"{cantidad} {producto.descripcion} (de stock, en vez de producir: {descripcion_linea[:80]})",
+        descripcion=f"{cantidad} {producto.descripcion} (de stock)",
         empresa_material=empresa_material_de(producto.empresa, apartado.empresa),
+        # Se cobra en Siigo con la línea original (que conserva su cantidad y valor).
+        siigo_incluido=True,
     )
     apartado.items.append(linea_stock)
     if sin_existencia:

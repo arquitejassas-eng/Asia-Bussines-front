@@ -99,6 +99,12 @@ type ApartadoItem = {
   /** Producida en otra bodega y pasada a esta parte (y si todavía viene en camino). */
   producidaEnNombre?: string; enCamino?: boolean;
 };
+/** Línea que Planta sacó de stock en vez de producir ("Completar con stock"):
+ * en el formulario no se muestra como otro producto. */
+export function esStockEnVezDeProducir(it: { modalidad: string; descripcion: string }): boolean {
+  return it.modalidad === "por_stock" && /\(de stock(, en vez de producir:.*)?\)\s*$/.test(it.descripcion || "");
+}
+
 export type RolloParaApartar = {
   id: number; identificadorRollo: string; codigoInterno: string; descripcion: string;
   colorMaterial: string; empresa: string; pesoNeto: number | null; metrosDisponibles: number;
@@ -332,7 +338,9 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         // Lámina lisa sin conversión = queda lisa ("lisa" en el formulario, "" en el servidor).
         convertirEn: it.tipoProducto === "lamina_lisa" && !it.convertirEn ? "lisa" : (it.convertirEn || "caballete"), bodegaConversionId: it.bodegaConversionId ? String(it.bodegaConversionId) : "",
         laminasConvertidas: it.laminasConvertidas,
-        siigoProducto: it.siigoProducto || "", siigoIncluido: it.siigoIncluido,
+        siigoProducto: it.siigoProducto || "",
+        // La que Planta sacó de stock en vez de producir se cobra en la línea original.
+        siigoIncluido: it.siigoIncluido || (esStockEnVezDeProducir(it) && it.precio == null),
         valorLinea: it.precio == null || it.siigoCantidad == null ? ""
           : String(Math.round(it.precio * it.siigoCantidad * factorIva(siigo.impuestos?.iva) * 100) / 100).replace(".", ","),
         siigoCantidad: it.siigoCantidad == null ? "" : String(it.siigoCantidad), siigoCantidadManual: it.siigoCantidad != null,
