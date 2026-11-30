@@ -1414,7 +1414,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                 {a.puedeCrearApartados && (
                   <button className="boton-secundario" onClick={() => a.abrirFormularioApartado(false, "", true)}
                     title="El cliente trae su material y solo se le cobra la fabricación">
-                    + Fabricación con material del cliente
+                    + Maquila
                   </button>
                 )}
                 {a.puedeCrearApartados && (
@@ -1439,7 +1439,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               <h2 className="inventario-form-subtitulo">
                 {a.formulario.trasladoA ? (a.editandoId ? `Editar traslado ${a.formulario.numeroCotizacion}` : `Nuevo traslado a ${a.formulario.trasladoA || "otra bodega"}`) : a.formulario.ordenInterna
                   ? (a.editandoId ? `Editar orden ${a.formulario.numeroCotizacion}` : "Nueva orden de producción interna")
-                  : a.formulario.maquila ? (a.editandoId ? `Editar cotización ${a.formulario.numeroCotizacion} (material del cliente)` : "Nueva fabricación con material del cliente")
+                  : a.formulario.maquila ? (a.editandoId ? `Editar maquila ${a.formulario.numeroCotizacion}` : "Nueva maquila")
                   : a.editandoId ? `Editar cotización ${a.formulario.numeroCotizacion}` : "Nuevo apartado"}
               </h2>
               {a.formulario.trasladoA !== "" && (
