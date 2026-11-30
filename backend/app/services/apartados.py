@@ -1875,6 +1875,9 @@ def separar_apartado(db: Session, apartado_id: int, datos: SepararApartadoReques
     if original.estado not in ESTADOS_SEPARABLES:
         raise HTTPException(status_code=400, detail="Esta cotización ya fue entregada o anulada: no se puede separar.")
     producida = original.estado == EstadoApartado.PRODUCCION_TERMINADA
+    if original.maquila:
+        raise HTTPException(status_code=400, detail="Una maquila (material del cliente) no se separa: su material y su cuadre "
+                                                    "van con la cotización. Dale la salida completa o edítala.")
     if usuario.rol != RolUsuario.ADMIN_INVENTARIO and not producida:
         raise HTTPException(status_code=403, detail="Solo Admin Inventario puede separar una cotización que no ha terminado su producción.")
 
@@ -2008,6 +2011,9 @@ def unir_apartado(db: Session, apartado_id: int, datos: UnirApartadoRequest, usu
             raise HTTPException(status_code=400, detail=f"La cotización {ap.numero_cotizacion} ya fue entregada o anulada: no se puede unir.")
         if ap.orden_interna:
             raise HTTPException(status_code=400, detail="Las órdenes de producción interna no se unen con cotizaciones.")
+        if ap.maquila:
+            raise HTTPException(status_code=400, detail="Una maquila (material del cliente) no se une con otra cotización: "
+                                                        "su material y su cuadre son solo de ella.")
     if origen.estado != destino.estado:
         raise HTTPException(
             status_code=400,
@@ -2160,6 +2166,9 @@ def eliminar_apartado_cancelado(db: Session, apartado_id: int, usuario: Usuario)
     apartado = db.query(Apartado).filter(Apartado.id == apartado_id).with_for_update().populate_existing().one()
     if apartado.estado != EstadoApartado.CANCELADO:
         raise HTTPException(status_code=400, detail="Solo se pueden eliminar cotizaciones anuladas. Anúlala primero.")
+    if apartado.maquila and db.query(Rollo.id).filter(Rollo.maquila_apartado_id == apartado.id).first():
+        raise HTTPException(status_code=400, detail="Esta maquila tiene material del cliente registrado: no se puede eliminar, "
+                                                    "así queda el registro de lo que trajo y de lo que se le devolvió.")
     if es_unida(apartado):
         raise HTTPException(
             status_code=400,
@@ -2442,6 +2451,8 @@ def enviar_parte_a_bodega(db: Session, apartado_id: int, *, bodega_destino_id: i
         raise HTTPException(status_code=400, detail="Solo se envía a otra bodega cuando la producción ya está terminada.")
     if apartado.orden_interna or apartado.traslado_a:
         raise HTTPException(status_code=400, detail="Una orden interna o un traslado a San Gil no se envía a otra bodega.")
+    if apartado.maquila:
+        raise HTTPException(status_code=400, detail="Una maquila se entrega en la bodega donde el cliente dejó su material.")
     if any(item.rollo_id for item in apartado.items):
         raise HTTPException(status_code=400, detail="Esta parte lleva un rollo completo: el rollo se traslada como rollo (pedir traslado), no así.")
     if apartado.envio_estado == ENVIO_EN_CAMINO:

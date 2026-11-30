@@ -62,7 +62,9 @@ def inventario_de_bodega(
         termino = f"%{busqueda.lower()}%"
         consulta = consulta.filter(Producto.descripcion.ilike(termino) | Producto.codigo.ilike(termino))
     productos = list(consulta.all())
-    rollos = db.query(Rollo).filter(Rollo.bodega_id == bodega_id, Rollo.metros_disponibles > 0).all()
+    # El material de clientes (maquila) no es inventario nuestro: no se muestra ni se pide.
+    rollos = db.query(Rollo).filter(Rollo.bodega_id == bodega_id, Rollo.metros_disponibles > 0,
+                                    Rollo.maquila_apartado_id.is_(None)).all()
     espesores = {e.espesor: e for e in db.query(TablaEspesorEquivalencia).all()}
     filas_rollos = []
     for rollo in rollos:

@@ -695,7 +695,8 @@ def rollos_para_devolver_a_tercero(db: Session, prestamo_id: int, buscar: str = 
     prestó (si todavía tiene metros) y los de la empresa que debe, del mismo
     código o que coincidan con lo buscado (referencia o código)."""
     prestamo = _prestamo_de_tercero_pendiente(db, prestamo_id)
-    consulta = db.query(Rollo).filter(Rollo.metros_disponibles > 0.005, Rollo.bodega_id.isnot(None))
+    # El material de un cliente (maquila) no se usa para pagarle a nadie.
+    consulta = db.query(Rollo).filter(Rollo.metros_disponibles > 0.005, Rollo.bodega_id.isnot(None), Rollo.maquila_apartado_id.is_(None))
     texto = " ".join((buscar or "").split())
     if texto:
         consulta = consulta.filter(or_(Rollo.identificador_rollo.ilike(f"%{texto}%"), Rollo.codigo_interno.ilike(f"%{texto}%")))

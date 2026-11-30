@@ -75,7 +75,7 @@ def _resumen_bodega(
     agotados = srv_productos.productos_agotados(db, bid)
     ids_agotados = {p.id for p in agotados}
     bajo_minimo = [p for p in srv_productos.productos_bajo_minimo(db, bid) if p.id not in ids_agotados]
-    rollos = db.query(Rollo).filter(coincide_bodega(Rollo.bodega_id, bid)).all()
+    rollos = db.query(Rollo).filter(coincide_bodega(Rollo.bodega_id, bid), Rollo.maquila_apartado_id.is_(None)).all()
     return _con_aviso({
         "total_productos": len(productos),
         "productos_agotados": len(agotados),
@@ -132,7 +132,7 @@ def _buscar_rollos(
     bid, error, aviso = _resolver_bodega(db, es_admin_inventario, bodega_id_propio, bodega_id, bodega_nombre)
     if error:
         return {"error": error}
-    consulta = db.query(Rollo).filter(coincide_bodega(Rollo.bodega_id, bid))
+    consulta = db.query(Rollo).filter(coincide_bodega(Rollo.bodega_id, bid), Rollo.maquila_apartado_id.is_(None))
     if termino:
         patron = f"%{termino}%"
         consulta = consulta.filter(

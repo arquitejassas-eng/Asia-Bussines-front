@@ -456,6 +456,8 @@ def actualizar_empresa(
     """Corrige la empresa dueña del rollo cuando la referencia no la traía
     o se dedujo mal (normalmente se llena sola al crear el rollo)."""
     rollo = _rollo_de_mi_bodega(db, rollo_id, usuario)
+    if rollo.maquila_apartado_id:
+        raise HTTPException(status_code=400, detail="Es material de un cliente (maquila): su empresa es la de su cotización y no se cambia.")
     rollo.empresa = datos.empresa.strip().upper()
     db.commit()
     db.refresh(rollo)

@@ -202,6 +202,12 @@ def procesar_filas(df: pd.DataFrame, mapeo: dict[str, str], db, bodega_id: int |
         lote = _texto(fila, mapeo, "lote")
 
         existente = existentes.get(identificador_rollo)
+        if existente is not None and existente.maquila_apartado_id:
+            # Material de un cliente (maquila): no es inventario nuestro, el Excel no lo toca.
+            resultado.diferencias.append(DiferenciaRollo(
+                numero_fila, identificador_rollo, "Material de un cliente (maquila)", "no se cambia", "se ignoró esta fila",
+            ))
+            continue
         if existente:
             # El rollo ya existe: sus METROS y su CÓDIGO no se tocan. La app
             # es la que sabe lo consumido desde la última carga (consumos,
