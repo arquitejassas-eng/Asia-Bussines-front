@@ -20,6 +20,11 @@ type Apartado = {
 const ACTIVAS = ["apartado", "enviado_a_produccion", "en_produccion"];
 // Ya no se va a fabricar más: lo que sobre se puede devolver (igual que el backend).
 const PARA_DEVOLVER = ["produccion_terminada", "entregado", "cancelado"];
+// Compacto: letra pequeña y color neutro (no es un error).
+const CAJA = { marginTop: "0.4rem", padding: "0.35rem 0.5rem", fontSize: "0.76rem", lineHeight: 1.35,
+  border: "1px solid #e6dccb", borderRadius: 6, background: "#fbf8f2", color: "#4a3d30" } as const;
+const ENLACE = { background: "none", border: "none", padding: 0, color: "#9a4a1f", cursor: "pointer", fontSize: "0.74rem", textDecoration: "underline" } as const;
+const BOTON = { padding: "0.2rem 0.55rem", fontSize: "0.74rem", border: "1px solid #c9b89c", borderRadius: 6, background: "#fff", color: "#6b3f1d", cursor: "pointer" } as const;
 const num = (n: number | null | undefined, decimales = 2) =>
   n == null ? "—" : n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
 
@@ -39,6 +44,21 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
   const estadoPorCodigo = estadoDelMaterial(apartado);
   // Aviso de lo último que se recibió (se queda hasta que se recibe otro o se recarga).
   const [aviso, setAviso] = useState("");
+  const [verDetalle, setVerDetalle] = useState(false);
+
+  // "2 rollos · 400 m · ✓ completo (sobran 300 m)" / "falta que traiga 80 m" / "aún no lo trae".
+  function resumen() {
+    const rollos = material?.rollos.length ?? 0;
+    const pide = estadoPorCodigo.reduce((t, e) => t + e.pide, 0);
+    const hay = estadoPorCodigo.reduce((t, e) => t + e.hay, 0);
+    const falta = estadoPorCodigo.reduce((t, e) => t + Math.max(e.pide - e.hay, 0), 0);
+    const recibido = rollos ? `${rollos} rollo${rollos === 1 ? "" : "s"} · ${num(material?.metrosRecibidos)} m` : "";
+    if (!activa) return recibido ? `${recibido}${quedan > 0.005 ? ` · quedan ${num(quedan)} m` : ""}` : "no se recibió";
+    if (!rollos) return `aún no lo trae (faltan ${num(falta)} m)`;
+    if (falta > 0.005) return `${recibido} · ⏳ faltan ${num(falta)} m`;
+    if (pide <= 0.005) return `${recibido} · ✓ ya se fabricó todo`;
+    return `${recibido} · ✓ completo${hay - pide > 0.005 ? ` (sobran ${num(hay - pide)} m)` : ""}`;
+  }
 
   async function devolver() {
     setDevolviendo(false);
@@ -52,56 +72,45 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
   }
 
   return (
-    <div className="apartado-faltantes" style={{ background: "transparent" }}>
-      <strong>🧱 Material del cliente</strong>
-      {material && material.rollos.length > 0 ? (
-        <>
-          <ul>
-            {material.rollos.map((r) => (
-              <li key={r.id}>
-                Rollo <strong>{r.referencia}</strong> ({r.codigo}): trajo {num(r.metrosRecibidos)} m
-                {r.kilosRecibidos ? ` (${num(r.kilosRecibidos, 0)} kg)` : ""} · usados {num(r.metrosUsados)} m
-                {r.metrosDevueltos > 0 ? ` · devueltos ${num(r.metrosDevueltos)} m` : ""}
-                {r.metrosQuedan > 0 ? ` · quedan ${num(r.metrosQuedan)} m` : ""}
-              </li>
-            ))}
-          </ul>
-          <p style={{ margin: "0.25rem 0 0" }}>
-            <strong>Cuadre:</strong> trajo {num(material.metrosRecibidos)} m
-            {conKilos ? ` (${num(material.kilosRecibidos, 1)} kg)` : ""} = fabricado {num(material.metrosUsados)} m
-            {conKilos ? ` (${num(material.kilosUsados, 1)} kg)` : ""} + devuelto {num(material.metrosDevueltos)} m
-            {conKilos ? ` (${num(material.kilosDevueltos, 1)} kg)` : ""}
-            {quedan > 0 ? ` + queda en la bodega ${num(quedan)} m${conKilos ? ` (${num(material.kilosQuedan, 1)} kg)` : ""}` : ""}
+    <div style={CAJA}>
+      {/* Una línea de resumen; el detalle (rollos y cuadre) solo si se abre. */}
+      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+        <span>🧱 <strong>Material del cliente:</strong> {resumen()}</span>
+        {material && material.rollos.length > 0 && (
+          <button type="button" onClick={() => setVerDetalle((v) => !v)} style={ENLACE}>
+            {verDetalle ? "Ocultar ▲" : "Ver detalle ▼"}
+          </button>
+        )}
+      </div>
+      {verDetalle && material && material.rollos.length > 0 && (
+        <div style={{ marginTop: "0.25rem" }}>
+          {material.rollos.map((r) => (
+            <div key={r.id}>
+              · {r.referencia} ({r.codigo}): trajo {num(r.metrosRecibidos)} m{r.kilosRecibidos ? ` (${num(r.kilosRecibidos, 0)} kg)` : ""}
+              {" "}· usados {num(r.metrosUsados)} m{r.metrosDevueltos > 0 ? ` · devueltos ${num(r.metrosDevueltos)} m` : ""}
+              {r.metrosQuedan > 0 ? ` · quedan ${num(r.metrosQuedan)} m` : ""}
+            </div>
+          ))}
+          <div style={{ marginTop: "0.15rem" }}>
+            Cuadre: trajo {num(material.metrosRecibidos)} m{conKilos ? ` (${num(material.kilosRecibidos, 1)} kg)` : ""}
+            {" "}= fabricado {num(material.metrosUsados)} m{conKilos ? ` (${num(material.kilosUsados, 1)} kg)` : ""}
+            {" "}+ devuelto {num(material.metrosDevueltos)} m{conKilos ? ` (${num(material.kilosDevueltos, 1)} kg)` : ""}
+            {quedan > 0 ? ` + queda ${num(quedan)} m${conKilos ? ` (${num(material.kilosQuedan, 1)} kg)` : ""}` : ""}
             {material.metrosMerma > 0 ? ` + merma ${num(material.metrosMerma)} m${conKilos ? ` (${num(material.kilosMerma, 1)} kg)` : ""}` : ""}
-          </p>
-        </>
-      ) : (
-        <p style={{ margin: "0.25rem 0 0" }}>Todavía no se ha recibido material del cliente.</p>
+          </div>
+        </div>
       )}
-      {activa && estadoPorCodigo.map((e) => (
-        <p key={e.codigo} style={{ margin: "0.25rem 0 0" }}>
-          {e.pide <= 0.005
-            ? <>✓ Ya se fabricó todo lo de {e.codigo}.</>
-            : e.hay + 0.005 >= e.pide
-              ? <>✓ <strong>Ya está todo el material</strong> de {e.codigo}: falta fabricar {num(e.pide)} m y hay {num(e.hay)} m del cliente
-                {e.hay - e.pide > 0.005 ? ` (sobran ${num(e.hay - e.pide)} m, que se le devuelven al final)` : ""}.</>
-              : <>⏳ Falta que el cliente traiga <strong>{num(e.pide - e.hay)} m</strong> de {e.codigo}: falta fabricar {num(e.pide)} m y hay {num(e.hay)} m.</>}
-        </p>
-      ))}
-      {aviso && (
-        <p role="status" style={{ margin: "0.35rem 0 0", padding: "0.25rem 0.5rem", fontSize: "0.78rem", lineHeight: 1.35,
-          color: "#1e6b3a", background: "#eaf7ef", border: "1px solid #bfe3cc", borderRadius: 6 }}>{aviso}</p>
-      )}
-      {error && <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{error}</p>}
-      {puedeRegistrar && (
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
+      {aviso && <div role="status" style={{ marginTop: "0.25rem", color: "#1e6b3a" }}>{aviso}</div>}
+      {error && <div role="alert" style={{ marginTop: "0.25rem", color: "#b3261e" }}>{error}</div>}
+      {puedeRegistrar && (activa || puedeDevolver) && (
+        <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.3rem" }}>
           {activa && (
-            <button type="button" className="boton-secundario" onClick={() => setRecibiendo(true)}>
-              {material && material.rollos.length > 0 ? "+ Recibir otro rollo del cliente" : "+ Recibir material del cliente"}
+            <button type="button" style={BOTON} onClick={() => setRecibiendo(true)}>
+              {material && material.rollos.length > 0 ? "+ Recibir otro rollo" : "+ Recibir material"}
             </button>
           )}
           {puedeDevolver && (
-            <button type="button" className="boton-secundario" onClick={() => setDevolviendo(true)}>
+            <button type="button" style={BOTON} onClick={() => setDevolviendo(true)}>
               ↩ Devolver lo que sobró ({num(quedan)} m)
             </button>
           )}
