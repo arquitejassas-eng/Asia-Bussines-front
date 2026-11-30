@@ -86,10 +86,6 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
   const [avisoPedido, setAvisoPedido] = useState("");
   const [rolloACorregir, setRolloACorregir] = useState<{ id: number; identificadorRollo: string; metrosDisponibles: number } | null>(null);
 
-  function nombreItemEnvio(item: { rolloId: number | null; descripcion: string; cantidad: number | null; productoCodigo: string | null }) {
-    if (item.rolloId != null) return `Rollo: ${item.descripcion}`;
-    return `${item.cantidad} × ${item.productoCodigo} (${item.descripcion})`;
-  }
 
   function exportarResumenRollos() {
     // Mismas columnas por empresa en todas las filas (AR, ABG y, si hay, sin empresa).
@@ -714,7 +710,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                         c.enviosEnviados.map((e) => (
                           <tr key={e.id}>
                             <td>{e.bodegaDestinoNombre || e.bodegaDestinoId}</td>
-                            <td>{e.items.map(nombreItemEnvio).join("; ")}</td>
+                            <td><ContenidoEnvio items={e.items} /></td>
                             <td>{ETIQUETAS_ESTADO_ENVIO[e.estado] || e.estado}</td>
                             <td>{formatearFechaColombia(e.fechaEnvio)}</td>
                           </tr>
@@ -728,6 +724,43 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+type ItemEnvio = { rolloId: number | null; descripcion: string; cantidad: number | null; productoCodigo: string | null };
+
+/** Contenido de un envío ordenado: un renglón por material con cuántos rollos
+ * van ("Lamina AZUL 0.38 · 13 rollos"), las referencias al abrir, y los
+ * productos uno por renglón. */
+function ContenidoEnvio({ items }: { items: ItemEnvio[] }) {
+  const [abierto, setAbierto] = useState(false);
+  const grupos = new Map<string, string[]>();
+  for (const it of items.filter((i) => i.rolloId != null)) {
+    const m = it.descripcion.match(/^(.*?)\s*\(rollo\s+(.+)\)\s*$/);
+    const material = (m ? m[1] : it.descripcion).trim() || "Rollo";
+    grupos.set(material, [...(grupos.get(material) ?? []), m ? m[2] : ""]);
+  }
+  const productos = items.filter((i) => i.rolloId == null);
+  return (
+    <div style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+      {[...grupos.entries()].map(([material, refs]) => (
+        <div key={material}>
+          <strong>{material}</strong> · {refs.length} rollo{refs.length === 1 ? "" : "s"}
+          {abierto && refs.some(Boolean) && (
+            <div style={{ color: "#7c6a56", fontSize: "0.76rem", margin: "0.1rem 0 0.3rem" }}>{refs.filter(Boolean).join(" · ")}</div>
+          )}
+        </div>
+      ))}
+      {productos.map((p, i) => (
+        <div key={`p${i}`}>{p.cantidad} × <strong>{p.productoCodigo}</strong> {p.descripcion ? `· ${p.descripcion}` : ""}</div>
+      ))}
+      {grupos.size > 0 && (
+        <button type="button" onClick={() => setAbierto((v) => !v)}
+          style={{ background: "none", border: "none", padding: 0, color: "#9a4a1f", cursor: "pointer", fontSize: "0.76rem", textDecoration: "underline" }}>
+          {abierto ? "Ocultar rollos ▲" : "Ver rollos ▼"}
+        </button>
+      )}
     </div>
   );
 }
