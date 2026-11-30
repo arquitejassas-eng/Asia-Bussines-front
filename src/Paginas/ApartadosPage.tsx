@@ -248,7 +248,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       if (item.modalidad !== "por_rollo" || !codigo || !(Number(item.cantidad) > 0) || !(Number(item.medida) > 0)) continue;
       metrosPorCodigo[codigo] = (metrosPorCodigo[codigo] ?? 0) + metrosDeLinea(Number(item.cantidad), Number(item.medida), item.tipoProducto, item.descripcion).metros;
     }
-    const n = a.formulario.items.length;
+    const n = a.formulario.items.filter((i) => !esStockEnVezDeProducir(i)).length;
     return (
       <>
         <strong>{n} producto{n === 1 ? "" : "s"}</strong>
@@ -1918,9 +1918,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
 
               {ofrecerMaterialEnCamino && (
                 <p className="inventario-carga-ayuda" style={{ margin: "0.75rem 0" }}>
-                  <strong>Alguna línea no tiene suficiente material en su bodega.</strong> Si lo que falta está en otra bodega o
-                  viene en camino, la cotización se crea igual y queda «esperando material»: la bodega pide el traslado y la envía
-                  a producción cuando llegue. Si no alcanza ni sumando toda la empresa, no se puede crear.
+                  <strong>Alguna línea no tiene suficiente material en su bodega.</strong>
                 </p>
               )}
 
