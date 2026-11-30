@@ -84,7 +84,7 @@ def registrar_salida(db: Session, apartado_id: int, datos: RegistrarSalidaReques
                 detail=f"Esta línea es el rollo completo {item.rollo_referencia}: la salida tiene que ser de ese rollo.",
             )
         if not item.rollo_id:
-            exigir_rollo_libre(db, rollo)
+            exigir_rollo_libre(db, rollo, maquila_de=item.apartado_id)
             # Por corte: un rollo de importación controlada no se corta.
             from app.services.importaciones_controladas import exigir_rollo_no_controlado
             exigir_rollo_no_controlado(db, rollo)

@@ -27,6 +27,8 @@ import { apartadoDesdeApi } from "../Componentes/Mapeo";
 import { exportarHojasAExcel } from "../Utils/exportarExcel";
 import { abrirVentanaImpresion, imprimirCotizacion } from "../Utils/imprimirCotizacion";
 import { imprimirDespachoProduccion } from "../Utils/imprimirTraslados";
+import { codigoReal } from "../Utils/maquila";
+import PanelMaterialCliente from "../Componentes/PanelMaterialCliente";
 
 // Mismos estados que backend/app/services/apartados.py::ESTADOS_CANCELABLES:
 // se puede cancelar mientras la producción no haya terminado.
@@ -521,7 +523,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           ...cabecera(fila),
           "Línea": it ? `${numeroLinea} de ${totalDeLineas.get(clave)}` : "",
           "Producto": it ? descripcionLinea(it) : "",
-          "Código": it ? (deRollo ? it.codigoInterno || "" : it.productoCodigo || "") : "",
+          "Código": it ? (deRollo ? codigoReal(it.codigoInterno) : it.productoCodigo || "") : "",
           "Cantidad": it ? it.cantidad : "",
           "Medida (m)": it?.medida ?? "",
           "Metros de rollo": it && deRollo
@@ -552,7 +554,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       const salida = lista.flatMap((fila) => (fila.ap.items.length ? fila.ap.items : [null]).map((it) => {
         const { ap } = fila;
         const deRollo = it?.modalidad === "por_rollo";
-        const codigo = it ? (deRollo ? it.codigoInterno || "" : it.productoCodigo) : "";
+        const codigo = it ? (deRollo ? codigoReal(it.codigoInterno) : it.productoCodigo) : "";
         const metros = it && deRollo ? (it.metrosRequeridos ?? metrosDeLinea(it.cantidad, it.medida ?? 0, it.tipoProducto, it.descripcion).metros) : null;
         return {
           "SITUACIÓN": fila.situacion, "DÓNDE BUSCARLA": fila.donde,
@@ -775,7 +777,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     const stockPorAlistar = it.modalidad === "por_stock" && it.stockDescontado && !it.producidaEnNombre
       && (parte ? ESTADOS_CANCELABLES.includes(parte.estado) : activa);
     const lista = it.modalidad === "por_stock" ? it.stockDescontado && !stockPorAlistar : (it.metrosPendientes ?? 0) <= 0;
-    const codigo = it.modalidad === "por_stock" ? "" : it.codigoInterno;
+    // Con material del cliente el código lleva "MAQ<id>-": se muestra el de clasificación.
+    const codigo = it.modalidad === "por_stock" ? "" : codigoReal(it.codigoInterno);
     // Solo la descripción (como en el otro aplicativo); sin ella, la cantidad y el código.
     const texto = it.descripcion || (it.modalidad === "por_stock" ? `${cantidadLinea(it)} ${it.productoDescripcion || `producto #${it.productoId}`}` : `${cantidadLinea(it)} ${codigo || ""}`);
     return {
@@ -957,6 +960,11 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
             ⚠ Esperando autorización de Admin Inventario
           </span>
         )}
+        {ap.maquila && (
+          <span className="apartado-chip apartado-chip-envio" title="El cliente trae el material; solo se le cobra la fabricación">
+            🧱 Material del cliente
+          </span>
+        )}
         {itemsRollo.length > 0 && (
           <span className={`apartado-chip ${rolloPendientes ? "" : "apartado-chip-ok"}`}>
             Rollo {itemsRollo.length - rolloPendientes}/{itemsRollo.length}{rolloPendientes ? "" : " ✓"}
@@ -977,8 +985,16 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           {ap.faltantesEnCamino && <p>🚚 Ya viene en camino: puedes enviarla a producción y Planta la produce cuando llegue.</p>}
         </div>
       )}
+      {ap.maquila && (
+        <PanelMaterialCliente apartado={ap} puedeRegistrar={puedeRegistrarMaterialCliente(ap)} alCambiar={a.cargarApartados} />
+      )}
       </>
     );
+  }
+
+  // Material del cliente: lo registra la bodega donde está la cotización, Admin Inventario o el vendedor.
+  function puedeRegistrarMaterialCliente(ap: ApartadoDeLista) {
+    return esAdminInventario || sesion.rol === "vendedor" || (sesion.rol === "administrativo" && ap.bodegaId === sesion.bodegaId);
   }
 
   function estadoDeParte(ap: ApartadoDeLista) {
@@ -1396,6 +1412,12 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   </button>
                 )}
                 {a.puedeCrearApartados && (
+                  <button className="boton-secundario" onClick={() => a.abrirFormularioApartado(false, "", true)}
+                    title="El cliente trae su material y solo se le cobra la fabricación">
+                    + Fabricación con material del cliente
+                  </button>
+                )}
+                {a.puedeCrearApartados && (
                   <button className="inventario-boton" onClick={() => a.abrirFormularioApartado()}>
                     + Nuevo apartado
                   </button>
@@ -1417,6 +1439,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               <h2 className="inventario-form-subtitulo">
                 {a.formulario.trasladoA ? (a.editandoId ? `Editar traslado ${a.formulario.numeroCotizacion}` : `Nuevo traslado a ${a.formulario.trasladoA || "otra bodega"}`) : a.formulario.ordenInterna
                   ? (a.editandoId ? `Editar orden ${a.formulario.numeroCotizacion}` : "Nueva orden de producción interna")
+                  : a.formulario.maquila ? (a.editandoId ? `Editar cotización ${a.formulario.numeroCotizacion} (material del cliente)` : "Nueva fabricación con material del cliente")
                   : a.editandoId ? `Editar cotización ${a.formulario.numeroCotizacion}` : "Nuevo apartado"}
               </h2>
               {a.formulario.trasladoA !== "" && (
@@ -1425,6 +1448,15 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   sin precios y sin Siigo: el material queda apartado y, cuando salga el camión, le das <strong>Salida</strong> en la
                   lista y se descuenta de la bodega de donde sale.
                   {a.bodegaFija && " Si sale de otra bodega, esa bodega lo envía a producción y le da la salida; tú lo ves en tu lista."}
+                </p>
+              )}
+              {a.formulario.maquila && (
+                <p className="inventario-carga-ayuda">
+                  El cliente trae su material (rollo entero o un pedazo) y solo se le cobra la <strong>fabricación</strong>: en Siigo
+                  pon el producto de servicio, la cantidad y el valor de la fabricación. Aquí van las tejas, caballetes o flanches por
+                  fabricar con el código del material que trae (ej. LA50170,27). No se aparta nada de nuestro inventario: cuando llegue
+                  su material, regístralo en la cotización con <strong>«Recibir material del cliente»</strong>; Planta solo puede usar ese
+                  material para esta cotización y lo que sobre se le devuelve.
                 </p>
               )}
               {a.formulario.ordenInterna && (
@@ -1527,9 +1559,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       )}
                     </p>
                   ) : null}
+                  {a.formulario.maquila && (
+                    <span className="etiqueta-otra-empresa" title="No se aparta nada de nuestro inventario">Material del cliente</span>
+                  )}
                   {!(item.metrosConsumidos || item.stockDescontado) && (
                     <div className="apartado-linea-cabecera">
-                      <select
+                      {/* Con material del cliente no se elige empresa: el material es de él. */}
+                      {!a.formulario.maquila && <select
                         aria-label="Empresa de la que sale el material de este producto"
                         className={`apartados-select ${item.empresa ? "apartados-select-activo" : ""}`}
                         value={item.empresa || a.formulario.empresa}
@@ -1544,8 +1580,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         {item.modalidad === "por_rollo" && (
                           <option value={AMBAS_EMPRESAS}>Material de las dos empresas</option>
                         )}
-                      </select>
-                      {item.empresa === AMBAS_EMPRESAS ? (
+                      </select>}
+                      {a.formulario.maquila ? null : item.empresa === AMBAS_EMPRESAS ? (
                         <span className="etiqueta-otra-empresa" title="Planta puede usar rollos de las dos empresas; lo que salga de rollos de la otra empresa queda como préstamo">
                           Material de las dos empresas
                         </span>
@@ -1597,7 +1633,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       mismo largo; lo hace Planta en «Convertir lámina lisa».
                     </p>
                   )}
-                  <div style={{ gridColumn: "1 / -1", display: item.id || a.formulario.ordenInterna ? "none" : undefined }}>
+                  <div style={{ gridColumn: "1 / -1", display: item.id || a.formulario.ordenInterna || a.formulario.maquila ? "none" : undefined }}>
                     <label>Tipo de material</label>
                     <div className="apartado-tipos" role="group" aria-label="Tipo de material">
                       <button

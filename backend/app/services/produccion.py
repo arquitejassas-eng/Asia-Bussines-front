@@ -379,7 +379,9 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
     for item, rollo in zip(datos.rollos, bloqueados, strict=True):
         if rollo.estado == "agotado" or item.metros > rollo.metros_disponibles:
             raise HTTPException(status_code=400, detail=f"El rollo {rollo.identificador_rollo} no tiene metros suficientes.")
-        exigir_rollo_libre(db, rollo)
+        # Material de un cliente: solo para su cotización (abajo se exige que
+        # la línea sea del mismo código "MAQ<id>-", o sea de esa cotización).
+        exigir_rollo_libre(db, rollo, maquila_de=rollo.maquila_apartado_id)
     # Importación con costo diferente: sus rollos solo se venden completos.
     from app.services.importaciones_controladas import claves_activas, exigir_rollo_no_controlado
     claves = claves_activas(db)
@@ -431,6 +433,12 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
                 status_code=400,
                 detail=f"Este apartado es de {apartado_item.codigo_interno} y elegiste rollos de {codigo}. "
                 f"Selecciona rollos del código {apartado_item.codigo_interno}.",
+            )
+        if apartado_item.apartado.maquila and datos.stock_adicional:
+            raise HTTPException(
+                status_code=400,
+                detail="Es material del cliente: todo lo que se fabrique es para él, no queda stock adicional. "
+                "Si salió de más, súmalo a su cotización; el material que sobre se le devuelve desde Apartados.",
             )
         # Una línea de caballete/flanche se produce como lo que es. Al revés
         # sí se deja: las líneas viejas de teja a veces eran caballetes.

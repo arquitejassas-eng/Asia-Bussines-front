@@ -438,17 +438,21 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     // También por los kilos de la etiqueta del rollo (peso neto): "4466",
     // "4.466" o "4466 kg" encuentran el rollo de 4466 kg (ver Utils/kilos).
     const kilos = kilosBuscados(termino);
+    // Material de un cliente (maquila): solo aparece al producir SU cotización
+    // (la línea tiene el mismo código "MAQ<id>-..."); para lo demás no existe.
+    const codigoLinea = solicitudesElegidas[0]?.codigoInterno ?? null;
     const encontrados = rollosDeMiBodega.filter(
       (r) =>
         !escogidosIds.has(r.id) &&
         r.metrosDisponibles > 0 &&
+        (!r.maquilaApartadoId || r.codigoInterno === codigoLinea) &&
         (!empresaFiltro || r.empresa === empresaFiltro) &&
         (normalizarTexto(r.codigoInterno).includes(termino) ||
           normalizarTexto(r.identificadorRollo).includes(termino) ||
           coincideKilos(r.pesoNeto, kilos))
     );
     return [...escogidos, ...encontrados];
-  }, [rollosDeMiBodega, codigoBusqueda, empresaFiltro, idsEscogidos]);
+  }, [rollosDeMiBodega, codigoBusqueda, empresaFiltro, idsEscogidos, solicitudesElegidas]);
 
   // Orden en que Planta escogió los rollos: la cotización sale del primero
   // (y si no le alcanza, del siguiente).

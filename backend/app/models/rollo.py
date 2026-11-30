@@ -66,6 +66,10 @@ class Rollo(Base):
     observaciones: Mapped[str] = mapped_column(Text, default="")
     proveedor: Mapped[str] = mapped_column(String(120), default="")
     lote: Mapped[str] = mapped_column(String(60), default="")
+    # Material que trajo un cliente para que le fabriquemos (maquila): la
+    # cotización de la que es. No es stock nuestro: solo se usa para fabricarle
+    # a ese cliente y lo que sobre se le devuelve (ver services/maquila.py).
+    maquila_apartado_id: Mapped[int | None] = mapped_column(ForeignKey("apartados.id"), nullable=True, index=True)
 
     bodega = relationship("Bodega", back_populates="rollos")
     historial_consumos = relationship(

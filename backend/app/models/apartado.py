@@ -65,6 +65,11 @@ class Apartado(Base):
     # sin cliente, precios ni Siigo; al darle "Salida" el material se
     # descuenta y no entra a ninguna bodega. Número "TR-0001". "" = cotización normal.
     traslado_a: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    # Fabricación con material del cliente (maquila): el cliente trae el rollo
+    # y solo se le cobra la fabricación. Su material no es stock nuestro: sus
+    # líneas usan el código "MAQ<id>-<código>" (ver services/maquila.py), así
+    # nada más aparta ni usa esos rollos, y lo que sobre se le devuelve.
+    maquila: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     creado_por: Mapped[str] = mapped_column(String(150), default="")
     fecha_creacion: Mapped[DateTime] = mapped_column(DateTime(timezone=True))

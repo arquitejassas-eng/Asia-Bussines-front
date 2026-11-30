@@ -128,12 +128,24 @@ class ApartadoCrear(BaseModel):
     siigo_retefuente: bool = False
     siigo_vendedor: int | None = None
     siigo_centro_costo: int | None = None
+    # Fabricación con material del cliente (maquila): solo líneas de teja,
+    # caballete o flanche por producir; el cliente trae el material.
+    maquila: bool = False
 
     @model_validator(mode="after")
     def _empresa_valida(self) -> "ApartadoCrear":
         self.empresa = (self.empresa or "").strip().upper()
         if self.empresa not in EMPRESAS_CONOCIDAS:
             raise ValueError("Elige de qué empresa sale el material: Arquitejas o Asia Business.")
+        if self.maquila:
+            if self.orden_interna or self.traslado_a.strip():
+                raise ValueError("La fabricación con material del cliente es una cotización: no puede ser orden interna ni traslado.")
+            if any(i.modalidad != ModalidadApartado.POR_ROLLO or i.rollo_id or i.tipo_producto == LAMINA_LISA for i in self.items):
+                raise ValueError("Con material del cliente solo van líneas de teja, caballete o flanche por fabricar "
+                                 "(los productos de stock van en otra cotización).")
+            for i in self.items:
+                # El material es del cliente: ni de Arquitejas ni de Asia.
+                i.empresa = ""
         self.traslado_a = " ".join(self.traslado_a.split())
         lisas = [i for i in self.items if i.tipo_producto == LAMINA_LISA]
         if not self.orden_interna:
@@ -354,6 +366,51 @@ class DisponibilidadProductoResponse(BaseModel):
     otras_empresas: list[OtraEmpresaConMaterial] = []
 
 
+class RolloDelClienteResponse(BaseModel):
+    """Un rollo (o pedazo) que trajo el cliente para su fabricación."""
+    id: int
+    referencia: str
+    codigo: str  # el de clasificación, sin el "MAQ<id>-"
+    metros_recibidos: float
+    kilos_recibidos: float | None = None
+    metros_usados: float = 0
+    metros_devueltos: float = 0
+    metros_quedan: float = 0
+    estado: str = ""
+
+
+class MaterialClienteResponse(BaseModel):
+    """Lo que trajo el cliente y qué pasó con eso (metros y kilos):
+    recibido = usado en lo fabricado + devuelto + lo que queda + merma."""
+    rollos: list[RolloDelClienteResponse] = []
+    metros_recibidos: float = 0
+    metros_usados: float = 0
+    metros_devueltos: float = 0
+    metros_quedan: float = 0
+    metros_merma: float = 0
+    kilos_recibidos: float | None = None
+    kilos_usados: float | None = None
+    kilos_devueltos: float | None = None
+    kilos_quedan: float | None = None
+    kilos_merma: float | None = None
+    # Lo que piden las líneas y todavía no hay del cliente (por código).
+    faltan: list[str] = []
+
+
+class RecibirMaterialClienteRequest(BaseModel):
+    """El cliente trajo un rollo (o un pedazo) para su fabricación."""
+    codigo_interno: str = Field(min_length=1, max_length=40)
+    referencia: str = Field(min_length=1, max_length=50)
+    metros: float = Field(gt=0)
+    kilos: float | None = Field(default=None, gt=0)
+    color: str = Field(default="", max_length=60)
+    observaciones: str = Field(default="", max_length=300)
+
+
+class DevolverMaterialClienteRequest(BaseModel):
+    observaciones: str = Field(default="", max_length=300)
+
+
 class EnviarABodegaRequest(BaseModel):
     """Lo producido aquí se entrega en otra bodega."""
     bodega_destino_id: int
@@ -367,6 +424,9 @@ class ApartadoResponse(ModeloConFechasUtc):
     salida_pendiente: bool = False
     orden_interna: bool = False
     traslado_a: str = ""
+    # Fabricación con material del cliente: sus rollos y el cuadre de kilos.
+    maquila: bool = False
+    material_cliente: "MaterialClienteResponse | None" = None
     bodega_id: int
     bodega_nombre: str = ""
     # Envío de lo producido a otra bodega ("" / "en_camino" / "recibido").

@@ -71,6 +71,8 @@ export function rolloDesdeApi(r: RegistroApi) {
     metrosDisponibles: numero(r.metros_disponibles), metrosConsumidos: numero(r.metros_consumidos),
     fechaIngreso: texto(r.fecha_ingreso), estado: texto(r.estado), observaciones: texto(r.observaciones),
     proveedor: texto(r.proveedor), lote: texto(r.lote),
+    // Material de un cliente para su fabricación (maquila): la cotización de la que es.
+    maquilaApartadoId: r.maquila_apartado_id == null ? null : numero(r.maquila_apartado_id),
     historialConsumos: historial.map((h) => ({
       fecha: texto(h.fecha), cantidad: numero(h.cantidad), usuario: texto(h.usuario), observaciones: texto(h.observaciones),
     })) };
@@ -146,6 +148,32 @@ export function apartadoItemDesdeApi(i: RegistroApi) {
     producidaEnNombre: String(i.producida_en_nombre || ""), enCamino: Boolean(i.en_camino) };
 }
 
+const numeroONulo = (valor: unknown) => (valor == null ? null : numero(valor));
+
+export type MaterialCliente = {
+  rollos: { id: number; referencia: string; codigo: string; metrosRecibidos: number; kilosRecibidos: number | null;
+    metrosUsados: number; metrosDevueltos: number; metrosQuedan: number; estado: string }[];
+  metrosRecibidos: number; metrosUsados: number; metrosDevueltos: number; metrosQuedan: number; metrosMerma: number;
+  kilosRecibidos: number | null; kilosUsados: number | null; kilosDevueltos: number | null; kilosQuedan: number | null; kilosMerma: number | null;
+  faltan: string[];
+};
+
+function materialClienteDesdeApi(m: RegistroApi | null | undefined): MaterialCliente | null {
+  if (!m) return null;
+  return {
+    rollos: (Array.isArray(m.rollos) ? m.rollos : []).map((r: RegistroApi) => ({
+      id: numero(r.id), referencia: texto(r.referencia), codigo: texto(r.codigo), metrosRecibidos: numero(r.metros_recibidos),
+      kilosRecibidos: numeroONulo(r.kilos_recibidos), metrosUsados: numero(r.metros_usados), metrosDevueltos: numero(r.metros_devueltos),
+      metrosQuedan: numero(r.metros_quedan), estado: texto(r.estado),
+    })),
+    metrosRecibidos: numero(m.metros_recibidos), metrosUsados: numero(m.metros_usados), metrosDevueltos: numero(m.metros_devueltos),
+    metrosQuedan: numero(m.metros_quedan), metrosMerma: numero(m.metros_merma),
+    kilosRecibidos: numeroONulo(m.kilos_recibidos), kilosUsados: numeroONulo(m.kilos_usados), kilosDevueltos: numeroONulo(m.kilos_devueltos),
+    kilosQuedan: numeroONulo(m.kilos_quedan), kilosMerma: numeroONulo(m.kilos_merma),
+    faltan: Array.isArray(m.faltan) ? m.faltan.map(texto) : [],
+  };
+}
+
 export function apartadoDesdeApi(a: RegistroApi) {
   const items = Array.isArray(a.items) ? a.items : [];
   return { id: numero(a.id), bodegaId: numero(a.bodega_id), bodegaNombre: texto(a.bodega_nombre), numeroCotizacion: texto(a.numero_cotizacion), empresa: texto(a.empresa),
@@ -153,6 +181,8 @@ export function apartadoDesdeApi(a: RegistroApi) {
     salidaPendiente: Boolean(a.salida_pendiente),
     // Orden de producción interna de Admin Inventario (para stock, sin cliente).
     ordenInterna: Boolean(a.orden_interna), trasladoA: texto(a.traslado_a),
+    // Fabricación con material del cliente: sus rollos y el cuadre (ver backend services/maquila.py).
+    maquila: Boolean(a.maquila), materialCliente: materialClienteDesdeApi(a.material_cliente as RegistroApi | null),
     cliente: texto(a.cliente), creadoPor: texto(a.creado_por), fechaCreacion: texto(a.fecha_creacion),
     estado: texto(a.estado), enviadoAProduccionPor: texto(a.enviado_a_produccion_por),
     fechaEnviadoAProduccion: a.fecha_enviado_a_produccion == null ? null : texto(a.fecha_enviado_a_produccion),

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ErrorApi } from "../Componentes/Api";
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica";
-import { apartadoDesdeApi, disponibilidadCodigoDesdeApi, disponibilidadProductoDesdeApi, productoDesdeApi } from "../Componentes/Mapeo";
+import { apartadoDesdeApi, disponibilidadCodigoDesdeApi, disponibilidadProductoDesdeApi, productoDesdeApi, type MaterialCliente } from "../Componentes/Mapeo";
+import { codigoReal } from "../Utils/maquila";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
 
@@ -40,6 +41,8 @@ const CAMPOS_QUE_CAMBIAN_LA_CANTIDAD_SIIGO: string[] = ["cantidad", "medida", "c
 
 const FORMULARIO_VACIO = {
   bodegaId: "", empresa: "", materialEnCamino: false, numeroCotizacion: "", cliente: "", observaciones: "", ordenInterna: false,
+  // Fabricación con material del cliente (maquila): solo tejas/caballetes/flanches por fabricar.
+  maquila: false,
   // Traslado a una bodega sin inventario en el sistema (ej. "San Gil"); "" = cotización.
   trasladoA: "",
   // Traslado: la cotización que se hizo directo en Siigo (ej. "C-1-4140").
@@ -74,6 +77,7 @@ type FormularioApartado = {
   bodegaId: string; empresa: string; materialEnCamino: boolean; numeroCotizacion: string; cliente: string; observaciones: string;
   // Orden de producción interna (Admin Inventario): solo lámina por producir, todo va al stock.
   ordenInterna: boolean;
+  maquila: boolean;
   // Traslado a una bodega sin inventario (San Gil): sin cliente, precios ni Siigo.
   trasladoA: string;
   siigoNumeroTraslado: string;
@@ -105,6 +109,7 @@ export type RolloParaApartar = {
 };
 type Apartado = {
   id: number; bodegaId: number; bodegaNombre: string; numeroCotizacion: string; empresa: string; salidaPendiente: boolean; ordenInterna: boolean; trasladoA: string;
+  maquila: boolean; materialCliente: MaterialCliente | null;
   envioEstado?: string; envioDestinoBodegaId?: number | null; envioDestinoNombre?: string; envioOrigenNombre?: string; envioTransporta?: string;
   envioEnviadoPor?: string; envioFechaEnvio?: string; envioRecibidoPor?: string; envioFechaRecibido?: string;
   cliente: string; creadoPor: string;
@@ -243,7 +248,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
   // _editar_cotizacion_completa). Vacío = se edita solo esta parte.
   const [otrasPartesIds, setOtrasPartesIds] = useState<number[]>([]);
 
-  function abrirFormularioApartado(ordenInterna = false, trasladoA = "") {
+  function abrirFormularioApartado(ordenInterna = false, trasladoA = "", maquila = false) {
     numeroAutomatico.current = "";
     esOrdenInterna.current = ordenInterna;
     setEditandoId(null);
@@ -252,7 +257,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
     // La encargada de la bodega solo traslada material de la suya: va fija;
     // un traslado empieza con un producto de stock (no lleva lámina por producir).
     setFormulario({
-      ...FORMULARIO_VACIO, ordenInterna, trasladoA, bodegaId: bodegaFija,
+      ...FORMULARIO_VACIO, ordenInterna, trasladoA, maquila, bodegaId: bodegaFija,
       deSiigo: !trasladoA,
       items: [{ ...ITEM_VACIO, bodegaId: bodegaFija, modalidad: trasladoA ? "por_stock" : ITEM_VACIO.modalidad }],
     });
@@ -301,7 +306,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
     const empresaCotizacion = (partes.find((p) => p.numeroCotizacion === numeroSinEmpresa(p.numeroCotizacion)) ?? ap).empresa;
     esOrdenInterna.current = ap.ordenInterna;
     setFormulario({
-      ordenInterna: ap.ordenInterna, trasladoA: ap.trasladoA || "", siigoNumeroTraslado: ap.trasladoA ? ap.siigoNumero : "",
+      ordenInterna: ap.ordenInterna, maquila: ap.maquila, trasladoA: ap.trasladoA || "", siigoNumeroTraslado: ap.trasladoA ? ap.siigoNumero : "",
       bodegaId: String(ap.bodegaId), empresa: empresaCotizacion, materialEnCamino: partes.some((p) => (p.faltantes?.length ?? 0) > 0),
       numeroCotizacion: numeroSinEmpresa(ap.numeroCotizacion), cliente: ap.cliente, observaciones: ap.observaciones,
       deSiigo: Boolean(ap.siigoId || ap.siigoPendiente), clienteIdentificacion: ap.clienteIdentificacion || "", siigoVendedor: ap.siigoVendedor ? String(ap.siigoVendedor) : "",
@@ -317,7 +322,8 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         ...ITEM_VACIO,
         id: it.id, modalidad: it.rolloId ? "rollo_completo" : it.modalidad, descripcion: it.descripcion, cantidad: String(it.cantidad),
         rolloId: it.rolloId, rolloResumen: it.rolloReferencia,
-        codigoInterno: it.codigoInterno || "", medida: it.medida == null ? "" : String(it.medida), tipoProducto: it.tipoProducto || "",
+        // Con material del cliente se edita el código de clasificación (sin "MAQ<id>-").
+        codigoInterno: codigoReal(it.codigoInterno), medida: it.medida == null ? "" : String(it.medida), tipoProducto: it.tipoProducto || "",
         productoId: it.productoId, productoDescripcion: it.modalidad === "por_stock" ? it.descripcion : "",
         metrosConsumidos: it.metrosConsumidos, stockDescontado: it.stockDescontado,
         bodegaId: String(parte.bodegaId),
@@ -580,7 +586,8 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
     const bodega = bodegaElegida ?? bodegaDeItem(indice);
     const codigo = codigoInterno.trim();
     const consulta = iniciarConsultaDisponibilidad(indice);
-    if (!codigo) {
+    // Con material del cliente no se mira lo nuestro: el material lo trae él.
+    if (!codigo || formulario.maquila) {
       setDisponibilidadItems((actual) => {
         const { [indice]: _quitado, ...resto } = actual;
         return resto;
@@ -761,6 +768,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         cliente: formulario.cliente.trim(),
         observaciones: formulario.observaciones,
         orden_interna: formulario.ordenInterna,
+        maquila: formulario.maquila,
         cliente_identificacion: formulario.ordenInterna ? "" : formulario.clienteIdentificacion.trim(),
         siigo_iva: formulario.siigoIva, siigo_retefuente: formulario.siigoRetefuente,
         siigo_vendedor: formulario.siigoVendedor ? Number(formulario.siigoVendedor) : null,

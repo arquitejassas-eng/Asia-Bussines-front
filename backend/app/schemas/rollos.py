@@ -38,6 +38,8 @@ class RolloResponse(ModeloConFechasUtc):
     observaciones: str
     proveedor: str
     lote: str
+    # Material de un cliente para su fabricación (maquila): la cotización de la que es.
+    maquila_apartado_id: int | None = None
     peso_actual_toneladas: float | None = None
     # Merma y metros de más registrados del rollo, por separado; solo en las
     # pantallas que los piden (detalle de Inventario total, merma/sobrante).

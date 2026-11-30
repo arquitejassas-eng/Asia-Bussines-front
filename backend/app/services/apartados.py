@@ -42,7 +42,7 @@ from app.services.venta_entre_empresas import pasar_producto_a_compradora
 from app.services.prestamos import PRODUCTO, registrar_prestamo
 from app.services.empresas import AMBAS_EMPRESAS, EMPRESAS_CONOCIDAS
 from app.services.productos import nuevo_producto_en_bodega
-from app.services.seccionados import metros_de_linea
+from app.services.seccionados import LAMINA_LISA, metros_de_linea
 from app.schemas.apartados import SepararApartadoRequest, ApartadoCrear, ApartadoEditar, UnirApartadoRequest
 
 ESTADOS_RESERVA_ACTIVA = (
@@ -83,12 +83,16 @@ def item_que_aparta_rollo(db: Session, rollo_id: int) -> ApartadoItem | None:
     )
 
 
-def exigir_rollo_libre(db: Session, rollo: Rollo, *, item_id: int | None = None) -> None:
+def exigir_rollo_libre(db: Session, rollo: Rollo, *, item_id: int | None = None, maquila_de: int | None = None) -> None:
     """Un rollo vendido completo en una cotización solo sale por esa línea:
     nadie más lo consume, lo produce ni lo traslada. Lo mismo un rollo
-    aceptado para un traslado a otra bodega, mientras no llegue."""
+    aceptado para un traslado a otra bodega, mientras no llegue, y el
+    material de un cliente (maquila): solo para su cotización (`maquila_de`)."""
+    from app.services.maquila import exigir_rollo_no_de_cliente
     from app.services.transferencias import traslado_en_curso_del_rollo
 
+    if rollo.maquila_apartado_id and rollo.maquila_apartado_id != maquila_de:
+        exigir_rollo_no_de_cliente(rollo)
     traslado = traslado_en_curso_del_rollo(db, rollo.id)
     if traslado is not None:
         raise HTTPException(
@@ -1199,9 +1203,11 @@ def crear_apartado(db: Session, datos: ApartadoCrear, usuario: Usuario) -> Apart
             metros = metros_de_linea(item.cantidad, item.medida, item.tipo_producto, item.descripcion)
             solicitado_por_codigo[item.codigo_interno] = solicitado_por_codigo.get(item.codigo_interno, 0) + metros
     # Un rollo completo es material que ya está en la bodega: no puede ser "en camino".
-    _validar_que_quepa(db, bodega_id=bodega_id, solicitado_por_codigo=solicitado_por_codigo, empresa=datos.empresa,
-                       solicitado_por_producto=solicitado_por_producto,
-                       material_en_camino=datos.material_en_camino and not rollos_pedidos)
+    # Con material del cliente no se aparta nada nuestro: lo trae él.
+    if not datos.maquila:
+        _validar_que_quepa(db, bodega_id=bodega_id, solicitado_por_codigo=solicitado_por_codigo, empresa=datos.empresa,
+                           solicitado_por_producto=solicitado_por_producto,
+                           material_en_camino=datos.material_en_camino and not rollos_pedidos)
 
     ahora = datetime.now(timezone.utc)
     apartado = Apartado(
@@ -1212,6 +1218,7 @@ def crear_apartado(db: Session, datos: ApartadoCrear, usuario: Usuario) -> Apart
                  else datos.cliente or ("Orden interna (stock)" if datos.orden_interna else "")),
         orden_interna=datos.orden_interna,
         traslado_a=datos.traslado_a,
+        maquila=datos.maquila,
         # Solo un traslado lleva aquí el número de Siigo sin estar subido por el programa (siigo_id vacío).
         siigo_numero=_numero_siigo_del_traslado(db, datos),
         creado_por=usuario.correo,
@@ -1224,6 +1231,10 @@ def crear_apartado(db: Session, datos: ApartadoCrear, usuario: Usuario) -> Apart
     )
     db.add(apartado)
     db.flush()
+    if apartado.maquila:
+        # Ya con su id: las líneas quedan con "MAQ<id>-<código>" (ver services/maquila.py).
+        from app.services.maquila import poner_codigos
+        poner_codigos(apartado, datos.items)
 
     for item in datos.items:
         if item.modalidad == ModalidadApartado.POR_STOCK:
@@ -1344,6 +1355,17 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
         raise HTTPException(status_code=400, detail="Solo se pueden editar cotizaciones activas (no terminadas, entregadas ni anuladas).")
     if not datos.items:
         raise HTTPException(status_code=400, detail="El apartado debe tener al menos un producto solicitado.")
+    if apartado.maquila:
+        # Con material del cliente: solo tejas, caballetes o flanches por
+        # fabricar, con el código "MAQ<id>-" (la pantalla lo manda sin él).
+        from app.services.maquila import poner_codigos
+        if any(l.modalidad != ModalidadApartado.POR_ROLLO or l.rollo_id or l.tipo_producto == LAMINA_LISA for l in datos.items):
+            raise HTTPException(status_code=400, detail="Con material del cliente solo van líneas de teja, caballete o flanche por fabricar.")
+        for linea in datos.items:
+            linea.empresa = ""
+        poner_codigos(apartado, datos.items)
+    elif datos.maquila:
+        raise HTTPException(status_code=400, detail="Una cotización ya creada no se puede pasar a fabricación con material del cliente: crea una nueva.")
     bodega_id = bodega_de_consulta(db, usuario, datos.bodega_id)
     actuales = {item.id: item for item in apartado.items}
     for linea in datos.items:
@@ -1468,8 +1490,11 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
             despues_codigo[linea.codigo_interno] = despues_codigo.get(linea.codigo_interno, 0) + metros_de_linea(linea.cantidad, linea.medida, linea.tipo_producto, linea.descripcion)
     aumento_codigo = {c: round(m - antes_codigo.get(c, 0), 2) for c, m in despues_codigo.items() if m - antes_codigo.get(c, 0) > 0.005}
     aumento_producto = {p: round(q - antes_producto.get(p, 0), 2) for p, q in despues_producto.items() if q - antes_producto.get(p, 0) > 0.005}
-    _validar_que_quepa(db, bodega_id=bodega_id, solicitado_por_codigo=aumento_codigo, empresa=datos.empresa,
-                       solicitado_por_producto=aumento_producto, material_en_camino=datos.material_en_camino)
+    if not apartado.maquila:  # con material del cliente no se aparta nada nuestro
+        _validar_que_quepa(db, bodega_id=bodega_id, solicitado_por_codigo=aumento_codigo, empresa=datos.empresa,
+                           solicitado_por_producto=aumento_producto, material_en_camino=datos.material_en_camino)
+    elif bodega_id != apartado.bodega_id and db.query(Rollo.id).filter(Rollo.maquila_apartado_id == apartado.id).first():
+        raise HTTPException(status_code=400, detail="El material del cliente ya está en esta bodega: no se puede cambiar la bodega de la cotización.")
 
     apartado.bodega_id = bodega_id
     apartado.numero_cotizacion = datos.numero_cotizacion

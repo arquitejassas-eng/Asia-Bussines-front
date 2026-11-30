@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { AMBAS_EMPRESAS, EMPRESAS } from "../Utils/empresas";
 import CompletarConStock from "./CompletarConStock";
 import ModalConfirmacion from "./ModalConfirmacion";
+import { codigoParaMostrar } from "../Utils/maquila";
 
 // Línea con material de la otra empresa (préstamo marcado en la cotización):
 // Planta tiene que sacar de los rollos o del stock de ESA empresa.
@@ -110,7 +111,7 @@ function PanelSolicitudesPendientes({
                 className={elegida ? "produccion-fila-resaltada" : undefined}
                 style={elegida ? { fontWeight: 600 } : undefined}
               >
-                <td data-etiqueta="Código" style={{ whiteSpace: "nowrap" }}>{s.codigoInterno}</td>
+                <td data-etiqueta="Código" style={{ whiteSpace: "nowrap" }}>{codigoParaMostrar(s.codigoInterno)}</td>
                 <td>
                   {s.rolloCompleto && <strong>Rollo completo {s.rolloReferencia}: </strong>}
                   {s.descripcion || "—"}

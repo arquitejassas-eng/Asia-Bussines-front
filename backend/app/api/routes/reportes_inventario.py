@@ -141,7 +141,8 @@ def rollos_con_importacion(db: Session = Depends(get_db)) -> list[dict]:
         .filter(Solicitud.rollo_id.isnot(None), Solicitud.estado.in_(ESTADOS_TRASLADO_EN_CURSO))
     }
     filas = []
-    for r in db.query(Rollo).order_by(Rollo.identificador_rollo):
+    # El material de clientes (maquila) no es inventario nuestro: no va en el reporte.
+    for r in db.query(Rollo).filter(Rollo.maquila_apartado_id.is_(None)).order_by(Rollo.identificador_rollo):
         disponibles = float(r.metros_disponibles or 0)
         consumidos = float(r.metros_consumidos or 0)
         filas.append({

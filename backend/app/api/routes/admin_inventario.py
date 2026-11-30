@@ -80,7 +80,8 @@ def _agregar_por_empresa(db: Session, filas: list[FilaComparativoResponse]) -> d
     apartado de las cotizaciones de esa empresa, libre) y el total de la compañía."""
     fisico = (
         db.query(Rollo.codigo_interno, Rollo.empresa, func.sum(Rollo.metros_disponibles))
-        .filter(Rollo.bodega_id.isnot(None), Rollo.metros_disponibles > 0)
+        # El material de clientes (maquila) no es inventario nuestro.
+        .filter(Rollo.bodega_id.isnot(None), Rollo.metros_disponibles > 0, Rollo.maquila_apartado_id.is_(None))
         .group_by(Rollo.codigo_interno, Rollo.empresa)
         .all()
     )

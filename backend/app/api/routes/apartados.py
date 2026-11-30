@@ -23,12 +23,12 @@ from app.models.rollo import Rollo
 from app.core.config import settings
 from app.schemas.apartados import (
     ApartadoEditar, ApartadoItemCrear, ApartadoItemEditar, CompletarConStockRequest, RegistrarSalidaRequest, SepararApartadoRequest, UnirApartadoRequest,
-    StockParaCompletarResponse,
+    StockParaCompletarResponse, DevolverMaterialClienteRequest, RecibirMaterialClienteRequest,
 )
 from app.schemas.inventario import ProductoResponse
 from app.services import apartados as srv
 from app.services import siigo, siigo_cotizacion
-from app.services import importaciones_controladas, importar_cotizaciones
+from app.services import importaciones_controladas, importar_cotizaciones, maquila
 from app.services.salida_apartado import registrar_salida
 from app.services.seccionados import CONVERSIONES_DE_LAMINA, LAMINA_LISA, SECCIONES_POR_TIPO_PRODUCTO
 
@@ -40,11 +40,17 @@ def _con_faltantes(db: Session, apartados: list[Apartado]) -> list[Apartado]:
     """Anota en cada apartado lo que le falta por llegar (material en camino)."""
     faltantes, sin_camino = srv.faltantes_que_no_vienen(db, apartados)
     partes = srv.otras_partes(db, apartados)
+    material = maquila.material_de(db, apartados)
     for apartado in apartados:
         apartado.faltantes = faltantes.get(apartado.id, [])
         # Todo lo que falta ya viene en camino: se puede enviar a producción.
         apartado.faltantes_en_camino = bool(apartado.faltantes) and not sin_camino.get(apartado.id)
         apartado.otras_partes = partes.get(apartado.id, [])
+        if apartado.maquila:
+            # Lo que falta lo trae el cliente (no se pide a otra bodega).
+            apartado.material_cliente = material.get(apartado.id)
+            apartado.faltantes = [f"el cliente todavía no trae {f}" for f in (apartado.material_cliente or {}).get("faltan", [])]
+            apartado.faltantes_en_camino = False
     return apartados
 
 
@@ -57,8 +63,9 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
     pendiente o aceptado, sin despachar) y dónde hay."""
     from app.models.solicitud import EstadoSolicitud, Solicitud
 
+    # Con material del cliente no se pide nada a otra bodega: lo trae el cliente.
     consulta = db.query(Apartado).options(selectinload(Apartado.items)).filter(
-        Apartado.estado.in_(srv.ESTADOS_RESERVA_ACTIVA), Apartado.traslado_a == "")
+        Apartado.estado.in_(srv.ESTADOS_RESERVA_ACTIVA), Apartado.traslado_a == "", Apartado.maquila.is_(False))
     if usuario.rol == RolUsuario.ADMIN_INVENTARIO:
         if bodega_id is not None:
             consulta = consulta.filter(Apartado.bodega_id == bodega_id)
@@ -167,7 +174,8 @@ def rollos_para_apartar(
     bodega = srv.bodega_de_consulta(db, usuario, bodega_id, otra_bodega=True)
     rollos = (
         db.query(Rollo)
-        .filter(Rollo.bodega_id == bodega, Rollo.metros_disponibles > 0.005)
+        # El material de un cliente (maquila) no se vende: es de él.
+        .filter(Rollo.bodega_id == bodega, Rollo.metros_disponibles > 0.005, Rollo.maquila_apartado_id.is_(None))
         .order_by(Rollo.codigo_interno, Rollo.identificador_rollo)
         .all()
     )
@@ -449,6 +457,8 @@ def crear_apartado(datos: ApartadoCrear, db: Session = Depends(get_db), usuario:
         por_parte.setdefault(bodega, []).append(item.model_copy(update={"bodega_id": None}))
         posiciones.setdefault(bodega, []).append(posicion)
     nombres = {b.id: b.nombre for b in db.query(Bodega).filter(Bodega.id.in_([b for b in por_parte if b]))}
+    if datos.maquila and len(por_parte) > 1:
+        raise HTTPException(status_code=400, detail="Con material del cliente, todo se fabrica en una sola bodega (donde el cliente deja su material).")
     if len(por_parte) == 1:
         bodega, items = next(iter(por_parte.items()))
         partes = [datos.model_copy(update={"bodega_id": bodega, "items": items})]
@@ -1340,6 +1350,28 @@ def marcar_entregado(apartado_id: int, db: Session = Depends(get_db), usuario: U
     apartado = srv.marcar_entregado(db, apartado_id, usuario)
     db.commit(); db.refresh(apartado)
     return apartado
+
+
+@router.post("/{apartado_id}/material-cliente", response_model=ApartadoResponse,
+             dependencies=[Depends(requiere_rol(RolUsuario.ADMINISTRATIVO, RolUsuario.ADMIN_INVENTARIO, RolUsuario.VENDEDOR))])
+def recibir_material_cliente(apartado_id: int, datos: RecibirMaterialClienteRequest, db: Session = Depends(get_db),
+                             usuario: Usuario = Depends(usuario_actual)) -> Apartado:
+    """Fabricación con material del cliente: llegó su rollo (o un pedazo)."""
+    maquila.recibir_material(db, apartado_id, datos, usuario)
+    db.commit()
+    apartado = db.get(Apartado, apartado_id)
+    db.refresh(apartado)
+    return _con_faltantes(db, [apartado])[0]
+
+
+@router.post("/{apartado_id}/material-cliente/devolver", response_model=ApartadoResponse,
+             dependencies=[Depends(requiere_rol(RolUsuario.ADMINISTRATIVO, RolUsuario.ADMIN_INVENTARIO, RolUsuario.VENDEDOR))])
+def devolver_material_cliente(apartado_id: int, datos: DevolverMaterialClienteRequest, db: Session = Depends(get_db),
+                              usuario: Usuario = Depends(usuario_actual)) -> Apartado:
+    """Lo que sobró del material del cliente se le devuelve."""
+    apartado = maquila.devolver_sobrante(db, apartado_id, datos.observaciones, usuario)
+    db.commit(); db.refresh(apartado)
+    return _con_faltantes(db, [apartado])[0]
 
 
 class ConversionDeLinea(BaseModel):

@@ -1,0 +1,196 @@
+import { useState } from "react";
+import { api, ErrorApi } from "./Api";
+import type { MaterialCliente } from "./Mapeo";
+import ModalConfirmacion from "./ModalConfirmacion";
+import { numeroDe } from "../Hooks/useApartados";
+import { codigoReal } from "../Utils/maquila";
+import "../Style/Rollos.css";
+
+// Fabricación con material del cliente (maquila), dentro de su cotización:
+// lo que trajo el cliente, «Recibir material del cliente» (rollo o pedazo),
+// «Devolver lo que sobró» y el cuadre (recibido = usado + devuelto + queda +
+// merma). Ver backend services/maquila.py.
+
+type Apartado = {
+  id: number; numeroCotizacion: string; cliente: string; bodegaNombre: string; estado: string;
+  items: { modalidad: string; codigoInterno: string | null; metrosRequeridos: number | null; metrosConsumidos: number }[];
+  materialCliente: MaterialCliente | null;
+};
+
+const ACTIVAS = ["apartado", "enviado_a_produccion", "en_produccion"];
+// Ya no se va a fabricar más: lo que sobre se puede devolver (igual que el backend).
+const PARA_DEVOLVER = ["produccion_terminada", "entregado", "cancelado"];
+const num = (n: number | null | undefined, decimales = 2) =>
+  n == null ? "—" : n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
+
+export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambiar }: {
+  apartado: Apartado; puedeRegistrar: boolean; alCambiar: () => void | Promise<void>;
+}) {
+  const material = apartado.materialCliente;
+  const codigos = [...new Set(apartado.items.filter((it) => it.modalidad === "por_rollo").map((it) => codigoReal(it.codigoInterno)))];
+  const [recibiendo, setRecibiendo] = useState(false);
+  const [devolviendo, setDevolviendo] = useState(false);
+  const [error, setError] = useState("");
+  const activa = ACTIVAS.includes(apartado.estado);
+  const quedan = material?.metrosQuedan ?? 0;
+  const conKilos = material?.kilosRecibidos != null;
+  const faltaFabricar = apartado.items.some((it) => it.modalidad === "por_rollo" && (it.metrosRequeridos ?? 0) - (it.metrosConsumidos ?? 0) > 0.005);
+  const puedeDevolver = quedan > 0.005 && (!faltaFabricar || PARA_DEVOLVER.includes(apartado.estado));
+
+  async function devolver() {
+    setDevolviendo(false);
+    setError("");
+    try {
+      await api.post(`/apartados/${apartado.id}/material-cliente/devolver`, { observaciones: "" });
+      await alCambiar();
+    } catch (err) {
+      setError(err instanceof ErrorApi ? err.message : "No se pudo registrar la devolución.");
+    }
+  }
+
+  return (
+    <div className="apartado-faltantes" style={{ background: "transparent" }}>
+      <strong>🧱 Material del cliente</strong>
+      {material && material.rollos.length > 0 ? (
+        <>
+          <ul>
+            {material.rollos.map((r) => (
+              <li key={r.id}>
+                Rollo <strong>{r.referencia}</strong> ({r.codigo}): trajo {num(r.metrosRecibidos)} m
+                {r.kilosRecibidos ? ` (${num(r.kilosRecibidos, 0)} kg)` : ""} · usados {num(r.metrosUsados)} m
+                {r.metrosDevueltos > 0 ? ` · devueltos ${num(r.metrosDevueltos)} m` : ""}
+                {r.metrosQuedan > 0 ? ` · quedan ${num(r.metrosQuedan)} m` : ""}
+              </li>
+            ))}
+          </ul>
+          <p style={{ margin: "0.25rem 0 0" }}>
+            <strong>Cuadre:</strong> trajo {num(material.metrosRecibidos)} m
+            {conKilos ? ` (${num(material.kilosRecibidos, 1)} kg)` : ""} = fabricado {num(material.metrosUsados)} m
+            {conKilos ? ` (${num(material.kilosUsados, 1)} kg)` : ""} + devuelto {num(material.metrosDevueltos)} m
+            {conKilos ? ` (${num(material.kilosDevueltos, 1)} kg)` : ""}
+            {quedan > 0 ? ` + queda en la bodega ${num(quedan)} m${conKilos ? ` (${num(material.kilosQuedan, 1)} kg)` : ""}` : ""}
+            {material.metrosMerma > 0 ? ` + merma ${num(material.metrosMerma)} m${conKilos ? ` (${num(material.kilosMerma, 1)} kg)` : ""}` : ""}
+          </p>
+        </>
+      ) : (
+        <p style={{ margin: "0.25rem 0 0" }}>Todavía no se ha recibido material del cliente.</p>
+      )}
+      {material && material.faltan.length > 0 && activa && (
+        <p style={{ margin: "0.25rem 0 0" }}>⏳ Falta que el cliente traiga: {material.faltan.join(", ")}.</p>
+      )}
+      {error && <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{error}</p>}
+      {puedeRegistrar && (
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
+          {activa && (
+            <button type="button" className="boton-secundario" onClick={() => setRecibiendo(true)}>
+              + Recibir material del cliente
+            </button>
+          )}
+          {puedeDevolver && (
+            <button type="button" className="boton-secundario" onClick={() => setDevolviendo(true)}>
+              ↩ Devolver lo que sobró ({num(quedan)} m)
+            </button>
+          )}
+        </div>
+      )}
+      {recibiendo && (
+        <ModalRecibirMaterial apartado={apartado} codigos={codigos} alCerrar={() => setRecibiendo(false)}
+          alGuardar={async () => { setRecibiendo(false); await alCambiar(); }} />
+      )}
+      {devolviendo && (
+        <ModalConfirmacion
+          titulo={`¿Devolverle al cliente lo que sobró de la cotización ${apartado.numeroCotizacion}?`}
+          mensaje={`Salen de ${apartado.bodegaNombre} los ${num(quedan)} m que quedan de su material`
+            + `${conKilos ? ` (${num(material?.kilosQuedan, 1)} kg)` : ""} y quedan anotados como devueltos a ${apartado.cliente || "el cliente"}. `
+            + "Hazlo cuando ya no se vaya a fabricar nada más con ese material. No se puede deshacer."}
+          textoConfirmar="Sí, se lo devolvimos"
+          textoCancelar="No"
+          onConfirmar={devolver}
+          onCancelar={() => setDevolviendo(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ModalRecibirMaterial({ apartado, codigos, alCerrar, alGuardar }: {
+  apartado: Apartado; codigos: string[]; alCerrar: () => void; alGuardar: () => void | Promise<void>;
+}) {
+  const [codigo, setCodigo] = useState(codigos[0] ?? "");
+  const [referencia, setReferencia] = useState("");
+  const [metros, setMetros] = useState("");
+  const [kilos, setKilos] = useState("");
+  const [color, setColor] = useState("");
+  const [observaciones, setObservaciones] = useState("");
+  const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
+
+  async function guardar(evento: { preventDefault: () => void }) {
+    evento.preventDefault();
+    if (!codigo) return setError("Elige el código del material.");
+    if (!referencia.trim()) return setError("Escribe la referencia del rollo (la de su etiqueta o una que lo identifique).");
+    if (!(numeroDe(metros) > 0)) return setError("Escribe los metros que trajo el cliente.");
+    setGuardando(true);
+    setError("");
+    try {
+      await api.post(`/apartados/${apartado.id}/material-cliente`, {
+        codigo_interno: codigo, referencia: referencia.trim(), metros: numeroDe(metros),
+        kilos: numeroDe(kilos) > 0 ? numeroDe(kilos) : null, color: color.trim(), observaciones: observaciones.trim(),
+      });
+      await alGuardar();
+    } catch (err) {
+      setError(err instanceof ErrorApi ? err.message : "No se pudo registrar el material del cliente.");
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <div className="rollos-modal-fondo" onClick={alCerrar}>
+      <form className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="recibir-material-titulo"
+        onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate
+        style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+        <h3 id="recibir-material-titulo">Recibir material del cliente</h3>
+        <p className="rollos-texto-ayuda">
+          Cotización {apartado.numeroCotizacion}{apartado.cliente ? ` · ${apartado.cliente}` : ""}. Entra a {apartado.bodegaNombre} como
+          material del cliente: no es inventario nuestro, Planta solo lo puede usar para esta cotización y lo que sobre se le devuelve.
+          Si trae varios rollos, regístralos uno por uno.
+        </p>
+        <label>
+          Código del material *
+          <select value={codigo} onChange={(e) => setCodigo(e.target.value)}>
+            {codigos.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+        <label>
+          Referencia del rollo *
+          <input value={referencia} maxLength={50} placeholder="Ej. la de la etiqueta, o CLIENTE XYZ 01"
+            onChange={(e) => setReferencia(e.target.value)} />
+        </label>
+        <label>
+          Metros que trae *
+          <input inputMode="decimal" value={metros} placeholder="Ej. 200" onChange={(e) => setMetros(e.target.value)} />
+        </label>
+        <label>
+          Kilos (opcional, para el cuadre)
+          <input inputMode="decimal" value={kilos} placeholder="Ej. 480" onChange={(e) => setKilos(e.target.value)} />
+        </label>
+        <label>
+          Color (opcional)
+          <input value={color} maxLength={60} placeholder="Ej. Azul" onChange={(e) => setColor(e.target.value)} />
+        </label>
+        <label>
+          Observaciones
+          <textarea rows={2} maxLength={300} value={observaciones} onChange={(e) => setObservaciones(e.target.value)}
+            placeholder="Ej. es un pedazo de rollo / lo trajo el conductor" />
+        </label>
+        {error && <p className="rollos-error" role="alert">{error}</p>}
+        <div className="rollos-modal-acciones">
+          <button type="button" className="rollos-boton-secundario" onClick={alCerrar}>Cancelar</button>
+          <button type="submit" className="rollos-boton-primario" disabled={guardando}>
+            {guardando ? "Guardando..." : "Recibir material"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
