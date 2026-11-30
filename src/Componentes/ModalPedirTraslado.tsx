@@ -43,8 +43,7 @@ export default function ModalPedirTraslado({ rollo, bodegas, alCerrar, alPedir }
         style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
         <h3 id="pedir-traslado-titulo">Pedir el rollo {rollo.identificadorRollo}</h3>
         <p className="rollos-texto-ayuda">
-          Está en <strong>{origen}</strong> con {rollo.metrosDisponibles} m. {origen} recibe la solicitud, la acepta y lo
-          despacha; la bodega que escojas lo recibe.
+          Está en <strong>{origen}</strong> con {rollo.metrosDisponibles} m.
         </p>
         <label>
           Para la bodega

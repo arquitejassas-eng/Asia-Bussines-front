@@ -37,10 +37,6 @@ export default function ModalDefinirConversion({ orden, lineas, bodegas, bodegaO
     <div className="rollos-modal-fondo" onClick={alCerrar}>
       <div className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="conversion-titulo" onClick={(e) => e.stopPropagation()}>
         <h3 id="conversion-titulo">Definir conversión — orden {orden.numeroCotizacion}</h3>
-        <p className="rollos-texto-ayuda">
-          Escoge en qué se convierte cada lámina lisa y qué bodega la convierte. Si es otra bodega, primero mándale las
-          láminas con un traslado; cuando le lleguen, le aparecen a su Planta en <strong>Convertir lámina lisa</strong>.
-        </p>
         {lineas.map((l) => {
           const yaEmpezo = l.laminasConvertidas > 0.005;
           return (

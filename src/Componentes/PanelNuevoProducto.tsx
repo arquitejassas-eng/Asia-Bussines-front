@@ -95,10 +95,6 @@ function PanelNuevoProducto({ bodegas, familias, alCrear }: {
   return (
     <form className="inventario-form" onSubmit={guardar} noValidate>
       <h2 className="inventario-form-subtitulo">Nuevo producto de stock</h2>
-      <p className="inventario-carga-ayuda">
-        Solo Admin Inventario crea productos. Pon cuántos entraron: queda como entrada en la bodega que elijas. Lo que
-        llegue después lo registra esa bodega en Inventario → Movimientos → Entrada.
-      </p>
       <div className="inventario-form-grid">
         <div>
           <label>Bodega *</label>
@@ -137,7 +133,6 @@ function PanelNuevoProducto({ bodegas, familias, alCrear }: {
             <input type="number" min="0" step="any" placeholder="Ej. 1.44" value={formulario.metrosPorUnidad}
               onChange={(e) => cambiar("metrosPorUnidad", e.target.value)}
               style={formulario.metrosPorUnidad ? undefined : { borderColor: "var(--color-error, #c0392b)" }} />
-            <small className="inventario-carga-ayuda">Lo que dice la caja (ej. 1.44). Obligatorio.</small>
           </div>
         )}
         <div>

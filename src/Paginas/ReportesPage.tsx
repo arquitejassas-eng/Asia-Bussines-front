@@ -108,11 +108,6 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "1rem" }}>
             <div>
               <h1 className="reportes-titulo">Reportes</h1>
-              <p className="reportes-subtitulo">
-                {todasLasBodegas
-                  ? "Todas las entradas, salidas y movimientos de todas las bodegas."
-                  : `Todas las entradas, salidas y movimientos de ${sesion?.bodegaNombre}.`}
-              </p>
             </div>
             <CampanaAlertas
               alertas={r.alertasStock}

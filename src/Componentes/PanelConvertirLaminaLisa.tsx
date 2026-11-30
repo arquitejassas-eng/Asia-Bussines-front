@@ -100,11 +100,6 @@ function PanelConvertirLaminaLisa() {
   return (
     <section className="produccion-tarjeta">
       <h2>Convertir lámina lisa (órdenes internas)</h2>
-      <p className="produccion-texto-ayuda">
-        Lo que una orden interna manda convertir en tu bodega, del mismo largo: cada lámina lisa da 3 caballetes, 5 flanches
-        o 3 tiras de desarrollo 40 (cortadas sin doblar), y cada tira de desarrollo 40 da 1 caballete. Lo que se usa sale de tu
-        stock y entra lo convertido.
-      </p>
       {pendientes.length > 0 && (
         <div className="produccion-form-grid">
           <div style={{ gridColumn: "1 / -1" }}>

@@ -67,22 +67,7 @@ function PanelDatosProductoProduccion({
         )}
       </div>
 
-      {tipoProducto === "lamina_lisa" && (
-        <p className="produccion-texto-ayuda" style={{ marginBottom: "1rem" }}>
-          Láminas lisas. Si son de una orden interna, entran al stock de tu bodega y después se convierten en caballetes o
-          flanches en la bodega que diga la orden. Si son de un traslado (San Gil), se van lisas en el traslado.
-        </p>
-      )}
 
-      {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && (
-        <p className="produccion-texto-ayuda" style={{ marginBottom: "1rem" }}>
-          El ancho del rollo se divide siempre en {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]}: cada
-          corte a lo largo del rollo produce {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]}{" "}
-          {NOMBRE_POR_TIPO_PRODUCTO[tipoProducto]}s, sin importar cuántos necesites. Indica la
-          longitud del {NOMBRE_POR_TIPO_PRODUCTO[tipoProducto]} abajo — el sistema calcula solo
-          cuántos cortes hacen falta y cuánto sobra.
-        </p>
-      )}
 
       {lineasProduccion.length > 1 && (
         <div className="produccion-lineas-juntas">

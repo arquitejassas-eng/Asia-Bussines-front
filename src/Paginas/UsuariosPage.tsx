@@ -29,10 +29,6 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
               <button className="inventario-boton" onClick={u.abrirFormulario}>+ Nuevo usuario</button>
             )}
           </div>
-          <p className="inventario-carga-ayuda">
-            Crea y administra las cuentas de cualquier bodega: asigna rol, reasigna bodega, activa o
-            desactiva el acceso, o restablece la contraseña de un usuario.
-          </p>
 
           {u.errorUsuarios && <p className="inventario-error">{u.errorUsuarios}</p>}
           {u.errorAccion && <p className="inventario-error">{u.errorAccion}</p>}
@@ -156,10 +152,6 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
               </button>
             )}
           </div>
-          <p className="inventario-carga-ayuda">
-            Crea una nueva bodega/sede. Queda disponible de inmediato para asignar usuarios y para
-            las transferencias entre bodegas.
-          </p>
 
           {almacen.errorBodega && <p className="inventario-error">{almacen.errorBodega}</p>}
 

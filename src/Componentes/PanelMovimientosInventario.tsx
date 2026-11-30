@@ -128,10 +128,6 @@ function PanelMovimientosInventario({
               </button>
             ))}
           </div>
-          <p className="inventario-carga-ayuda" style={{ margin: "0 0 0.75rem" }}>
-            Para pasar material a otra bodega usa <strong>Bodegas</strong>: allá se pide, se acepta, se despacha y la otra bodega confirma que lo recibió.
-            {!puedeDarEntrada && <> Las <strong>entradas</strong> de material las registra Admin Inventario.</>}
-          </p>
 
           <div className="inventario-form-grid">
             {(formularioMov.tipo === "entrada" || formularioMov.tipo === "salida") && (
@@ -308,16 +304,12 @@ function PanelMovimientosInventario({
                   value={m2SolicitadosMov}
                   onChange={(e) => cambiarM2SolicitadosMov(e.target.value)}
                 />
-                {cajasCalculadasMov != null ? (
+                {cajasCalculadasMov != null && (
                   <p className="inventario-carga-ayuda" style={{ margin: "0.4rem 0 0" }}>
                     {m2SolicitadosNum} m² ÷ {m2PorCajaMov} m²/caja = {cajasCalculadasMov} caja
                     {cajasCalculadasMov === 1 ? "" : "s"} (redondeado hacia arriba) — se entregan{" "}
                     <strong>{m2EquivalentesMov} m²</strong> equivalentes. Se descuentan {cajasCalculadasMov} caja
                     {cajasCalculadasMov === 1 ? "" : "s"} del inventario, no {m2SolicitadosNum} m².
-                  </p>
-                ) : (
-                  <p className="inventario-carga-ayuda" style={{ margin: "0.4rem 0 0" }}>
-                    Indica cuántos m² pide el cliente — el sistema calcula solas las cajas necesarias.
                   </p>
                 )}
               </div>

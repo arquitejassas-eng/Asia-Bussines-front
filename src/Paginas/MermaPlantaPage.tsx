@@ -19,9 +19,6 @@ function MermaPlantaPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; 
       <div className="layout-contenido">
         <div className="inventario-page">
           <h1 className="inventario-titulo">Merma</h1>
-          <p className="inventario-carga-ayuda">
-            Cuando se acabe un rollo, búscalo aquí por su referencia o sus kilos y dale salida a los metros de merma.
-          </p>
           <PanelMermaRollo bodegas={almacen?.bodegas} />
         </div>
       </div>

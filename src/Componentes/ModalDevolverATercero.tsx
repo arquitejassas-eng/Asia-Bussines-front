@@ -62,7 +62,6 @@ export default function ModalDevolverATercero({ prestamo, nombreBodega, alCerrar
         <p className="rollos-texto-ayuda">
           Nos prestó el rollo <strong>{prestamo.referencia_rollo}</strong> ({prestamo.codigo})
           {prestados != null ? <> de <strong>{kg(prestados)}</strong></> : " (sin kilos en la etiqueta)"}.
-          Escoge con qué rollo le pagas: <strong>sale completo</strong> del inventario.
         </p>
         <label>
           Buscar otro rollo

@@ -185,11 +185,6 @@ function ModalRecibirMaterial({ apartado, codigos, estadoPorCodigo, alCerrar, al
         onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate
         style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
         <h3 id="recibir-material-titulo">Recibir material del cliente</h3>
-        <p className="rollos-texto-ayuda">
-          Cotización {apartado.numeroCotizacion}{apartado.cliente ? ` · ${apartado.cliente}` : ""}. Entra a {apartado.bodegaNombre} como
-          material del cliente: no es inventario nuestro, Planta solo lo puede usar para esta cotización y lo que sobre se le devuelve.
-          Si trae varios rollos, regístralos uno por uno.
-        </p>
         {(apartado.materialCliente?.rollos.length ?? 0) > 0 && (
           <p className="rollos-texto-ayuda">
             Ya recibiste: {apartado.materialCliente!.rollos.map((r) => `${r.referencia} (${num(r.metrosRecibidos)} m)`).join(", ")}.

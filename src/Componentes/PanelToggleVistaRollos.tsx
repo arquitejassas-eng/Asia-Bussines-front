@@ -27,12 +27,6 @@ function PanelToggleVistaRollos({ vista, cambiarVista }) {
           Rollos acabados
         </button>
       </div>
-      {vista === "acabados" && (
-        <p className="rollos-subtitulo" style={{ marginTop: "0.5rem" }}>
-          Rollos sin metros disponibles. Se conservan permanentemente para trazabilidad, pero
-          no aparecen en el inventario activo.
-        </p>
-      )}
     </section>
   );
 }

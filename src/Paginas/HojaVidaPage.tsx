@@ -285,9 +285,7 @@ export default function HojaVidaPage({ sesion, onCerrarSesion, almacen }: {
               <p className="hv-subtitulo">
                 {cotizacionFiltro
                   ? `${clienteFiltro ? `${clienteFiltro} · ` : ""}Producciones registradas para esta cotización. Impreso el ${formatearFechaColombia(new Date().toISOString(), false)}.`
-                  : esAdminInventario
-                    ? "Reporte de control de material: verifica las producciones registradas en todas las bodegas."
-                    : "Reporte de control de material: consulta las producciones registradas en tu bodega."}
+                  : ""}
               </p>
               {(cotizacionFiltro || rolloBuscado || codigoBuscado) && (
                 <div className="hv-no-imprimir" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>

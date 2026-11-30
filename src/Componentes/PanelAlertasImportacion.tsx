@@ -279,9 +279,7 @@ function ModalAutorizarContenido({ alerta, alCerrar, alTerminar }: {
         onClick={(e) => e.stopPropagation()} style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
         <h3 id="autorizar-titulo">Autorizar cotización {alerta.numero_cotizacion}</h3>
         <p className="rollos-texto-ayuda">
-          A {alerta.bodega} le faltan <strong>{m(alerta.metros_faltantes)}</strong> de {alerta.codigo}. Escoge de dónde
-          traerlos: se pide el {palabra} para <strong>{alerta.bodega}</strong> y la cotización queda autorizada. Los rollos
-          de la importación siguen sin poder cortarse.
+          A {alerta.bodega} le faltan <strong>{m(alerta.metros_faltantes)}</strong> de {alerta.codigo}.
         </p>
         {todos.length === 0 ? (
           <p className="rollos-texto-ayuda">No hay rollos de este código en otras bodegas. Puedes autorizar igual si lo vas a cubrir de otra forma.</p>

@@ -47,11 +47,6 @@ function ProduccionPage({ sesion, onCerrarSesion, almacen }) {
           <h1 className="produccion-titulo">
             {p.puedeRegistrarProduccion ? "Registrar Producción" : "Hoja de Vida"}
           </h1>
-          <p className="produccion-subtitulo">
-            {p.puedeRegistrarProduccion
-              ? "Consume uno o varios rollos para un proceso de producción. Cada rollo descuenta sus propios metros — nunca se resta de un total agrupado."
-              : "Reporte de control de material: consulta las producciones registradas en tu bodega."}
-          </p>
 
           {p.puedeRegistrarProduccion && (
             <>

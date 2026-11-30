@@ -47,12 +47,6 @@ function PanelCargaMasivaRollos({
 
       {mostrarCarga && (
         <div style={{ marginTop: "1.1rem" }}>
-          <p className="rollos-texto-ayuda">
-            Sube un Excel con tu inventario actual de rollos (código, referencia, metros
-            disponibles). Es para cargar de una vez lo que ya tienes en bodega — no pasa por
-            el flujo de verificación de "Recepción y Verificación", que es para envíos nuevos
-            del proveedor.
-          </p>
 
           {pasoCargaRollos === "carga" && (
             <>
@@ -154,21 +148,10 @@ function PanelCargaMasivaRollos({
                 </div>
               </div>
 
-              {resultadoCargaRollos.actualizados > 0 && (
-                <p className="rollos-texto-ayuda">
-                  De los rollos que ya existían solo se actualizaron sus datos (descripción, color, empresa,
-                  peso, proveedor, lote). Sus metros y su código NO se cambian con el Excel: la app ya tiene
-                  registrado lo que se ha consumido.
-                </p>
-              )}
 
               {(resultadoCargaRollos.diferencias || []).length > 0 && (
                 <>
                   <h3>Diferencias sin aplicar ({resultadoCargaRollos.diferencias.length})</h3>
-                  <p className="rollos-texto-ayuda">
-                    En estos rollos el Excel dice algo distinto a la app. No se cambió nada: si el Excel es el
-                    correcto, corrígelo en el rollo (consumo, salida o edición) para que quede registrado.
-                  </p>
                   <table className="rollos-tabla">
                     <thead>
                       <tr>

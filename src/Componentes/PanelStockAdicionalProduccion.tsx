@@ -18,11 +18,6 @@ function PanelStockAdicionalProduccion({
   return (
     <section className="produccion-tarjeta">
       <h2>2. Stock adicional (unidades que quedaron disponibles)</h2>
-      <p className="produccion-texto-ayuda">
-        {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]
-          ? `Ningún ${NOMBRE_POR_TIPO_PRODUCTO[tipoProducto]} cortado se pierde: el sobrante del corte tiene que quedar declarado aquí, clasificado como Primera o Segunda.`
-          : "Si en esta producción salieron más unidades de las que necesitaba el apartado (o simplemente quieres dejar unidades en inventario), regístralas aquí. No es obligatorio."}
-      </p>
 
       {stockAdicional.map((linea, indice) => (
         <div key={indice} className="produccion-form-grid produccion-stock-linea" style={{ marginTop: "0.85rem", alignItems: "end" }}>

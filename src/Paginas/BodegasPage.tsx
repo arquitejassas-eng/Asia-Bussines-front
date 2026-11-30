@@ -33,11 +33,6 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
       <div className="layout-contenido">
         <div className="bodegas-page">
           <h1 className="bodegas-titulo">Bodegas</h1>
-          <p className="bodegas-subtitulo">
-            Consulta la disponibilidad de material en otras bodegas y solicítalo cuando lo
-            necesites. La bodega dueña recibe una notificación y, si acepta, lo deja apartado;
-            sale de allá cuando lo despacha y entra a {sesion?.bodegaNombre} cuando confirmas que llegó.
-          </p>
 
           {/* ================== NOTIFICACIONES ================== */}
           {b.solicitudesPendientesParaMi.length > 0 && (
@@ -135,7 +130,6 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
           {/* ================== TRASLADOS ENTRE SEDES ================== */}
           <PanelTraslados
             titulo="Traslados por despachar"
-            ayuda="Los aceptaste y siguen en tu bodega, apartados. Cuando el carro se los lleve, dale Despachar: salen de tu inventario y quedan en camino."
             traslados={b.trasladosPorDespachar}
             procesandoId={b.procesandoTrasladoId}
             error={b.errorTraslado}
@@ -147,7 +141,6 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
           />
           <PanelTraslados
             titulo="Traslados en camino"
-            ayuda="Otra bodega ya los despachó hacia la tuya. Cuando lleguen, confírmalo: entran a tu inventario."
             traslados={b.trasladosEnCamino}
             procesandoId={b.procesandoTrasladoId}
             error={b.errorTraslado}
@@ -299,12 +292,6 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                       </option>
                     ))}
                   </select>
-                  {b.formularioSolicitud.tipoOperacion === "prestamo" && b.productoSeleccionado.rolloId && (
-                    <p className="bodegas-texto-ayuda">
-                      El rollo se presta aunque tenga metros apartados en esa bodega (esas cotizaciones esperan mientras
-                      tanto). No se puede devolver ni pedir hasta que Admin Inventario lo devuelva.
-                    </p>
-                  )}
 
                   <label>Cantidad</label>
                   <input
@@ -316,11 +303,6 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                     onChange={(e) => b.actualizarCampoSolicitud("cantidad", e.target.value)}
                     readOnly={Boolean(b.productoSeleccionado.rolloId)}
                   />
-                  {b.productoSeleccionado.rolloId && (
-                    <p className="bodegas-texto-ayuda">
-                      Se solicitará este rollo completo; no se mezcla con otros rollos del mismo código.
-                    </p>
-                  )}
 
                   <label>Para la cotización (opcional)</label>
                   <input
@@ -331,10 +313,6 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                     onChange={(e) => b.actualizarCampoSolicitud("numeroCotizacion", e.target.value)}
                     placeholder="Ej: 3950"
                   />
-                  <p className="bodegas-texto-ayuda">
-                    Al aceptarla, el material queda apartado en {b.productoSeleccionado.bodegaNombre}; sale de allá al despacharlo
-                    y entra a tu bodega cuando confirmes que llegó.
-                  </p>
 
                   <label>Observaciones (opcional)</label>
                   <textarea

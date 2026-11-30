@@ -76,7 +76,6 @@ export default function ModalDevolverRolloPrestado({ prestamo, alCerrar, alGuard
                   : <><strong>Devuelven {Math.abs(diferencia).toLocaleString("es-CO")} kg de más</strong>: les debemos {Math.abs(diferencia).toLocaleString("es-CO")} kg.</>}
               </p>
             )}
-            <p className="rollos-texto-ayuda">El rollo entra a la bodega donde estaba el prestado, a nombre de la empresa que prestó.</p>
         {error && <p className="rollos-error" role="alert">{error}</p>}
         <div className="rollos-modal-acciones">
           <button type="button" className="rollos-boton-secundario" onClick={alCerrar}>Cancelar</button>

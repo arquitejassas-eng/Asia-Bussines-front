@@ -8,9 +8,9 @@ type Accion = { texto: string; textoProcesando: string; clase: string; ejecutar:
  * y tiene que recibir. Sin estado propio: todo llega del controlador
  * (useControladorBodegas). */
 function PanelTraslados({
-  titulo, ayuda, traslados, procesandoId, error, acciones, mostrar,
+  titulo, traslados, procesandoId, error, acciones, mostrar,
 }: {
-  titulo: string; ayuda: string; traslados: Solicitud[]; procesandoId: number | null; error: string;
+  titulo: string; traslados: Solicitud[]; procesandoId: number | null; error: string;
   acciones: Accion[];
   // "destino": a qué bodega va (para quien despacha); "origen": de dónde viene (para quien recibe).
   mostrar: "destino" | "origen";
@@ -22,7 +22,6 @@ function PanelTraslados({
         {titulo}
         <span className="bodegas-contador">{traslados.length}</span>
       </h2>
-      <p className="bodegas-texto-ayuda">{ayuda}</p>
       {error && <p className="bodegas-error">{error}</p>}
       <ul className="bodegas-lista-notificaciones">
         {traslados.map((t) => (

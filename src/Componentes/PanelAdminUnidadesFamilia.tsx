@@ -31,15 +31,6 @@ function PanelAdminUnidadesFamilia({ unidadesFamilia, guardarUnidadFamilia }: {
 
   return (
     <div className="inventario-admin-panel">
-      <p className="inventario-carga-ayuda" style={{ margin: 0 }}>
-        Define qué unidad mostrar junto al stock de cada familia (ej. Tornillos → unidades,
-        Fibra de vidrio → metros, Amarres → paquetes). Los rollos de acero siempre se miden en
-        metros y no usan esta tabla.
-      </p>
-      <p className="inventario-carga-ayuda" style={{ margin: "0.4rem 0 0" }}>
-        "Solo enteros" además bloquea guardar cantidades con decimales para esa familia (ej. no
-        deja registrar "3.5 tornillos"); una familia por metro sí admite decimales.
-      </p>
       <table className="inventario-admin-tabla">
         <thead>
           <tr>

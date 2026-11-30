@@ -21,10 +21,6 @@ function ModalIngresoRollo({
     <div className="rollos-modal-fondo" onClick={cerrarFormularioRollo}>
       <div className="rollos-modal rollos-modal--ancho" onClick={(e) => e.stopPropagation()}>
         <h3>Ingresar rollo manualmente</h3>
-        <p className="rollos-texto-ayuda">
-          Registra un rollo físico que ya tienes en bodega, uno a la vez. Para varios de golpe
-          usa "Cargar rollos existentes desde Excel".
-        </p>
 
         <form onSubmit={crearRollo} noValidate>
           <div className="rollos-form-seccion">
@@ -58,9 +54,6 @@ function ModalIngresoRollo({
                   value={formularioRollo.identificadorRollo}
                   onChange={(e) => actualizarCampoRollo("identificadorRollo", e.target.value)}
                 />
-                <p className="rollos-texto-ayuda" style={{ margin: "0.35rem 0 0" }}>
-                  Se sugiere sola al salir del código interno (-01, -02...); puedes cambiarla si quieres.
-                </p>
               </div>
               <div className="rollos-mapeo-campo">
                 <label htmlFor="rollo-descripcion">Descripción</label>
@@ -98,9 +91,6 @@ function ModalIngresoRollo({
                   <option value="Natural" />
                 </datalist>
                 <div className="rollos-color-ayuda">
-                  <p className="rollos-texto-ayuda">
-                    Escribe el nombre del color (no el calibre): "Azul", "Amarillo", "Gris"...
-                  </p>
                   {formularioRollo.colorMaterial && (
                     <span className={`rollos-color-etiqueta color-${claseColorMaterial(formularioRollo.colorMaterial)}`}>
                       <span className="rollos-color-muestra" aria-hidden="true" />
@@ -229,10 +219,6 @@ function ModalIngresoRollo({
                 <datalist id="rollo-prestador-opciones">
                   {Object.values(EMPRESAS).map((n) => <option key={n} value={n} />)}
                 </datalist>
-                <p className="rollos-texto-ayuda">
-                  Entra para la empresa que escogiste arriba{formularioRollo.empresa ? ` (${EMPRESAS[formularioRollo.empresa] || formularioRollo.empresa})` : ""}:
-                  ella le queda debiendo sus metros a quien lo prestó, en Préstamos entre empresas, hasta que lo marques como saldado.
-                </p>
               </div>
             )}
           </div>

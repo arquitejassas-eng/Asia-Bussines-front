@@ -219,13 +219,6 @@ function PanelProductosInventario({
               </div>
             )}
           </div>
-          {normalizarFamilia(formularioProducto.familia) === FAMILIA_PORCELANATO && Number(formularioProducto.metrosPorUnidad) > 0 && (
-            <p className="inventario-carga-ayuda" style={{ marginTop: "0.5rem" }}>
-              El stock de este producto se controla por CAJAS. Con {formularioProducto.metrosPorUnidad} m² por
-              caja configurados, en Movimientos podrás registrar una salida indicando los m² que pide el
-              cliente — el sistema calcula solas las cajas a descontar (redondeando siempre hacia arriba).
-            </p>
-          )}
           {almacen?.decimalesPorFamilia?.[formularioProducto.familia] === false && (
             <p className="inventario-carga-ayuda" style={{ marginTop: "0.5rem" }}>
               La familia "{formularioProducto.familia}" se mide en {almacen?.unidadPorFamilia?.[formularioProducto.familia]} — solo se aceptan cantidades enteras.

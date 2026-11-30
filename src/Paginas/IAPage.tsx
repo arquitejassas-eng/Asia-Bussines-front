@@ -137,7 +137,6 @@ function IAPage({ sesion, onCerrarSesion }: { sesion: Sesion; onCerrarSesion: ()
               <div>
                 <p className="ia-eyebrow">ARQUITEJAS · INTELIGENCIA DE NEGOCIO</p>
                 <h1 className="ia-titulo">Asistente de operaciones</h1>
-                <p className="ia-subtitulo">Consulta el estado de {sesion?.bodegaNombre || "tu bodega"} y toma decisiones con tus datos.</p>
               </div>
             </div>
             <div className="ia-estado"><span className="ia-estado-punto" /> Disponible ahora</div>
@@ -252,7 +251,6 @@ function IAPage({ sesion, onCerrarSesion }: { sesion: Sesion; onCerrarSesion: ()
               <input type="text" placeholder="Pregunta por el inventario, rollos o abastecimiento…" value={ia.textoChat} onChange={(e) => ia.setTextoChat(e.target.value)} disabled={ia.enviandoChat} />
               <button type="submit" className="ia-boton-enviar" disabled={ia.enviandoChat || !ia.textoChat.trim()} aria-label="Enviar pregunta">↑</button>
             </form>
-            <p className="ia-nota">Las respuestas se generan con la información registrada en tu bodega.</p>
           </section>
         </div>
       </main>

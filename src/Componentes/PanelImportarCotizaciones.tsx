@@ -55,12 +55,6 @@ export default function PanelImportarCotizaciones({ alTerminar, alCerrar }: { al
   return (
     <section className="inventario-form">
       <h2 className="inventario-form-subtitulo">Cargar cotizaciones apartadas desde Excel</h2>
-      <p className="inventario-carga-ayuda">
-        Sube el Excel de control. Se lee la hoja <strong>SALIDA</strong> y se cargan las líneas de <strong>rollo</strong> de
-        cotizaciones de clientes que todavía no tienen <strong>REFERENCIA</strong> (su producción no ha salido). Los productos de
-        stock no se cargan. Las cotizaciones que ya estén cargadas no se repiten.
-        Nada se guarda hasta que confirmes.
-      </p>
       {!previa && !resultado && (
         <input
           type="file"

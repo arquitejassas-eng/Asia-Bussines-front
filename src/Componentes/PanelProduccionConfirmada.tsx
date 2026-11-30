@@ -79,9 +79,6 @@ function PanelProduccionConfirmada({ produccionConfirmada, iniciarNuevoRegistro 
               </tbody>
             </table>
           </div>
-          <p className="produccion-texto-ayuda">
-            Este stock ya quedó disponible en el inventario de tu bodega.
-          </p>
         </>
       )}
 

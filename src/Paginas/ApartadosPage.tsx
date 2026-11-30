@@ -1362,36 +1362,11 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
 
       <div className="layout-contenido">
         <div className="inventario-page">
-          {/* Título y explicación a la izquierda; acciones a la derecha, con UNA
+          {/* Título a la izquierda; acciones a la derecha, con UNA
               principal (la que más se usa según el rol) y las demás en contorno. */}
           <div className="pagina-cabecera">
             <div className="pagina-cabecera-texto">
               <h1 className="inventario-titulo">Apartados</h1>
-              {/* Corto y por rol: una frase y, si aplica, qué hace cada botón. */}
-              {a.puedeCrearApartados ? (
-                <div className="pagina-ayuda">
-                  <p>
-                    {esAdminInventario
-                      ? "Todas las cotizaciones aprobadas, también las de los vendedores."
-                      : "Tus cotizaciones aprobadas. Solo ves las que tú creaste."}
-                  </p>
-                  <ul>
-                    <li><strong>Nuevo apartado:</strong> reserva el material (rollos o stock) en la bodega que escojas; la bodega lo envía a producción.</li>
-                    {esAdminInventario && <li><strong>Orden interna:</strong> producir stock (tejas, caballetes, flanches o lámina lisa).</li>}
-                    {a.puedeCrearTraslado && <li><strong>Traslado a San Gil:</strong> mandar productos o rollos a San Gil.</li>}
-                  </ul>
-                </div>
-              ) : a.puedeEnviarAProduccion ? (
-                <div className="pagina-ayuda">
-                  <p>Cotizaciones aprobadas con material reservado en tu bodega.</p>
-                  <ul>
-                    <li><strong>Enviar a producción:</strong> desde cada cotización de la lista.</li>
-                    {a.puedeCrearTraslado && <li><strong>Traslado a San Gil:</strong> mandar productos o rollos a San Gil.</li>}
-                  </ul>
-                </div>
-              ) : (
-                <p className="inventario-carga-ayuda">Cotizaciones aprobadas con su material reservado.</p>
-              )}
             </div>
             {(a.puedeCrearApartados || a.puedeCrearOrdenInterna || a.puedeCrearTraslado) && !a.mostrarFormularioApartado && !mostrarImportar && (
               <div className="pagina-acciones">
@@ -1442,42 +1417,6 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   : a.formulario.maquila ? (a.editandoId ? `Editar maquila ${a.formulario.numeroCotizacion}` : "Nueva maquila")
                   : a.editandoId ? `Editar cotización ${a.formulario.numeroCotizacion}` : "Nuevo apartado"}
               </h2>
-              {a.formulario.trasladoA !== "" && (
-                <p className="inventario-carga-ayuda">
-                  Para mandar productos de stock, rollos completos o material por producir (tejas, lámina lisa…) a una bodega que no lleva inventario en el sistema. Sin cliente,
-                  sin precios y sin Siigo: el material queda apartado y, cuando salga el camión, le das <strong>Salida</strong> en la
-                  lista y se descuenta de la bodega de donde sale.
-                  {a.bodegaFija && " Si sale de otra bodega, esa bodega lo envía a producción y le da la salida; tú lo ves en tu lista."}
-                </p>
-              )}
-              {a.formulario.maquila && (
-                <p className="inventario-carga-ayuda">
-                  El cliente trae su material (rollo entero o un pedazo) y solo se le cobra la <strong>fabricación</strong>: en Siigo
-                  pon el producto de servicio, la cantidad y el valor de la fabricación. Aquí van las tejas, caballetes o flanches por
-                  fabricar con el código del material que trae (ej. LA50170,27). No se aparta nada de nuestro inventario: cuando llegue
-                  su material, regístralo en la cotización con <strong>«Recibir material del cliente»</strong>; Planta solo puede usar ese
-                  material para esta cotización y lo que sobre se le devuelve.
-                </p>
-              )}
-              {a.formulario.ordenInterna && (
-                <p className="inventario-carga-ayuda">
-                  Orden para producir stock: el material queda apartado, la encargada de la bodega la envía a producción y lo que
-                  Planta produzca entra al inventario. Una línea de lámina lisa dice en qué se convierte y qué bodega la convierte
-                  (ej. Ricaurte corta y Santander saca los caballetes).
-                </p>
-              )}
-              {a.editandoId && (
-                <p className="inventario-carga-ayuda">
-                  Puedes cambiar los datos y las líneas. Las líneas que ya tuvieron salida no se pueden quitar ni bajar de
-                  lo que ya salió, y la bodega solo se puede cambiar si todavía no ha salido nada.
-                </p>
-              )}
-              {a.editandoId && a.otrasPartesIds.length > 0 && (
-                <p className="inventario-carga-ayuda">
-                  Esta cotización está repartida y aquí está completa: cada línea dice de qué bodega y de qué empresa sale. Al
-                  guardar, cada parte queda con sus líneas (si cambias la bodega o la empresa de una línea, pasa a la otra).
-                </p>
-              )}
 
               <h3 className="apartado-form-seccion"><span className="apartado-form-paso">1</span> Datos {a.formulario.trasladoA ? "del traslado" : `de la ${a.formulario.ordenInterna ? "orden" : "cotización"}`}</h3>
               {!a.formulario.ordenInterna && !a.formulario.trasladoA && (
@@ -1626,12 +1565,6 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         </button>
                       </div>
                     </div>
-                  )}
-                  {a.formulario.ordenInterna && item.modalidad === "por_stock" && (
-                    <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
-                      Busca las tiras de lámina lisa desarrollo 40 (código LD40…). Cada tira se convierte en <strong>1 caballete</strong> del
-                      mismo largo; lo hace Planta en «Convertir lámina lisa».
-                    </p>
                   )}
                   <div style={{ gridColumn: "1 / -1", display: item.id || a.formulario.ordenInterna || a.formulario.maquila ? "none" : undefined }}>
                     <label>Tipo de material</label>
@@ -2110,8 +2043,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               {!a.cargandoApartados && (
                 <p className="inventario-carga-ayuda" style={{ margin: "0 0 0.5rem" }}>
                   {pestana === "pendientes_salida"
-                    ? `${apartadosFiltrados.length} ${apartadosFiltrados.length === 1 ? "cotización" : "cotizaciones"}: las de "Producción terminada" ya las terminó Planta y la bodega les da "Salida" cuando el pedido sale; `
-                      + `las de "Por dar salida" con rollo completo también les da "Salida" la bodega; si falta saber de qué rollo salió la lámina, Admin Inventario usa "Registrar salida" con la referencia del rollo.`
+                    ? `${apartadosFiltrados.length} ${apartadosFiltrados.length === 1 ? "cotización" : "cotizaciones"} por dar salida.`
                     : pestana === "entregadas"
                     ? `${apartadosFiltrados.length} ${apartadosFiltrados.length === 1 ? "cotización entregada" : "cotizaciones entregadas"} al cliente.`
                     : pestana === "canceladas"

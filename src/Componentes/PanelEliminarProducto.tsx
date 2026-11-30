@@ -207,10 +207,6 @@ function PanelEliminarProducto({ bodegas, alEliminar, familias = [] }: {
   return (
     <form className="inventario-form" onSubmit={buscar} noValidate>
       <h2 className="inventario-form-subtitulo">Editar o eliminar un producto</h2>
-      <p className="inventario-carga-ayuda">
-        Escoge la bodega y busca el producto. Si le cambias el stock, el ajuste queda en el historial de esa bodega.
-        Solo se puede eliminar si su stock está en 0 y ninguna cotización lo usa.
-      </p>
       <div className="inventario-form-grid">
         <div>
           <label>Bodega *</label>

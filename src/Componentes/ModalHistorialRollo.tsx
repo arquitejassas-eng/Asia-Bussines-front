@@ -13,6 +13,22 @@ function ventaEntreEmpresas(m) {
 
 const MOTIVOS = { intercambio_externo: "salida externa", compra_otra_empresa: "venta entre empresas" };
 
+// Los traslados entre bodegas no se muestran: aquí solo importa en qué
+// cotizaciones se usó el rollo, el stock que quedó y si se vendió a la otra empresa.
+const esTraslado = (m) => m.tipo === "transferencia" || m.tipo === "traslado";
+
+// Metros del rollo por cotización (lo que salió menos lo que se devolvió o corrigió).
+function metrosPorCotizacion(movimientos) {
+  const total = new Map();
+  for (const m of movimientos) {
+    if (!m.cotizacion || m.motivo === "produccion_excedente" || /^stock$/i.test(m.cotizacion)) continue;
+    const signo = m.tipo === "salida" ? 1 : m.tipo === "entrada" ? -1 : 0;
+    if (!signo) continue;
+    total.set(m.cotizacion, (total.get(m.cotizacion) || 0) + signo * Number(m.cantidad || 0));
+  }
+  return [...total.entries()].filter(([, metros]) => Math.abs(metros) > 0.005);
+}
+
 // Modal "Hoja de vida del rollo" de Rollos: muestra los datos del rollo y su
 // historial de movimientos. Extraído de RollosPage.tsx sin cambiar props ni
 // comportamiento -- no usa estado local propio, todo viene del controlador
@@ -26,6 +42,8 @@ function ModalHistorialRollo({
   historialRollo,
 }) {
   const ventas = historialRollo.filter((m) => ventaEntreEmpresas(m));
+  const movimientos = historialRollo.filter((m) => !esTraslado(m));
+  const cotizaciones = metrosPorCotizacion(movimientos);
   return (
     <div className="rollos-modal-fondo" onClick={cerrarHistorial}>
       <div className="rollos-modal rollos-modal--ancho" onClick={(e) => e.stopPropagation()}>
@@ -90,11 +108,19 @@ function ModalHistorialRollo({
           </p>
         ))}
 
+        {!cargandoHistorial && !errorHistorial && (
+          <div style={{ margin: "0 0 0.75rem" }}>
+            <strong>Cotizaciones donde se usó este rollo:</strong>{" "}
+            {cotizaciones.length === 0 ? "ninguna todavía." : cotizaciones
+              .map(([cot, metros]) => `${cot} (${Math.round(metros * 100) / 100} m)`).join(" · ")}
+          </div>
+        )}
+
         {cargandoHistorial ? (
           <p className="rollos-texto-ayuda">Cargando historial...</p>
         ) : errorHistorial ? (
           <p className="rollos-error">{errorHistorial}</p>
-        ) : historialRollo.length === 0 ? (
+        ) : movimientos.length === 0 ? (
           <p className="rollos-vacio">Este rollo todavía no tiene movimientos registrados.</p>
         ) : (
           <div className="rollos-tabla-wrap">
@@ -111,7 +137,7 @@ function ModalHistorialRollo({
                 </tr>
               </thead>
               <tbody>
-                {historialRollo.map((m) => {
+                {movimientos.map((m) => {
                   // Stock que sobró de una producción donde se usó este rollo:
                   // va en unidades y dice qué producto quedó.
                   const esStock = m.motivo === "produccion_excedente";

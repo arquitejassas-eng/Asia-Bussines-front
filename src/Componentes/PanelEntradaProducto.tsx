@@ -89,9 +89,6 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
     return (
       <div style={{ margin: "0 0 1rem" }}>
         <button type="button" className="inventario-boton" onClick={() => setAbierto(true)}>Dar entrada a un producto</button>
-        <span className="inventario-carga-ayuda" style={{ marginLeft: "0.6rem" }}>
-          Mercancía que llegó de un producto que ya existe en la bodega (ej. otra compra de porcelanato).
-        </span>
       </div>
     );
   }

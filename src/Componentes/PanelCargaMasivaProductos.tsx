@@ -30,11 +30,6 @@ function PanelCargaMasivaProductos({
       <h1 className="inventario-titulo" style={{ marginBottom: "1.5rem" }}>
         Carga masiva de productos
       </h1>
-      <p className="inventario-carga-ayuda">
-        Sube el Excel de inventario de la empresa (tornillos y demás productos por stock —
-        los rollos de acero se cargan desde "Recepción y Verificación"). El sistema detecta
-        las columnas automáticamente; ajusta las que no correspondan antes de confirmar.
-      </p>
 
       {pasoCarga === "carga" && (
         <div className="inventario-form">

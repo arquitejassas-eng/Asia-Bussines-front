@@ -67,9 +67,6 @@ export function CampoCotizacionSiigoTraslado({ empresa, numero, alCambiar }: { e
           {cargando ? "Buscando en Siigo..." : "Ver en Siigo"}
         </button>
       </div>
-      <p className="rollos-texto-ayuda" style={{ margin: "0.3rem 0 0" }}>
-        La que se hizo directo en Siigo para este material. Queda escrita en el traslado y se puede ver desde la lista.
-      </p>
       {error && <p className="inventario-error">{error}</p>}
       {cotizacion && <DetalleCotizacionSiigo cotizacion={cotizacion} />}
     </div>

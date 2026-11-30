@@ -52,10 +52,6 @@ export default function ModalCorregirRollo({ rollo, alCerrar, alGuardar }: {
         onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate
         style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
         <h3 id="corregir-rollo-titulo">Corregir rollo {rollo.identificadorRollo}</h3>
-        <p className="rollos-texto-ayuda">
-          Los cambios quedan anotados en el historial del rollo. Las cotizaciones que lo tienen siguen amarradas a él.
-          Si está vendido completo y su cotización está en Siigo, también se actualiza allá.
-        </p>
         <label>
           Referencia
           <input value={referencia} maxLength={60} onChange={(e) => setReferencia(e.target.value)} />

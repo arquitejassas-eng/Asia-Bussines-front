@@ -373,14 +373,6 @@ function PrestamosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           <div className="pagina-cabecera">
             <div className="pagina-cabecera-texto">
               <h1 className="inventario-titulo">Préstamos entre empresas</h1>
-              <div className="pagina-ayuda">
-                <p>Lo que Arquitejas y Asia Business se deben entre sí, y lo que se le presta a empresas de afuera.</p>
-                <ul>
-                  <li><strong>Entre las dos empresas:</strong> se anota solo cuando sale material «de» la otra empresa en una cotización.</li>
-                  <li><strong>Saldar:</strong> cuando las empresas cuadran cuentas, marca los préstamos y dale Saldar.</li>
-                  <li><strong>Empresa de afuera:</strong> se registra con «Prestar a empresa externa» y vuelve con Devolver.</li>
-                </ul>
-              </div>
             </div>
             <div className="pagina-acciones">
               <button type="button" className={mostrarPrestar ? "boton-terciario" : "inventario-boton"}
@@ -395,10 +387,6 @@ function PrestamosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           {mostrarPrestar && (
             <form className="inventario-form" onSubmit={prestar} noValidate>
               <h2 className="inventario-form-subtitulo">Prestar a una empresa externa</h2>
-              <p className="inventario-carga-ayuda">
-                Sale de la bodega y queda «Sin saldar» hasta que lo devuelvan (<strong>Devolver</strong>) o lo paguen
-                (<strong>Saldar</strong>). Los rollos se prestan completos.
-              </p>
               <div className="rollo-prestado-opciones" role="radiogroup" aria-label="¿Qué prestas?" style={{ marginBottom: "0.75rem" }}>
                 {([["cotizacion", "Desde una cotización"], ["producto", "Producto (ej. caballetes)"], ["rollo", "Rollo completo"]] as const).map(([valor, texto]) => (
                   <label key={valor} className={prestarQue === valor ? "rollo-prestado-activo" : ""}>
@@ -408,12 +396,6 @@ function PrestamosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   </label>
                 ))}
               </div>
-              {prestarQue === "cotizacion" && (
-                <p className="inventario-carga-ayuda">
-                  Escribe el número de la cotización del préstamo: lo que lleva queda anotado aquí. El material sale con la
-                  <strong> Salida</strong> de la cotización, como siempre (no se descuenta dos veces).
-                </p>
-              )}
               <div className="inventario-form-grid">
                 {prestarQue === "cotizacion" && (
                   <div>
@@ -442,8 +424,7 @@ function PrestamosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                           </ul>
                           {!vistaCotizacion.salio && (
                             <p className="inventario-carga-ayuda">
-                              Todavía no ha salido: puedes anotarlo ya. Queda <strong>por recoger</strong> y el material sigue apartado
-                              para esta cotización; cuando vengan por él, le das <strong>Salida</strong> a la cotización como siempre.
+                              Todavía no ha salido: queda <strong>por recoger</strong>.
                             </p>
                           )}
                         </>

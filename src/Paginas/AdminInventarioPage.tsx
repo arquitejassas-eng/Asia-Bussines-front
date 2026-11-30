@@ -150,18 +150,6 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
           <div className="pagina-cabecera">
             <div className="pagina-cabecera-texto">
               <h1 className="inventario-titulo">Inventario total</h1>
-              {c.soloLectura ? (
-                <p className="inventario-carga-ayuda">Rollos y productos que hay en cada sede.</p>
-              ) : (
-                <div className="pagina-ayuda">
-                  <p>Rollos y productos que hay en cada sede, y lo que tienes por repartir.</p>
-                  <ul>
-                    <li><strong>Nuevo envío:</strong> mandar material por repartir a una sede; ella confirma cuando le llega.</li>
-                    <li><strong>Buscador de rollos:</strong> ver su hoja de vida, pedirlo a otra sede, corregirlo o darle salida externa.</li>
-                    <li><strong>Unidades por familia:</strong> cómo se cuenta cada familia de productos.</li>
-                  </ul>
-                </div>
-              )}
             </div>
             {!c.soloLectura && !c.mostrarFormularioEnvio && (
               <div className="pagina-acciones">
@@ -687,10 +675,6 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                       </button>
                     )}
                   </div>
-                  <p className="inventario-carga-ayuda">
-                    Productos (mercancía por unidades, no rollos de materia prima) agrupados en tarjetas igual
-                    que el inventario de cada bodega: ábrelas para ver cada código en cada sede.{c.empresaResumen && " Solo se cuenta el stock de la empresa elegida."}
-                  </p>
                   <div className="inventario-buscador">
                     <input
                       type="text"
