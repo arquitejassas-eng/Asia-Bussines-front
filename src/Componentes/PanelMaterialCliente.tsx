@@ -36,6 +36,9 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
   const conKilos = material?.kilosRecibidos != null;
   const faltaFabricar = apartado.items.some((it) => it.modalidad === "por_rollo" && (it.metrosRequeridos ?? 0) - (it.metrosConsumidos ?? 0) > 0.005);
   const puedeDevolver = quedan > 0.005 && (!faltaFabricar || PARA_DEVOLVER.includes(apartado.estado));
+  const estadoPorCodigo = estadoDelMaterial(apartado);
+  // Aviso de lo último que se recibió (se queda hasta que se recibe otro o se recarga).
+  const [aviso, setAviso] = useState("");
 
   async function devolver() {
     setDevolviendo(false);
@@ -75,15 +78,23 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
       ) : (
         <p style={{ margin: "0.25rem 0 0" }}>Todavía no se ha recibido material del cliente.</p>
       )}
-      {material && material.faltan.length > 0 && activa && (
-        <p style={{ margin: "0.25rem 0 0" }}>⏳ Falta que el cliente traiga: {material.faltan.join(", ")}.</p>
-      )}
+      {activa && estadoPorCodigo.map((e) => (
+        <p key={e.codigo} style={{ margin: "0.25rem 0 0" }}>
+          {e.pide <= 0.005
+            ? <>✓ Ya se fabricó todo lo de {e.codigo}.</>
+            : e.hay + 0.005 >= e.pide
+              ? <>✓ <strong>Ya está todo el material</strong> de {e.codigo}: falta fabricar {num(e.pide)} m y hay {num(e.hay)} m del cliente
+                {e.hay - e.pide > 0.005 ? ` (sobran ${num(e.hay - e.pide)} m, que se le devuelven al final)` : ""}.</>
+              : <>⏳ Falta que el cliente traiga <strong>{num(e.pide - e.hay)} m</strong> de {e.codigo}: falta fabricar {num(e.pide)} m y hay {num(e.hay)} m.</>}
+        </p>
+      ))}
+      {aviso && <p className="siigo-aviso" role="status" style={{ margin: "0.4rem 0 0" }}>{aviso}</p>}
       {error && <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{error}</p>}
       {puedeRegistrar && (
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
           {activa && (
             <button type="button" className="boton-secundario" onClick={() => setRecibiendo(true)}>
-              + Recibir material del cliente
+              {material && material.rollos.length > 0 ? "+ Recibir otro rollo del cliente" : "+ Recibir material del cliente"}
             </button>
           )}
           {puedeDevolver && (
@@ -94,8 +105,18 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
         </div>
       )}
       {recibiendo && (
-        <ModalRecibirMaterial apartado={apartado} codigos={codigos} alCerrar={() => setRecibiendo(false)}
-          alGuardar={async () => { setRecibiendo(false); await alCambiar(); }} />
+        <ModalRecibirMaterial apartado={apartado} codigos={codigos} estadoPorCodigo={estadoPorCodigo} alCerrar={() => setRecibiendo(false)}
+          alGuardar={async (recibido) => {
+            setRecibiendo(false);
+            const e = estadoPorCodigo.find((x) => x.codigo === recibido.codigo);
+            const hay = (e?.hay ?? 0) + recibido.metros;
+            const falta = (e?.pide ?? 0) - hay;
+            setAviso(`✓ Se recibió el rollo ${recibido.referencia.toUpperCase()}: ${num(recibido.metros)} m de ${recibido.codigo}. `
+              + (falta > 0.005
+                ? `Todavía faltan ${num(falta)} m: si el cliente trajo otro rollo, dale «Recibir otro rollo del cliente».`
+                : "Ya está todo el material que necesita la cotización."));
+            await alCambiar();
+          }} />
       )}
       {devolviendo && (
         <ModalConfirmacion
@@ -113,8 +134,9 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
   );
 }
 
-function ModalRecibirMaterial({ apartado, codigos, alCerrar, alGuardar }: {
-  apartado: Apartado; codigos: string[]; alCerrar: () => void; alGuardar: () => void | Promise<void>;
+function ModalRecibirMaterial({ apartado, codigos, estadoPorCodigo, alCerrar, alGuardar }: {
+  apartado: Apartado; codigos: string[]; estadoPorCodigo: EstadoCodigo[]; alCerrar: () => void;
+  alGuardar: (recibido: { referencia: string; codigo: string; metros: number }) => void | Promise<void>;
 }) {
   const [codigo, setCodigo] = useState(codigos[0] ?? "");
   const [referencia, setReferencia] = useState("");
@@ -124,6 +146,7 @@ function ModalRecibirMaterial({ apartado, codigos, alCerrar, alGuardar }: {
   const [observaciones, setObservaciones] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const elegido = estadoPorCodigo.find((e) => e.codigo === codigo);
 
   async function guardar(evento: { preventDefault: () => void }) {
     evento.preventDefault();
@@ -137,7 +160,7 @@ function ModalRecibirMaterial({ apartado, codigos, alCerrar, alGuardar }: {
         codigo_interno: codigo, referencia: referencia.trim(), metros: numeroDe(metros),
         kilos: numeroDe(kilos) > 0 ? numeroDe(kilos) : null, color: color.trim(), observaciones: observaciones.trim(),
       });
-      await alGuardar();
+      await alGuardar({ referencia: referencia.trim(), codigo, metros: numeroDe(metros) });
     } catch (err) {
       setError(err instanceof ErrorApi ? err.message : "No se pudo registrar el material del cliente.");
       setGuardando(false);
@@ -155,6 +178,17 @@ function ModalRecibirMaterial({ apartado, codigos, alCerrar, alGuardar }: {
           material del cliente: no es inventario nuestro, Planta solo lo puede usar para esta cotización y lo que sobre se le devuelve.
           Si trae varios rollos, regístralos uno por uno.
         </p>
+        {(apartado.materialCliente?.rollos.length ?? 0) > 0 && (
+          <p className="rollos-texto-ayuda">
+            Ya recibiste: {apartado.materialCliente!.rollos.map((r) => `${r.referencia} (${num(r.metrosRecibidos)} m)`).join(", ")}.
+          </p>
+        )}
+        {elegido && elegido.pide > 0.005 && elegido.hay + 0.005 >= elegido.pide && (
+          <p className="inventario-error" role="status">
+            ⚠ Ya hay material suficiente de {codigo}: falta fabricar {num(elegido.pide)} m y ya hay {num(elegido.hay)} m del cliente.
+            Regístralo solo si el cliente de verdad trajo otro rollo.
+          </p>
+        )}
         <label>
           Código del material *
           <select value={codigo} onChange={(e) => setCodigo(e.target.value)}>
@@ -193,4 +227,24 @@ function ModalRecibirMaterial({ apartado, codigos, alCerrar, alGuardar }: {
       </form>
     </div>
   );
+}
+
+type EstadoCodigo = { codigo: string; pide: number; hay: number };
+
+/** Por código: cuánto falta fabricar (lo que piden las líneas menos lo ya
+ * fabricado) y cuánto hay hoy del material del cliente en la bodega. */
+function estadoDelMaterial(apartado: Apartado): EstadoCodigo[] {
+  const porCodigo = new Map<string, EstadoCodigo>();
+  for (const it of apartado.items) {
+    if (it.modalidad !== "por_rollo") continue;
+    const codigo = codigoReal(it.codigoInterno);
+    const e = porCodigo.get(codigo) ?? { codigo, pide: 0, hay: 0 };
+    e.pide += Math.max((it.metrosRequeridos ?? 0) - (it.metrosConsumidos ?? 0), 0);
+    porCodigo.set(codigo, e);
+  }
+  for (const r of apartado.materialCliente?.rollos ?? []) {
+    const e = porCodigo.get(r.codigo);
+    if (e) e.hay += r.metrosQuedan;
+  }
+  return [...porCodigo.values()].map((e) => ({ ...e, pide: Math.round(e.pide * 100) / 100, hay: Math.round(e.hay * 100) / 100 }));
 }
