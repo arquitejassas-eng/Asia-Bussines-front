@@ -88,7 +88,10 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
               : <>⏳ Falta que el cliente traiga <strong>{num(e.pide - e.hay)} m</strong> de {e.codigo}: falta fabricar {num(e.pide)} m y hay {num(e.hay)} m.</>}
         </p>
       ))}
-      {aviso && <p className="siigo-aviso" role="status" style={{ margin: "0.4rem 0 0" }}>{aviso}</p>}
+      {aviso && (
+        <p role="status" style={{ margin: "0.35rem 0 0", padding: "0.25rem 0.5rem", fontSize: "0.78rem", lineHeight: 1.35,
+          color: "#1e6b3a", background: "#eaf7ef", border: "1px solid #bfe3cc", borderRadius: 6 }}>{aviso}</p>
+      )}
       {error && <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{error}</p>}
       {puedeRegistrar && (
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
@@ -184,7 +187,8 @@ function ModalRecibirMaterial({ apartado, codigos, estadoPorCodigo, alCerrar, al
           </p>
         )}
         {elegido && elegido.pide > 0.005 && elegido.hay + 0.005 >= elegido.pide && (
-          <p className="inventario-error" role="status">
+          <p role="status" style={{ margin: "0.3rem 0", padding: "0.3rem 0.5rem", fontSize: "0.78rem", lineHeight: 1.35,
+            color: "#8a5a00", background: "#fff6e0", border: "1px solid #f0d9a0", borderRadius: 6 }}>
             ⚠ Ya hay material suficiente de {codigo}: falta fabricar {num(elegido.pide)} m y ya hay {num(elegido.hay)} m del cliente.
             Regístralo solo si el cliente de verdad trajo otro rollo.
           </p>
