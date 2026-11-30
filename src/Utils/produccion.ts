@@ -14,6 +14,12 @@ export const FACTOR_COLONIAL = 1.06;
 export function esColonial(descripcion: string | null | undefined) {
   return modeloEnDescripcion(descripcion) === "COLONIAL";
 }
+/** Cuánta lámina gasta cada metro de una línea de cotización: 1,06 en teja
+ * COLONIAL (según su descripción, igual que al apartar), 1 en lo demás. Toda
+ * cuenta de metros de una línea de teja en Producción debe pasar por aquí. */
+export function factorLaminaDeLinea(linea: { tipoProducto?: string | null; descripcion?: string | null } | null | undefined) {
+  return linea && !linea.tipoProducto && esColonial(linea.descripcion) ? FACTOR_COLONIAL : 1;
+}
 export const NOMBRE_POR_TIPO_PRODUCTO: Record<string, string> = { caballete: "caballete", flanche: "flanche" };
 
 /** Metros de lámina que necesita una línea por rollo de la cotización (misma
@@ -25,7 +31,7 @@ export function metrosDeLinea(cantidad: number, medida: number, tipoProducto = "
   const secciones = SECCIONES_POR_TIPO_PRODUCTO[tipoProducto];
   if (!secciones) {
     // Teja COLONIAL: gasta 6 % más de lámina (60 × 3 m = 190,8 m). Igual que el backend.
-    const factor = !tipoProducto && esColonial(descripcion) ? FACTOR_COLONIAL : 1;
+    const factor = factorLaminaDeLinea({ tipoProducto, descripcion });
     return { metros: Math.round(cantidad * medida * factor * 100) / 100, cortes: 0, sobrantes: 0 };
   }
   const cortes = Math.ceil(Math.round((cantidad / secciones) * 1e6) / 1e6);

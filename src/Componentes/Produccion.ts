@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { api, ErrorApi } from "./Api";
 import { apartadoDesdeApi, produccionDesdeApi, rolloDesdeApi } from "./Mapeo";
 import {
-  calcularSolicitudesPendientes, FACTOR_COLONIAL, calcularStockParaAlistar, cotizacionesParaPlanta, metrosPorUnidadDeLinea, NOMBRE_POR_TIPO_PRODUCTO, SECCIONES_POR_TIPO_PRODUCTO,
+  calcularSolicitudesPendientes, FACTOR_COLONIAL, factorLaminaDeLinea, calcularStockParaAlistar, cotizacionesParaPlanta, metrosPorUnidadDeLinea, NOMBRE_POR_TIPO_PRODUCTO, SECCIONES_POR_TIPO_PRODUCTO,
 } from "../Utils/produccion";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { coincideKilos, kilosBuscados } from "../Utils/kilos";
@@ -316,7 +316,8 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
   // Las líneas de esta producción con su cantidad, medida y metros (solo si son varias).
   const lineasProduccion = useMemo(() => (solicitudesElegidas.length > 1 ? solicitudesElegidas.map((s) => {
     const { cantidad = "", medida = "" } = medidasPorLinea[s.itemId] || {};
-    const metros = redondear((Number(cantidad) || 0) * (Number(String(medida).replace(",", ".")) || 0));
+    // Teja COLONIAL: la línea apartó 6 % más de lámina (60 × 3 m = 190,8 m).
+    const metros = redondear((Number(cantidad) || 0) * (Number(String(medida).replace(",", ".")) || 0) * factorLaminaDeLinea(s));
     return { itemId: s.itemId, descripcion: s.descripcion || s.codigoInterno, metrosPendientes: s.metrosPendientes, cantidad, medida, metros };
   }) : []), [solicitudesElegidas, medidasPorLinea]);
 
@@ -538,8 +539,11 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     if (lineasProduccion.length > 1) return Object.fromEntries(lineasProduccion.map((l) => [l.itemId, l.metros]));
     const medida = parseFloat(String(medidaProducto).replace(",", "."));
     const unidades = Number(cantidadProductos);
-    return medida > 0 && unidades > 0 ? { [apartadoItemId]: redondear(medida * unidades) } : {};
-  }, [tipoProducto, apartadoItemId, lineasProduccion, medidaProducto, cantidadProductos]);
+    // Teja COLONIAL: × 1,06, lo mismo que apartó la línea (si no, la cotización
+    // se llevaba 180 de 190,8 m y el resto se iba al stock adicional).
+    const factor = factorLaminaDeLinea(solicitudesElegidas[0]);
+    return medida > 0 && unidades > 0 ? { [apartadoItemId]: redondear(medida * unidades * factor) } : {};
+  }, [tipoProducto, apartadoItemId, lineasProduccion, medidaProducto, cantidadProductos, solicitudesElegidas]);
 
   const metrosParaCotizacion = useMemo(() => redondear(solicitudesElegidas.reduce(
     (suma, s) => suma + Math.min(s.metrosPendientes, metrosParaCotizacionPorLinea[s.itemId] ?? s.metrosPendientes), 0)),
@@ -555,12 +559,13 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     const medida = parseFloat(String(medidaProducto).replace(",", "."));
     if (solicitudesElegidas.length > 1) return `${pide} en total. La cantidad es la suma de las unidades de todas.`;
     if (!(medida > 0)) return `${pide}. Escribe la medida de cada unidad y aquí verás cuántas salen.`;
-    const unidades = pendienteSolicitudElegida / medida;
+    // Teja COLONIAL: cada unidad gasta su medida × 1,06 (190,8 m ÷ 3,18 = 60).
+    const unidades = pendienteSolicitudElegida / (medida * factorLaminaDeLinea(solicitudesElegidas[0]));
     if (Math.abs(unidades - Math.round(unidades)) < 0.01) {
       return `${pide}: con unidades de ${formato(medida)} m son ${Math.round(unidades)}.`;
     }
     return `${pide}: con unidades de ${formato(medida)} m son ${formato(unidades)} (no da exacto — escribe las unidades que realmente salieron).`;
-  }, [apartadoItemId, tipoProducto, pendienteSolicitudElegida, medidaProducto, solicitudesElegidas.length]);
+  }, [apartadoItemId, tipoProducto, pendienteSolicitudElegida, medidaProducto, solicitudesElegidas]);
 
   // Los metros del stock (cantidad x medida de cada línea): solo eso mueve
   // los metros de los rollos; escoger "Salió del rollo" o la calidad no.
