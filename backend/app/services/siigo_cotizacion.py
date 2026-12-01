@@ -295,7 +295,11 @@ def cuerpo_para_siigo(apartado: Apartado, items: list[ApartadoItem], config: dic
     return {
         "document": {"id": config["documento"]},
         "date": fecha.date().isoformat(),
-        **({"cost_center": apartado.siigo_centro_costo} if apartado.siigo_centro_costo else {}),
+        # Solo el Siigo que maneja centros de costo (Arquitejas): si la
+        # cotización empezó en Arquitejas y luego se cambió de empresa, el
+        # centro que quedó no existe en el otro Siigo y lo rechaza (PEND-330).
+        **({"cost_center": apartado.siigo_centro_costo}
+           if apartado.siigo_centro_costo and apartado.empresa in siigo.EMPRESAS_CON_CENTRO_COSTO else {}),
         "customer": {"identification": re.sub(r"[^0-9A-Za-z]", "", apartado.cliente_identificacion), "branch_office": 0},
         "seller": apartado.siigo_vendedor,
         "items": [{

@@ -73,6 +73,15 @@ export function useSiigoCotizacion<F extends FormularioParaSiigo>(
       .catch(() => setVendedores((actual) => ({ ...actual, [empresa]: "error" })));
   }, [enSiigo, formulario.empresa, vendedores, setFormulario]);
 
+  // Al cambiar de empresa, el centro de costo de la otra no sirve (cada Siigo
+  // tiene los suyos; solo Arquitejas los usa): se quita si no está en la lista.
+  useEffect(() => {
+    if (!Array.isArray(vendedores[formulario.empresa])) return;
+    const centros = centrosCosto[formulario.empresa] || [];
+    setFormulario((actual) => (actual.siigoCentroCosto && !centros.some((c) => String(c.id) === actual.siigoCentroCosto)
+      ? { ...actual, siigoCentroCosto: "" } : actual));
+  }, [formulario.empresa, vendedores, centrosCosto, setFormulario]);
+
   // Cliente por cédula/NIT: si existe en Siigo, su nombre y los impuestos que
   // se le pusieron la última vez.
   const [cliente, setCliente] = useState<ClienteSiigo | null>(null);
