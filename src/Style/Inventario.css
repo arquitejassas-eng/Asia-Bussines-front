@@ -888,6 +888,10 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
   background: rgba(46, 125, 50, 0.08);
   border-color: rgba(46, 125, 50, 0.3);
 }
+.apartado-aviso-lista {
+  margin: 0 0 0.35rem;
+  padding-left: 1.1rem;
+}
 .apartado-aviso-otra-bodega p {
   margin: 0 0 0.35rem;
 }

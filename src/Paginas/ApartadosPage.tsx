@@ -287,61 +287,33 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     const empresa = EMPRESAS[item.empresa || a.formulario.empresa] || "esta empresa";
     const nombreOtra = otraEmpresa ? EMPRESAS[otraEmpresa.empresa] || otraEmpresa.empresa : "";
     const unidad = item.modalidad === "por_stock" ? " und" : " m";
-    // Otra bodega de la MISMA empresa alcanza: solo se dice dónde hay (sin
-    // hablar de la otra empresa ni de vender, que confundía a Planta).
-    if (otra && !faltaEnEmpresa && (pedido <= 0 || otra.cantidad + 0.005 >= pedido)) {
-      return (
-        <div className="apartado-aviso-otra-bodega apartado-aviso-hay-en-otra">
-          <p><strong>{otra.bodega}</strong> tiene <strong>{num(otra.cantidad)}{unidad} libres de {empresa}</strong>.</p>
+    const codigo = item.modalidad === "por_stock" ? item.productoCodigo : item.codigoInterno;
+    // Otra bodega de la misma empresa alcanza: aviso en verde, la venta entre empresas es solo otra opción.
+    const alcanzaOtra = Boolean(otra) && (pedido <= 0 || (otra?.cantidad ?? 0) + 0.005 >= pedido);
+    const enOtraEmpresa = otraEmpresa ? (otraEmpresa.cantidad > 0.005 ? otraEmpresa.cantidad : otraEmpresa.total) : 0;
+    return (
+      <div className={`apartado-aviso-otra-bodega${alcanzaOtra ? " apartado-aviso-hay-en-otra" : ""}`}>
+        <p><strong>Material de {empresa}{codigo ? ` (${String(codigo).toUpperCase()})` : ""}:</strong></p>
+        <ul className="apartado-aviso-lista">
+          <li>{aqui}: <strong>{num(Math.max(libre, 0))}{unidad} libres</strong>{libre <= 0.005 && " (todo apartado)"}</li>
+          {otras.map((o) => (
+            <li key={o.bodegaId}>{o.bodega}: <strong>{num(o.cantidad)}{unidad} libres</strong></li>
+          ))}
+          {faltaEnEmpresa && <li>Total {empresa}: <strong>{num(Math.max(totalEmpresa ?? 0, 0))}{unidad}</strong>, no alcanza</li>}
+        </ul>
+        {otra && (
           <div className="apartado-aviso-botones">
             <button type="button" onClick={() => a.cambiarBodegaItem(indice, String(otra.bodegaId), true)}>
               Despachar desde {otra.bodega}
             </button>
           </div>
-        </div>
-      );
-    }
-    return (
-      <div className="apartado-aviso-otra-bodega">
-        {faltaEnEmpresa ? (
-          <p>
-            Sumando todas las bodegas, <strong>{empresa}</strong> solo tiene {num(Math.max(totalEmpresa ?? 0, 0))}{unidad} disponibles
-            de este material: no alcanza.
-            {otraEmpresa && otraEmpresa.total > 0.005 ? (
-              <> <strong>{nombreOtra}</strong> sí tiene {num(otraEmpresa.total)}{unidad} disponibles
-                {otraEmpresa.cantidad > 0.005 && <> ({num(otraEmpresa.cantidad)}{unidad} aquí en {aqui})</>}.</>
-            ) : " La otra empresa tampoco tiene suficiente."}
-          </p>
-        ) : (
-          <>
-            {otra && (
-              <p>
-                <strong>{otra.bodega}</strong> tiene <strong>{num(otra.cantidad)}{unidad} disponibles de {empresa}</strong>. Puedes
-                despachar esta línea desde {otra.bodega} o solicitar un intercambio para traer el material a {aqui}.
-              </p>
-            )}
-            {otraEmpresa && otraEmpresa.cantidad > 0.005 && (
-              <p>
-                Los {num(otraEmpresa.cantidad)}{unidad} de <strong>{nombreOtra}</strong> que hay en {aqui} son de otra empresa y
-                no cuentan para esta cotización.
-              </p>
-            )}
-          </>
         )}
-        {/* El material de la otra empresa no se toma prestado desde la cotización:
-            primero se le vende a esta empresa. */}
-        {otraEmpresa && (
-          <p className="apartado-aviso-venta-empresas" role="alert">
-            ⚠ Necesitas venderle material de <strong>{nombreOtra}</strong> a <strong>{empresa}</strong> para poder producir esta línea.
+        {otraEmpresa && enOtraEmpresa > 0.005 && (
+          <p className={alcanzaOtra ? undefined : "apartado-aviso-venta-empresas"}>
+            {nombreOtra} tiene {num(enOtraEmpresa)}{unidad} {otraEmpresa.cantidad > 0.005 ? `en ${aqui}` : "en total"}. Para usarlos,{" "}
+            {nombreOtra} se los vende a {empresa}.
           </p>
         )}
-        <div className="apartado-aviso-botones">
-          {otra && (
-            <button type="button" onClick={() => a.cambiarBodegaItem(indice, String(otra.bodegaId), true)}>
-              Despachar desde {otra.bodega}
-            </button>
-          )}
-        </div>
       </div>
     );
   }
@@ -1630,7 +1602,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                           No se pudo consultar el material disponible.
                         </p>
                       )}
-                      {disponibilidadItems[indice]?.datos && disponibilidadDelCodigo(item, disponibilidadItems[indice].datos)}
+                      {disponibilidadItems[indice]?.datos && !avisoOtraBodega(item, indice) && disponibilidadDelCodigo(item, disponibilidadItems[indice].datos)}
                       {excesoPorLinea[indice] && (
                         <p className="inventario-error apartado-aviso-texto">
                           Con esta línea, la cotización pide <strong>{num(excesoPorLinea[indice].pedido)} m</strong> de {excesoPorLinea[indice].codigo},
