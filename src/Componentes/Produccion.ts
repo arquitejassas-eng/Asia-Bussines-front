@@ -299,7 +299,15 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
   // unidades (las importadas vienen en metros: cantidad = metros, medida = 1).
   function cantidadYMedidaDe(solicitud) {
     const enUnidades = solicitud.medida != null && solicitud.medida !== 1 && Number.isInteger(solicitud.cantidad);
-    return enUnidades ? { cantidad: String(solicitud.cantidad), medida: String(solicitud.medida) } : { cantidad: "", medida: "" };
+    return enUnidades ? { cantidad: String(unidadesQueFaltan(solicitud)), medida: String(solicitud.medida) } : { cantidad: "", medida: "" };
+  }
+
+  // Unidades que le faltan a la línea (no las que pidió): si ya se produjeron
+  // 40 de 50 tejas de 3 m, quedan 30 m = 10 tejas.
+  function unidadesQueFaltan(solicitud) {
+    const porUnidad = Number(solicitud.medida) * factorLaminaDeLinea(solicitud);
+    if (!(porUnidad > 0) || solicitud.metrosPendientes == null) return solicitud.cantidad;
+    return Math.max(0, Math.min(solicitud.cantidad, Math.round(solicitud.metrosPendientes / porUnidad)));
   }
 
   // Varias líneas: cada una con su cantidad y su medida (se pueden corregir).
@@ -368,7 +376,7 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     // si no, Planta escribe medida y unidades (ver ayudaCantidad).
     const enUnidades = solicitud.medida != null && solicitud.medida !== 1 && Number.isInteger(solicitud.cantidad);
     setMedidaProducto(enUnidades ? String(solicitud.medida) : "");
-    setCantidadProductos(enUnidades ? String(solicitud.cantidad) : "");
+    setCantidadProductos(enUnidades ? String(unidadesQueFaltan(solicitud)) : "");
     // Una línea de caballete/flanche ya dice el tipo y la longitud: se llenan
     // solos, con las unidades que todavía le faltan a la línea.
     if (SECCIONES_POR_TIPO_PRODUCTO[solicitud.tipoProducto] && solicitud.medida) {
