@@ -287,6 +287,20 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     const empresa = EMPRESAS[item.empresa || a.formulario.empresa] || "esta empresa";
     const nombreOtra = otraEmpresa ? EMPRESAS[otraEmpresa.empresa] || otraEmpresa.empresa : "";
     const unidad = item.modalidad === "por_stock" ? " und" : " m";
+    // Otra bodega de la MISMA empresa alcanza: solo se dice dónde hay (sin
+    // hablar de la otra empresa ni de vender, que confundía a Planta).
+    if (otra && !faltaEnEmpresa && (pedido <= 0 || otra.cantidad + 0.005 >= pedido)) {
+      return (
+        <div className="apartado-aviso-otra-bodega apartado-aviso-hay-en-otra">
+          <p><strong>{otra.bodega}</strong> tiene <strong>{num(otra.cantidad)}{unidad} libres de {empresa}</strong>.</p>
+          <div className="apartado-aviso-botones">
+            <button type="button" onClick={() => a.cambiarBodegaItem(indice, String(otra.bodegaId), true)}>
+              Despachar desde {otra.bodega}
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="apartado-aviso-otra-bodega">
         {faltaEnEmpresa ? (
@@ -351,10 +365,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           : libre > 0.005
             ? <>{bodega} tiene <strong>{num(libre)} m disponibles</strong> de {empresa} ({rollos} rollo{rollos === 1 ? "" : "s"}
                 {(datos.metrosReservados ?? 0) > 0 && <>; otros {num(datos.metrosReservados)} m ya están reservados para otras cotizaciones</>}).</>
-            : libre < -0.005
-              ? <>{bodega} tiene acero de {empresa}, pero <strong>todo está reservado</strong>. Faltan {num(-libre)} m para cubrir
-                  las cotizaciones que ya están apartadas.</>
-              : <>{bodega} tiene acero de {empresa}, pero <strong>todo está reservado</strong> para otras cotizaciones.</>}
+            : <>{bodega}: <strong>sin material libre de {empresa}</strong> (todo está apartado).</>}
         {(enCamino > 0 || porRepartir > 0) && (
           <>
             <br />
