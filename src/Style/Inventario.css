@@ -914,6 +914,9 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+.apartado-aviso-botones + p {
+  margin-top: 0.4rem;
+}
 .apartado-estado-bodega {
   display: flex;
   flex-direction: column;

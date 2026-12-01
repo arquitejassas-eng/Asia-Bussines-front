@@ -296,7 +296,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
         <p><strong>Material de {empresa}{codigo ? ` (${String(codigo).toUpperCase()})` : ""}:</strong></p>
         <ul className="apartado-aviso-lista">
           <li>{aqui}: <strong>{num(Math.max(libre, 0))}{unidad} libres</strong>{libre <= 0.005 && " (todo apartado)"}</li>
-          {otras.map((o) => (
+          {(datos.otrasBodegas ?? []).filter((o) => String(o.bodegaId) !== String(item.bodegaId) && o.cantidad > 0.005).map((o) => (
             <li key={o.bodegaId}>{o.bodega}: <strong>{num(o.cantidad)}{unidad} libres</strong></li>
           ))}
           {faltaEnEmpresa && <li>Total {empresa}: <strong>{num(Math.max(totalEmpresa ?? 0, 0))}{unidad}</strong>, no alcanza</li>}
