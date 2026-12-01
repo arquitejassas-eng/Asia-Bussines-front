@@ -525,7 +525,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                       {c.cargandoRollosExpandido ? (
                                         <p className="inventario-cargando">Cargando rollos...</p>
                                       ) : (
-                                        <table className="rollos-tabla" style={{ margin: "0.5rem 0" }}>
+                                        <table className="rollos-tabla rollos-del-codigo" style={{ margin: "0.5rem 0" }}>
                                           <thead>
                                             <tr>
                                               <th>Bodega</th>

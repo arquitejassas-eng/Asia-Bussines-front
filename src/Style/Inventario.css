@@ -2308,3 +2308,18 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 /* Lo producido en otra bodega que se entrega aquí. */
 .apartado-chip-envio { background: rgba(184, 114, 10, 0.12); color: #8A5A00; font-weight: 700; }
 .apartado-boton-recibir { font-weight: 700; }
+
+/* Rollos de un código abierto en el resumen: sus títulos quedan fijos encima
+   de los del resumen mientras se ven sus filas (antes los rollos quedaban
+   debajo de «Código / Descripción / Color…»), y los botones van en fila
+   para que cada rollo ocupe una sola línea. */
+.inventario-tabla-fija .rollos-del-codigo > thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--at-surface-2, #F1E9DC);
+  box-shadow: inset 0 -1px 0 var(--at-border, #E1D5C0);
+}
+.rollos-del-codigo > tbody td { white-space: nowrap; vertical-align: middle; }
+.rollos-del-codigo > tbody td .buscar-rollos-historial { display: inline-block; margin: 0 0 0 0.4rem; }
+.rollos-del-codigo > tbody td .traslados-rollos-paso { display: inline-flex; margin: 0 0 0 0.4rem; }
