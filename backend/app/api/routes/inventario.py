@@ -51,7 +51,7 @@ def listar_familias(db: Session = Depends(get_db), usuario: Usuario = Depends(us
 @router.get("/productos", response_model=list[ProductoResponse] | PaginaProductos)
 def listar_productos(
     busqueda: str = "", pagina: int = Query(1, ge=1), tamano: int = Query(30, ge=1, le=100),
-    paginado: bool = False, bodega_id: int | None = None,
+    paginado: bool = False, bodega_id: int | None = None, todas_las_bodegas: bool = False,
     db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
 ) -> list[Producto] | PaginaProductos:
     # Los rollos (materia prima) ya no aparecen aquí como filas individuales:
@@ -59,7 +59,11 @@ def listar_productos(
     # el catálogo de `Producto`. Admin Inventario puede pedir los de una
     # bodega (para eliminar uno).
     bodega = bodega_id if usuario.rol == RolUsuario.ADMIN_INVENTARIO and bodega_id is not None else usuario.bodega_id
-    consulta = db.query(Producto).filter(coincide_bodega(Producto.bodega_id, bodega), Producto.familia != "Rollos de acero")
+    # Admin Inventario: todas las bodegas (para darle entrada en una bodega a
+    # un código que solo existe en otra; ver PanelEntradaProducto).
+    todas = todas_las_bodegas and usuario.rol == RolUsuario.ADMIN_INVENTARIO
+    consulta = db.query(Producto).filter(
+        *(() if todas else (coincide_bodega(Producto.bodega_id, bodega),)), Producto.familia != "Rollos de acero")
     if busqueda:
         termino = f"%{busqueda.lower()}%"
         consulta = consulta.filter(Producto.codigo.ilike(termino) | Producto.codigo_importacion.ilike(termino) | Producto.descripcion.ilike(termino))

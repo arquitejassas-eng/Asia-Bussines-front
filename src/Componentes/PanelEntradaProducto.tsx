@@ -7,8 +7,20 @@ import { MOTIVOS_ENTRADA } from "../Hooks/useMovimientosInventario";
 // Admin Inventario le da entrada a un producto que YA existe en una bodega
 // (ej. otra compra del mismo porcelanato), sin depender de la bodega. Usa la
 // misma entrada de Inventario → Movimientos: queda en el historial de esa
-// bodega. Un producto que todavía no existe allí se crea con "Nuevo producto".
-type Producto = { id: number; codigo: string; descripcion: string; empresa: string; familia: string; stock: number; m2PorCaja: number | null };
+// bodega. Si el código solo existe en otra bodega, se crea aquí con sus mismos
+// datos al darle entrada.
+type Producto = {
+  id: number; bodegaId: number | null; codigo: string; descripcion: string; empresa: string; familia: string;
+  referencia: string; calibre: string; stock: number; m2PorCaja: number | null;
+};
+
+const desdeApi = (p: Record<string, unknown>): Producto => ({
+  id: numero(p.id), bodegaId: p.bodega_id == null ? null : numero(p.bodega_id), codigo: String(p.codigo ?? ""),
+  descripcion: String(p.descripcion ?? ""), empresa: String(p.empresa ?? ""), familia: String(p.familia ?? ""),
+  referencia: String(p.referencia ?? ""), calibre: String(p.calibre ?? ""), stock: numero(p.stock),
+  m2PorCaja: p.metros_por_unidad == null ? null : numero(p.metros_por_unidad),
+});
+const clave = (p: Producto) => `${p.codigo.trim().toUpperCase()}|${p.empresa}`;
 
 const numero = (v: unknown) => Number(v ?? 0) || 0;
 const formato = (v: number) => v.toLocaleString("es-CO", { maximumFractionDigits: 2 });
@@ -18,6 +30,8 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
   const [bodegaId, setBodegaId] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [resultados, setResultados] = useState<Producto[]>([]);
+  // Mismo código en otra bodega y no en esta: al darle entrada se crea aquí.
+  const [deOtras, setDeOtras] = useState<Producto[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [elegido, setElegido] = useState<Producto | null>(null);
   const [modo, setModo] = useState<"cajas" | "m2">("cajas");
@@ -30,21 +44,31 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
 
   // Busca en la bodega escogida (código o descripción), con una pausa corta al escribir.
   useEffect(() => {
-    if (!abierto || !bodegaId) { setResultados([]); return; }
+    if (!abierto || !bodegaId) { setResultados([]); setDeOtras([]); return; }
     let vigente = true;
     const espera = setTimeout(async () => {
       setBuscando(true);
       try {
-        const datos = await api.get<Record<string, unknown>[]>(
-          `/inventario/productos?bodega_id=${bodegaId}${busqueda.trim() ? `&busqueda=${encodeURIComponent(busqueda.trim())}` : ""}`);
+        const termino = busqueda.trim();
+        const [aqui, todas] = await Promise.all([
+          api.get<Record<string, unknown>[]>(
+            `/inventario/productos?bodega_id=${bodegaId}${termino ? `&busqueda=${encodeURIComponent(termino)}` : ""}`),
+          termino
+            ? api.get<Record<string, unknown>[]>(`/inventario/productos?todas_las_bodegas=true&busqueda=${encodeURIComponent(termino)}`)
+            : Promise.resolve([]),
+        ]);
         if (!vigente) return;
-        setResultados((datos || []).slice(0, 50).map((p) => ({
-          id: numero(p.id), codigo: String(p.codigo ?? ""), descripcion: String(p.descripcion ?? ""), empresa: String(p.empresa ?? ""),
-          familia: String(p.familia ?? ""), stock: numero(p.stock),
-          m2PorCaja: p.metros_por_unidad == null ? null : numero(p.metros_por_unidad),
-        })));
+        const deAqui = (aqui || []).map(desdeApi);
+        const yaEstan = new Set(deAqui.map(clave));
+        const otras = new Map<string, Producto>();
+        for (const p of (todas || []).map(desdeApi)) {
+          if (p.bodegaId == null || String(p.bodegaId) === bodegaId || yaEstan.has(clave(p)) || otras.has(clave(p))) continue;
+          otras.set(clave(p), p);
+        }
+        setResultados(deAqui.slice(0, 50));
+        setDeOtras([...otras.values()].slice(0, 30));
       } catch {
-        if (vigente) setResultados([]);
+        if (vigente) { setResultados([]); setDeOtras([]); }
       } finally {
         if (vigente) setBuscando(false);
       }
@@ -59,6 +83,9 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
   const cajas = esPorcelanato && modo === "m2" ? (valor > 0 && m2PorCaja > 0 ? Math.ceil(valor / m2PorCaja) : 0) : valor;
   const m2Equivalentes = esPorcelanato && m2PorCaja > 0 && cajas > 0 ? Math.round(cajas * m2PorCaja * 100) / 100 : null;
 
+  const esDeOtraBodega = Boolean(elegido && String(elegido.bodegaId) !== bodegaId);
+  const nombreBodega = (id: number | null) => bodegas.find((b) => b.id === id)?.nombre || "otra bodega";
+
   function elegir(producto: Producto) {
     setElegido(producto); setCantidad(""); setModo("cajas"); setError(""); setListo("");
   }
@@ -70,12 +97,22 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
     if (!motivo) { setError("Escoge el motivo."); return; }
     setGuardando(true); setError(""); setListo("");
     try {
+      let productoId = elegido.id;
+      if (esDeOtraBodega) {
+        // Se crea en esta bodega con los mismos datos (en 0) y luego entra.
+        const creado = await api.post<Record<string, unknown>>("/inventario/productos", {
+          bodega_id: Number(bodegaId), codigo: elegido.codigo, empresa: elegido.empresa, descripcion: elegido.descripcion,
+          familia: elegido.familia, referencia: elegido.referencia, calibre: elegido.calibre,
+          metros_por_unidad: elegido.m2PorCaja, stock: 0, entrada: 0,
+        });
+        productoId = numero(creado?.id);
+      }
       await api.post("/inventario/movimientos", {
-        tipo: "entrada", motivo, producto_id: elegido.id, cantidad: cajas, observaciones: observaciones.trim(),
+        tipo: "entrada", motivo, producto_id: productoId, cantidad: cajas, observaciones: observaciones.trim(),
       });
       const bodega = bodegas.find((b) => String(b.id) === bodegaId)?.nombre || "la bodega";
       const unidad = esPorcelanato ? ` caja${cajas === 1 ? "" : "s"}${m2Equivalentes ? ` (${formato(m2Equivalentes)} m²)` : ""}` : "";
-      setListo(`Listo: entraron ${formato(cajas)}${unidad} de ${elegido.codigo} en ${bodega}. Ahora tiene ${formato(elegido.stock + cajas)}.`);
+      setListo(`Listo: entraron ${formato(cajas)}${unidad} de ${elegido.codigo} en ${bodega}. Ahora tiene ${formato((esDeOtraBodega ? 0 : elegido.stock) + cajas)}.`);
       setElegido(null); setCantidad(""); setObservaciones(""); setBusqueda("");
       alGuardar?.();
     } catch (err) {
@@ -114,13 +151,19 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
       {bodegaId && !elegido && (
         <div style={{ margin: "0.5rem 0" }}>
           {buscando ? <p className="inventario-cargando">Buscando...</p>
-            : resultados.length === 0 ? <p className="inventario-carga-ayuda">No hay productos con esa búsqueda en esta bodega. Si es nuevo aquí, créalo con «Nuevo producto».</p>
+            : resultados.length === 0 && deOtras.length === 0 ? <p className="inventario-carga-ayuda">No existe. Créalo con «Nuevo producto».</p>
             : (
               <div className="rollo-completo-opciones">
                 {resultados.map((p) => (
                   <button type="button" key={p.id} onClick={() => elegir(p)}>
                     <strong>{p.codigo}</strong>
                     <small>{p.descripcion} · {nombreEmpresa(p.empresa)} · hay {formato(p.stock)}{p.m2PorCaja ? ` cajas (${formato(p.m2PorCaja)} m² c/u)` : ""}</small>
+                  </button>
+                ))}
+                {deOtras.map((p) => (
+                  <button type="button" key={`otra-${p.id}`} onClick={() => elegir(p)}>
+                    <strong>{p.codigo}</strong>
+                    <small>{p.descripcion} · {nombreEmpresa(p.empresa)} · aquí no hay (está en {nombreBodega(p.bodegaId)})</small>
                   </button>
                 ))}
               </div>
@@ -131,7 +174,7 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
       {elegido && (
         <>
           <p className="inventario-carga-ayuda">
-            <strong>{elegido.codigo}</strong> — {elegido.descripcion} ({nombreEmpresa(elegido.empresa)}). Hoy hay {formato(elegido.stock)}.{" "}
+            <strong>{elegido.codigo}</strong> — {elegido.descripcion} ({nombreEmpresa(elegido.empresa)}). Hoy hay {formato(esDeOtraBodega ? 0 : elegido.stock)}.{" "}
             <button type="button" className="apartados-limpiar" onClick={() => setElegido(null)}>Cambiar producto</button>
           </p>
           {esPorcelanato && !m2PorCaja && (
