@@ -1,32 +1,32 @@
 # --- Framework y servidor ---
-fastapi==0.141.1
-uvicorn[standard]==0.52.4
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
 
 # --- Base de datos ---
 SQLAlchemy==2.0.52
-alembic==1.19.2
-PyMySQL==1.2.0
+alembic==1.20.1
+PyMySQL==1.2.4
 psycopg2-binary==2.9.13
 
 # --- Configuracion ---
-pydantic==2.13.5
-pydantic-settings==2.15.0
-python-dotenv==1.2.3
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
 
 # --- Autenticacion ---
-python-jose[cryptography]==3.5.0
+PyJWT==2.15.1
 passlib==1.7.4
 bcrypt==4.0.1
-python-multipart==0.0.32
-redis==8.1.0
-sentry-sdk[fastapi]==2.69.1
+python-multipart==0.0.34
+redis==8.2.0
+sentry-sdk[fastapi]==2.77.0
 
 # --- Recepcion y Verificacion ---
 openpyxl==3.1.5
 # Archivos .xls (Excel viejo): pandas los lee con xlrd.
-xlrd==2.0.1
-pandas==3.0.5
-email-validator==2.3.0
+xlrd==2.0.2
+pandas==3.1.2
+email-validator==2.4.0
 
 # --- Asistente de IA (Groq, inferencia alojada) ---
-httpx==0.28.1
+httpx==0.29.0
