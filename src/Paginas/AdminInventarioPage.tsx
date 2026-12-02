@@ -5,7 +5,6 @@ import { SIN_COLOR, useControladorAdminInventario } from "../Componentes/AdminIn
 import { ESTADOS_ROLLO } from "../Componentes/Rollos";
 import { claseColorMaterial } from "../Utils/colorRollo";
 import Paginacion from "../Componentes/Paginacion";
-import PanelMermaRollo from "../Componentes/PanelMermaRollo";
 import PanelBuscarRollos from "../Componentes/PanelBuscarRollos";
 import ModalHistorialRollo from "../Componentes/ModalHistorialRollo";
 import { useHistorialRollo } from "../Hooks/useHistorialRollo";
@@ -688,7 +687,6 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                 </>
               )}
 
-              {!c.soloLectura && <PanelMermaRollo bodegas={bodegas} />}
               {!c.soloLectura && <h2 className="inventario-form-subtitulo">Envíos enviados</h2>}
               {c.soloLectura ? null : c.cargandoEnvios ? (
                 <p className="inventario-cargando">Cargando...</p>
