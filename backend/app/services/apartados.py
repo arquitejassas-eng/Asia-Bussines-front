@@ -855,11 +855,16 @@ def bodega_de_consulta(db: Session, usuario: Usuario, bodega_id: int | None, *, 
     return bodega_id
 
 
-def apartado_de_mi_bodega(db: Session, apartado_id: int, usuario: Usuario) -> Apartado:
+def apartado_de_mi_bodega(db: Session, apartado_id: int, usuario: Usuario, *, traslado_propio: bool = False) -> Apartado:
     """Admin Inventario puede abrir apartados de cualquier bodega (es quien
     los anula); el vendedor, solo las cotizaciones que él creó; los demás
-    roles, solo los de su bodega."""
+    roles, solo los de su bodega. `traslado_propio` (solo al editar): la
+    encargada de una bodega también abre las partes de OTRA bodega de un
+    traslado que creó ella."""
     apartado = db.get(Apartado, apartado_id)
+    if (traslado_propio and apartado is not None and usuario.rol == RolUsuario.ADMINISTRATIVO
+            and apartado.traslado_a and apartado.creado_por == usuario.correo):
+        return apartado
     if apartado is not None and usuario.rol == RolUsuario.VENDEDOR:
         if apartado.creado_por != usuario.correo:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Apartado no encontrado.")
@@ -1344,12 +1349,13 @@ def _tiene_salida(item: ApartadoItem) -> bool:
     return (item.metros_consumidos or 0) > 0.005 or bool(item.producciones) or bool(item.stock_descontado)
 
 
-def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuario: Usuario) -> Apartado:
+def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuario: Usuario,
+                    *, traslado_propio: bool = False) -> Apartado:
     """Admin Inventario corrige una cotización activa. Lo que ya tuvo salida
     (metros consumidos, producción registrada o stock descontado) no se puede
     quitar ni bajar de lo que ya salió; la bodega solo cambia si no ha salido
     nada. Lo que se AUMENTA se valida igual que al crear (_validar_que_quepa)."""
-    apartado_de_mi_bodega(db, apartado_id, usuario)
+    apartado_de_mi_bodega(db, apartado_id, usuario, traslado_propio=traslado_propio)
     apartado = db.query(Apartado).filter(Apartado.id == apartado_id).with_for_update().populate_existing().one()
     if apartado.estado not in ESTADOS_RESERVA_ACTIVA:
         raise HTTPException(status_code=400, detail="Solo se pueden editar cotizaciones activas (no terminadas, entregadas ni anuladas).")
@@ -1366,7 +1372,8 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
         poner_codigos(apartado, datos.items)
     elif datos.maquila:
         raise HTTPException(status_code=400, detail="Una cotización ya creada no se puede pasar a fabricación con material del cliente: crea una nueva.")
-    bodega_id = bodega_de_consulta(db, usuario, datos.bodega_id)
+    # Un traslado puede salir de otra bodega (también si lo edita la encargada que lo creó).
+    bodega_id = bodega_de_consulta(db, usuario, datos.bodega_id, otra_bodega=bool(apartado.traslado_a))
     actuales = {item.id: item for item in apartado.items}
     for linea in datos.items:
         if linea.modalidad == ModalidadApartado.POR_STOCK:
@@ -1645,14 +1652,15 @@ def otras_partes(db: Session, apartados: list[Apartado]) -> dict[int, list[str]]
     return resultado
 
 
-def quitar_parte(db: Session, apartado_id: int, usuario: Usuario, *, pasa_a_otra_bodega: bool = False) -> None:
+def quitar_parte(db: Session, apartado_id: int, usuario: Usuario, *, pasa_a_otra_bodega: bool = False,
+                 traslado_propio: bool = False) -> None:
     """Al editar se quitaron TODAS las líneas de una parte de la cotización (ej.
     se eliminó lo que salía de Ricaurte y lo de Santander sigue): esa parte se
     borra, no se cancela, para que en "canceladas" no aparezca la cotización
     como si se hubiera cancelado completa. Solo si la cotización sigue activa
     en otra parte (o sus líneas pasan a otra bodega) y si esta parte no tiene
     nada con salida: lo que ya salió o se produjo no se pierde."""
-    apartado_de_mi_bodega(db, apartado_id, usuario)
+    apartado_de_mi_bodega(db, apartado_id, usuario, traslado_propio=traslado_propio)
     apartado = db.query(Apartado).filter(Apartado.id == apartado_id).with_for_update().populate_existing().one()
     if apartado.estado not in ESTADOS_RESERVA_ACTIVA:
         raise HTTPException(status_code=400, detail="Solo se pueden editar cotizaciones activas (no terminadas, entregadas ni anuladas).")

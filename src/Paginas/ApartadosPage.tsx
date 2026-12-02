@@ -2175,11 +2175,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                               )}
                               {/* Traslado a San Gil: mientras no se haya enviado a producción ni tenga salida. */}
                               {ap.trasladoA && ap.estado === "apartado"
-                                && (esAdminInventario || (sesion.rol === "administrativo" && ap.bodegaId === sesion.bodegaId)) && (
-                                // Admin Inventario lo abre completo: todas las partes que siguen apartadas.
-                                <button onClick={() => abrirEdicion(esAdminInventario
+                                && (esAdminInventario || (sesion.rol === "administrativo" && (ap.bodegaId === sesion.bodegaId || ap.creadoPor === sesion.correo))) && (
+                                // Admin Inventario, o la encargada que lo creó, lo abre completo: todas
+                                // las partes que siguen apartadas (la encargada, las que creó ella o las de su bodega).
+                                <button onClick={() => abrirEdicion(esAdminInventario || ap.creadoPor === sesion.correo
                                   ? [ap, ...a.apartados.filter((otra) => otra.id !== ap.id && otra.trasladoA
-                                      && otra.numeroCotizacion === ap.numeroCotizacion && otra.estado === "apartado")]
+                                      && otra.numeroCotizacion === ap.numeroCotizacion && otra.estado === "apartado"
+                                      && (esAdminInventario || otra.creadoPor === sesion.correo || otra.bodegaId === sesion.bodegaId))]
                                   : [ap])}>Editar</button>
                               )}
                               {puedeImprimir && grupo.some((parte) => parte.items.length > 0) && (

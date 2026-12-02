@@ -658,7 +658,7 @@ def _editar_traslado(db: Session, original: Apartado, datos: ApartadoEditar, usu
                 srv.editar_apartado(db, hermana.id, datos.model_copy(update={
                     **comunes, "bodega_id": otra, "empresa": hermana.empresa or datos.empresa,
                     "observaciones": hermana.observaciones, "items": actuales + lineas,
-                }), usuario)
+                }), usuario, traslado_propio=True)
             else:
                 nueva = srv.crear_apartado(db, ApartadoCrear(**{
                     **comunes, "bodega_id": otra, "empresa": datos.empresa, "items": lineas,
@@ -669,7 +669,7 @@ def _editar_traslado(db: Session, original: Apartado, datos: ApartadoEditar, usu
         except HTTPException as exc:
             raise HTTPException(status_code=exc.status_code, detail=f"{nombre}: {exc.detail}") from exc
     if not propias:
-        srv.quitar_parte(db, original.id, usuario, pasa_a_otra_bodega=True)
+        srv.quitar_parte(db, original.id, usuario, pasa_a_otra_bodega=True, traslado_propio=True)
         db.commit()
         restante = (db.query(Apartado).filter(Apartado.numero_cotizacion == numero, Apartado.traslado_a != "",
                                               Apartado.estado == EstadoApartado.APARTADO)
@@ -677,7 +677,7 @@ def _editar_traslado(db: Session, original: Apartado, datos: ApartadoEditar, usu
         return _con_faltantes(db, [restante])[0]
     apartado = srv.editar_apartado(db, original.id, datos.model_copy(update={
         **comunes, "bodega_id": original.bodega_id, "items": propias,
-    }), usuario)
+    }), usuario, traslado_propio=True)
     db.commit(); db.refresh(apartado)
     return _con_faltantes(db, [apartado])[0]
 
@@ -687,8 +687,10 @@ def _editar_traslado_completo(db: Session, original: Apartado, datos: ApartadoEd
     a producción): cada línea dice de qué bodega sale y al guardar cada parte
     queda con las suyas. Una bodega nueva crea su parte; la que se queda sin
     líneas se borra. Todo junto o nada."""
-    if usuario.rol != RolUsuario.ADMIN_INVENTARIO:
-        raise HTTPException(status_code=403, detail="El traslado completo solo lo edita Admin Inventario.")
+    # Admin Inventario, o la encargada que lo creó (también las partes de otras bodegas).
+    es_suyo = usuario.rol == RolUsuario.ADMINISTRATIVO and original.creado_por == usuario.correo
+    if usuario.rol != RolUsuario.ADMIN_INVENTARIO and not es_suyo:
+        raise HTTPException(status_code=403, detail="El traslado completo solo lo edita Admin Inventario o quien lo creó.")
     numero = original.numero_cotizacion
     partes = [original]
     for otro_id in dict.fromkeys(datos.otras_partes_ids):
@@ -697,6 +699,8 @@ def _editar_traslado_completo(db: Session, original: Apartado, datos: ApartadoEd
         otra = db.get(Apartado, otro_id)
         if otra is None or otra.numero_cotizacion != numero or not otra.traslado_a:
             raise HTTPException(status_code=400, detail="Una de las partes no es de este traslado.")
+        if es_suyo and otra.creado_por != usuario.correo and otra.bodega_id != usuario.bodega_id:
+            raise HTTPException(status_code=403, detail="Una de las partes de este traslado no la creaste tú.")
         if otra.estado != EstadoApartado.APARTADO:
             raise HTTPException(status_code=400, detail="Una parte de este traslado ya se envió a producción o ya salió: no se puede editar.")
         partes.append(otra)
@@ -726,7 +730,7 @@ def _editar_traslado_completo(db: Session, original: Apartado, datos: ApartadoEd
             if parte is not None:
                 srv.editar_apartado(db, parte.id, datos.model_copy(update={
                     **comunes, "bodega_id": bodega_id, "empresa": parte.empresa or datos.empresa, "items": lineas,
-                }), usuario)
+                }), usuario, traslado_propio=True)
             else:
                 nueva = srv.crear_apartado(db, ApartadoCrear(**{
                     **comunes, "bodega_id": bodega_id, "empresa": datos.empresa, "items": lineas,
@@ -738,7 +742,7 @@ def _editar_traslado_completo(db: Session, original: Apartado, datos: ApartadoEd
             raise HTTPException(status_code=exc.status_code, detail=f"{nombre}: {exc.detail}") from exc
     for parte in partes:
         if parte.bodega_id not in por_bodega or parte_de_bodega.get(parte.bodega_id) is not parte:
-            srv.quitar_parte(db, parte.id, usuario, pasa_a_otra_bodega=True)
+            srv.quitar_parte(db, parte.id, usuario, pasa_a_otra_bodega=True, traslado_propio=True)
     db.commit()
     restante = (db.query(Apartado).filter(Apartado.numero_cotizacion == numero, Apartado.traslado_a != "",
                                           Apartado.estado == EstadoApartado.APARTADO)
@@ -762,7 +766,7 @@ def _editar_apartado(apartado_id: int, datos: ApartadoEditar, db: Session, usuar
     Las líneas que salen de OTRA bodega se pasan a la misma cotización en esa
     bodega: se le suman si ya existe ahí, o se crea. Todo junto o nada."""
     # Una cotización no se vuelve orden interna ni al revés.
-    original = srv.apartado_de_mi_bodega(db, apartado_id, usuario)
+    original = srv.apartado_de_mi_bodega(db, apartado_id, usuario, traslado_propio=True)
     if original.traslado_a:
         return _editar_traslado(db, original, datos, usuario)
     if usuario.rol == RolUsuario.ADMINISTRATIVO:
