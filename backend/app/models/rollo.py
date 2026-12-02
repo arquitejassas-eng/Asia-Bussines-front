@@ -64,6 +64,9 @@ class Rollo(Base):
     fecha_ingreso: Mapped[DateTime] = mapped_column(DateTime(timezone=True))
     estado: Mapped[EstadoRollo] = mapped_column(Enum(EstadoRollo), default=EstadoRollo.CERRADO)
     observaciones: Mapped[str] = mapped_column(Text, default="")
+    # Nota de Admin Inventario sobre el estado del rollo (ej. "espichado").
+    # Solo es un aviso: no cambia metros ni estado.
+    nota: Mapped[str] = mapped_column(String(255), default="", server_default="", nullable=False)
     proveedor: Mapped[str] = mapped_column(String(120), default="")
     lote: Mapped[str] = mapped_column(String(60), default="")
     # Material que trajo un cliente para que le fabriquemos (maquila): la

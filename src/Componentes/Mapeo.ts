@@ -69,7 +69,7 @@ export function rolloDesdeApi(r: RegistroApi) {
     vendidoEn: r.vendido_en == null ? null : texto(r.vendido_en),
     metrosProveedor: numero(r.metros_proveedor), metrosCalculados: numero(r.metros_calculados),
     metrosDisponibles: numero(r.metros_disponibles), metrosConsumidos: numero(r.metros_consumidos),
-    fechaIngreso: texto(r.fecha_ingreso), estado: texto(r.estado), observaciones: texto(r.observaciones),
+    fechaIngreso: texto(r.fecha_ingreso), estado: texto(r.estado), observaciones: texto(r.observaciones), nota: texto(r.nota),
     proveedor: texto(r.proveedor), lote: texto(r.lote),
     // Material de un cliente para su fabricación (maquila): la cotización de la que es.
     maquilaApartadoId: r.maquila_apartado_id == null ? null : numero(r.maquila_apartado_id),

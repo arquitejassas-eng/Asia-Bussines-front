@@ -300,6 +300,16 @@ def comparativo_inventario(empresa: str = "", db: Session = Depends(get_db)) -> 
     totales_por_empresa = {} if empresa else _agregar_por_empresa(db, rollos_pivotados)
     _agregar_apartados(productos_pivotados, _reservas_productos(db, empresa))
     _agregar_por_empresa_productos(db, productos_pivotados, empresa)
+    rollos_por_codigo = {fila.codigo: fila for fila in rollos_pivotados}
+    consulta_notas_rollos = (
+        db.query(Rollo.codigo_interno, func.count(Rollo.id))
+        .filter(Rollo.bodega_id.isnot(None), Rollo.metros_disponibles > 0, Rollo.nota != "")
+    )
+    if empresa:
+        consulta_notas_rollos = consulta_notas_rollos.filter(Rollo.empresa == filtro_empresa(empresa))
+    for codigo, cantidad in consulta_notas_rollos.group_by(Rollo.codigo_interno).all():
+        if codigo in rollos_por_codigo:
+            rollos_por_codigo[codigo].rollos_con_nota = int(cantidad)
     notas = {fila.codigo: fila for fila in productos_pivotados}
     for nota in db.query(NotaProducto).all():
         if nota.codigo in notas:
@@ -441,6 +451,21 @@ def guardar_nota_producto(datos: NotaProductoRequest, db: Session = Depends(get_
         nota.actualizado_por = usuario.correo
     db.commit()
     return {"nota": texto}
+
+
+class NotaRolloRequest(BaseModel):
+    nota: str = ""
+
+
+@router.put("/rollos/{rollo_id}/nota", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
+def guardar_nota_rollo(rollo_id: int, datos: NotaRolloRequest, db: Session = Depends(get_db)) -> dict:
+    """Pone, cambia o (vacía) quita la nota de un rollo (ej. "espichado")."""
+    rollo = db.get(Rollo, rollo_id)
+    if rollo is None:
+        raise HTTPException(status_code=404, detail="Rollo no encontrado.")
+    rollo.nota = datos.nota.strip()[:255]
+    db.commit()
+    return {"nota": rollo.nota}
 
 
 @router.post("/productos-sin-codigo/poner-codigo", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])

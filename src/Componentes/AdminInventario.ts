@@ -15,7 +15,7 @@ type RolloResumen = Apartado & {
   codigo: string; descripcion: string; colorMaterial: string; calibre: string;
   porBodega: Record<string, number>; total: number;
   pesoActualPorBodega: Record<string, number>; pesoActualTotal: number; rollosSinPesoActual: number;
-  cantidadPorBodega: Record<string, number>; cantidadTotal: number;
+  cantidadPorBodega: Record<string, number>; cantidadTotal: number; rollosConNota: number;
 };
 export type ProductoResumen = Apartado & {
   codigo: string; descripcion: string; calibre: string; familia: string;
@@ -110,7 +110,7 @@ export function useControladorAdminInventario(sesion: Sesion, almacen: AlmacenGl
           porBodega: f.por_bodega, total: f.total,
           pesoActualPorBodega: f.peso_actual_por_bodega || {}, pesoActualTotal: f.peso_actual_total || 0,
           rollosSinPesoActual: f.rollos_sin_peso_actual || 0,
-          cantidadPorBodega: f.cantidad_por_bodega || {}, cantidadTotal: f.cantidad_total || 0,
+          cantidadPorBodega: f.cantidad_por_bodega || {}, cantidadTotal: f.cantidad_total || 0, rollosConNota: f.rollos_con_nota || 0,
           porEmpresa: f.por_empresa || {},
           ...apartado(f),
         })),
@@ -413,8 +413,14 @@ export function useControladorAdminInventario(sesion: Sesion, almacen: AlmacenGl
     await cargarComparativo(true);
   }
 
+  // Nota de un rollo (ej. "espichado"); vacía la quita.
+  async function guardarNotaRollo(rolloId: number, nota: string) {
+    await api.put(`/admin-inventario/rollos/${rolloId}/nota`, { nota });
+    await recargarRollosExpandido();
+  }
+
   return {
-    soloLectura, cargarComparativo, guardarNotaProducto,
+    soloLectura, cargarComparativo, guardarNotaProducto, guardarNotaRollo,
     comparativo, cargandoComparativo, errorComparativo, empresaResumen, setEmpresaResumen,
 
     rollosResumenPagina, paginacionRollos, paginaRollos, setPaginaRollos,

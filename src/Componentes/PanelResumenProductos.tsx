@@ -1,5 +1,6 @@
 import { useState } from "react";
 import CeldaApartado from "./CeldaApartado";
+import NotaEditable from "./NotaEditable";
 import { FAMILIA_TEJA, normalizarFamilia, type GrupoFamilia } from "../Utils/agrupacionProductos";
 import { calibrePantalla, longitudDesdeCodigo } from "../Utils/teja";
 import type { ProductoResumen } from "./AdminInventario";
@@ -19,23 +20,6 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
   alGuardarNota?: (bodegaId: number, codigo: string, nota: string) => Promise<void>;
 }) {
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
-  const [editandoNota, setEditandoNota] = useState<{ bodegaId: number; codigo: string; texto: string } | null>(null);
-  const [guardandoNota, setGuardandoNota] = useState(false);
-  const [errorNota, setErrorNota] = useState("");
-
-  async function guardarNota() {
-    if (!editandoNota || !alGuardarNota) return;
-    setGuardandoNota(true);
-    setErrorNota("");
-    try {
-      await alGuardarNota(editandoNota.bodegaId, editandoNota.codigo, editandoNota.texto);
-      setEditandoNota(null);
-    } catch (err) {
-      setErrorNota(err instanceof Error ? err.message : "No se pudo guardar la nota.");
-    } finally {
-      setGuardandoNota(false);
-    }
-  }
 
   if (grupos.length === 0) {
     return (
@@ -127,29 +111,8 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                             {f.porBodega[b.id] ?? 0}
                             <DetalleEmpresaCelda porEmpresa={f.porBodegaEmpresa[b.id]} />
                             <CeldaApartado reservado={f.reservadoPorBodega[b.id]} libre={f.librePorBodega[b.id]} unidad="" />
-                            {editandoNota?.bodegaId === b.id && editandoNota.codigo === f.codigo ? (
-                              <form className="resumen-nota-form" onSubmit={(e) => { e.preventDefault(); guardarNota(); }}>
-                                <input autoFocus maxLength={255} value={editandoNota.texto} disabled={guardandoNota}
-                                  placeholder="Nota" aria-label={`Nota de ${f.codigo} en ${b.nombre}`}
-                                  onChange={(e) => setEditandoNota({ ...editandoNota, texto: e.target.value })}
-                                  onKeyDown={(e) => { if (e.key === "Escape") setEditandoNota(null); }} />
-                                <button type="submit" disabled={guardandoNota}>Guardar</button>
-                                <button type="button" disabled={guardandoNota} onClick={() => setEditandoNota(null)}>Cancelar</button>
-                                {errorNota && <span className="resumen-nota-error">{errorNota}</span>}
-                              </form>
-                            ) : (
-                              <>
-                                {f.notaPorBodega[b.id] && <span className="resumen-nota">{f.notaPorBodega[b.id]}</span>}
-                                {alGuardarNota && (
-                                  <button type="button" className="resumen-nota-boton"
-                                    title={f.notaPorBodega[b.id] ? "Cambiar nota" : "Agregar nota"}
-                                    aria-label={`${f.notaPorBodega[b.id] ? "Cambiar" : "Agregar"} nota de ${f.codigo} en ${b.nombre}`}
-                                    onClick={() => { setErrorNota(""); setEditandoNota({ bodegaId: b.id, codigo: f.codigo, texto: f.notaPorBodega[b.id] || "" }); }}>
-                                    ✎
-                                  </button>
-                                )}
-                              </>
-                            )}
+                            <NotaEditable nota={f.notaPorBodega[b.id] || ""} etiqueta={`${f.codigo} en ${b.nombre}`}
+                              alGuardar={alGuardarNota && ((nota) => alGuardarNota(b.id, f.codigo, nota))} />
                           </td>
                         ))}
                         {siglas.map((sigla) => {

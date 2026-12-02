@@ -12,6 +12,7 @@ import { useSalidaExternaRollo } from "../Hooks/useSalidaExternaRollo";
 import ModalSalidaExternaRollo from "../Componentes/ModalSalidaExternaRollo";
 import CeldaApartado from "../Componentes/CeldaApartado";
 import PanelResumenProductos from "../Componentes/PanelResumenProductos";
+import NotaEditable from "../Componentes/NotaEditable";
 import PanelAdminUnidadesFamilia from "../Componentes/PanelAdminUnidadesFamilia";
 import PanelNuevoProducto from "../Componentes/PanelNuevoProducto";
 import PanelEntradaProducto from "../Componentes/PanelEntradaProducto";
@@ -470,6 +471,9 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                         ⇄ {enTrasladoPorCodigo[f.codigo]} en traslado
                                       </span>
                                     )}
+                                    {f.rollosConNota > 0 && (
+                                      <span className="resumen-nota">✎ {f.rollosConNota} con nota</span>
+                                    )}
                                   </td>
                                   <td>{f.descripcion || "—"}</td>
                                   <td>
@@ -537,6 +541,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                               <th>Merma</th>
                                               <th>Metros de más</th>
                                               <th>Ingreso</th>
+                                              <th>Nota</th>
                                               <th>Estado</th>
                                             </tr>
                                           </thead>
@@ -553,6 +558,10 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                                 <td>{rollo.mermaMetros ? `${rollo.mermaMetros} m` : "—"}</td>
                                                 <td>{rollo.sobranteMetros ? `${rollo.sobranteMetros} m` : "—"}</td>
                                                 <td>{formatearFechaColombia(rollo.fechaIngreso, false)}</td>
+                                                <td>
+                                                  <NotaEditable nota={rollo.nota} etiqueta={rollo.identificadorRollo}
+                                                    alGuardar={c.soloLectura ? undefined : (nota) => c.guardarNotaRollo(rollo.id, nota)} />
+                                                </td>
                                                 <td>
                                                   <span className={`rollos-estado-badge estado-${rollo.estado}`}>
                                                     {(ESTADOS_ROLLO as Record<string, string>)[rollo.estado]}

@@ -36,6 +36,7 @@ class RolloResponse(ModeloConFechasUtc):
     fecha_ingreso: datetime
     estado: EstadoRollo
     observaciones: str
+    nota: str = ""
     proveedor: str
     lote: str
     # Material de un cliente para su fabricación (maquila): la cotización de la que es.
