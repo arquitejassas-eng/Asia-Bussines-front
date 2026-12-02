@@ -2328,3 +2328,12 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
    display:flex se salía de la fila y el «Editar» quedaba corrido). */
 .productos-tabla td.inventario-acciones { display: table-cell; vertical-align: middle; white-space: nowrap; }
 .productos-tabla td.inventario-acciones > * + * { margin-left: 0.4rem; }
+
+/* Inventario total → productos: nota de Admin Inventario en cada bodega. */
+.resumen-nota { display: block; margin-top: 0.2rem; font-size: 0.78rem; color: #9a3412; font-style: italic; white-space: normal; max-width: 12rem; }
+.resumen-nota-boton { margin-top: 0.15rem; padding: 0 0.3rem; border: 0; background: none; color: var(--at-muted, #7C6A56); cursor: pointer; font-size: 0.85rem; opacity: 0.55; }
+.resumen-nota-boton:hover, .resumen-nota-boton:focus-visible { opacity: 1; }
+.resumen-nota-form { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.3rem; min-width: 11rem; }
+.resumen-nota-form input { flex: 1 1 100%; padding: 0.25rem 0.4rem; font-size: 0.8rem; }
+.resumen-nota-form button { padding: 0.15rem 0.5rem; font-size: 0.75rem; }
+.resumen-nota-error { flex-basis: 100%; color: #b3261e; font-size: 0.75rem; }

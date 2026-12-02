@@ -683,6 +683,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                     bodegas={bodegas}
                     unidadPorFamilia={almacen?.unidadPorFamilia}
                     busqueda={c.busquedaResumenProductos}
+                    alGuardarNota={c.soloLectura ? undefined : c.guardarNotaProducto}
                   />
                 </>
               )}

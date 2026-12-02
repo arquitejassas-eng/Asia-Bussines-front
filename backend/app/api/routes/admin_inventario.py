@@ -9,6 +9,7 @@ from app.api.routes.rollos import asignar_peso_actual, filtro_empresa
 from app.models.apartado import Apartado, ApartadoItem, ModalidadApartado
 from app.models.bodega import Bodega
 from app.models.equivalencias import TablaEspesorEquivalencia
+from app.models.nota_producto import NotaProducto
 from app.models.producto import Producto
 from app.models.rollo import EstadoRollo, Rollo
 from app.models.solicitud import ESTADOS_TRASLADO_EN_CURSO, EstadoSolicitud, Solicitud
@@ -299,6 +300,10 @@ def comparativo_inventario(empresa: str = "", db: Session = Depends(get_db)) -> 
     totales_por_empresa = {} if empresa else _agregar_por_empresa(db, rollos_pivotados)
     _agregar_apartados(productos_pivotados, _reservas_productos(db, empresa))
     _agregar_por_empresa_productos(db, productos_pivotados, empresa)
+    notas = {fila.codigo: fila for fila in productos_pivotados}
+    for nota in db.query(NotaProducto).all():
+        if nota.codigo in notas:
+            notas[nota.codigo].nota_por_bodega[nota.bodega_id] = nota.nota
     peso_actual_total_por_bodega: dict[int, float] = {}
     for fila in rollos_pivotados:
         for bodega_id, peso in fila.peso_actual_por_bodega.items():
@@ -409,6 +414,33 @@ def devolver_rollo_prestado(rollo_id: int, db: Session = Depends(get_db), usuari
 class PonerCodigoRequest(BaseModel):
     codigo_provisional: str
     codigo: str
+
+
+class NotaProductoRequest(BaseModel):
+    bodega_id: int
+    codigo: str
+    nota: str = ""
+
+
+@router.put("/notas-producto", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
+def guardar_nota_producto(datos: NotaProductoRequest, db: Session = Depends(get_db),
+                          usuario: Usuario = Depends(usuario_actual)) -> dict:
+    """Pone, cambia o (vacía) quita la nota de un código en una bodega."""
+    codigo = datos.codigo.strip()
+    texto = datos.nota.strip()[:255]
+    if not codigo or db.get(Bodega, datos.bodega_id) is None:
+        raise HTTPException(status_code=400, detail="Bodega o código no válido.")
+    nota = db.query(NotaProducto).filter(NotaProducto.bodega_id == datos.bodega_id, NotaProducto.codigo == codigo).first()
+    if not texto:
+        if nota is not None:
+            db.delete(nota)
+    elif nota is None:
+        db.add(NotaProducto(bodega_id=datos.bodega_id, codigo=codigo, nota=texto, actualizado_por=usuario.correo))
+    else:
+        nota.nota = texto
+        nota.actualizado_por = usuario.correo
+    db.commit()
+    return {"nota": texto}
 
 
 @router.post("/productos-sin-codigo/poner-codigo", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])

@@ -23,6 +23,7 @@ export type ProductoResumen = Apartado & {
   porBodega: Record<string, number>; total: number;
   // Lo de cada empresa (el mismo código existe en Arquitejas y en Asia).
   porEmpresa: Record<string, MetrosEmpresa>; porBodegaEmpresa: Record<string, Record<string, number>>;
+  notaPorBodega: Record<string, string>;
 };
 type Comparativo = {
   bodegas: { id: number; nombre: string }[]; rollos: RolloResumen[]; productos: ProductoResumen[];
@@ -119,6 +120,7 @@ export function useControladorAdminInventario(sesion: Sesion, almacen: AlmacenGl
           metrosPorUnidad: f.metros_por_unidad == null ? null : Number(f.metros_por_unidad),
           porBodega: f.por_bodega, total: f.total,
           porEmpresa: f.por_empresa || {}, porBodegaEmpresa: f.por_bodega_empresa || {},
+          notaPorBodega: f.nota_por_bodega || {},
           ...apartado(f),
         })),
         pesoActualTotalPorBodega: datos.peso_actual_total_por_bodega || {},
@@ -405,8 +407,14 @@ export function useControladorAdminInventario(sesion: Sesion, almacen: AlmacenGl
     cargarEnviosEnviados();
   }, [cargarEnviosEnviados, soloLectura]);
 
+  // Nota de un código en una bodega (ej. "2 dañadas"); vacía la quita.
+  async function guardarNotaProducto(bodegaId: number, codigo: string, nota: string) {
+    await api.put("/admin-inventario/notas-producto", { bodega_id: bodegaId, codigo, nota });
+    await cargarComparativo(true);
+  }
+
   return {
-    soloLectura, cargarComparativo,
+    soloLectura, cargarComparativo, guardarNotaProducto,
     comparativo, cargandoComparativo, errorComparativo, empresaResumen, setEmpresaResumen,
 
     rollosResumenPagina, paginacionRollos, paginaRollos, setPaginaRollos,
