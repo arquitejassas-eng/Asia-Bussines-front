@@ -85,7 +85,7 @@ type FormularioApartado = {
   items: ItemFormulario[];
 };
 type ApartadoItem = {
-  id: number; modalidad: string; codigoInterno: string | null; descripcion: string; cantidad: number;
+  id: number; orden?: number | null; modalidad: string; codigoInterno: string | null; descripcion: string; cantidad: number;
   medida: number | null; metrosRequeridos: number | null; metrosConsumidos: number;
   productoId: number | null; stockDescontado: boolean;
   metrosPendientes: number | null; tieneProduccionRegistrada: boolean;
@@ -152,6 +152,17 @@ export function numeroSinEmpresa(numero: string) {
 
 /** Quita la posición `indice` de un objeto indexado por posición y corre
  * una posición hacia arriba todo lo que estaba después. */
+/** Abre la posición `indice` en un objeto indexado por posición: lo que
+ * estaba ahí o después baja una posición. */
+function insertarPosicion<T>(porPosicion: Record<number, T>, indice: number): Record<number, T> {
+  const resultado: Record<number, T> = {};
+  for (const [clave, valor] of Object.entries(porPosicion)) {
+    const posicion = Number(clave);
+    resultado[posicion < indice ? posicion : posicion + 1] = valor;
+  }
+  return resultado;
+}
+
 function quitarPosicion<T>(porPosicion: Record<number, T>, indice: number): Record<number, T> {
   const resultado: Record<number, T> = {};
   for (const [clave, valor] of Object.entries(porPosicion)) {
@@ -318,9 +329,9 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
       deSiigo: Boolean(ap.siigoId || ap.siigoPendiente), clienteIdentificacion: ap.clienteIdentificacion || "", siigoVendedor: ap.siigoVendedor ? String(ap.siigoVendedor) : "",
       siigoCentroCosto: ap.siigoCentroCosto ? String(ap.siigoCentroCosto) : "",
       siigoIva: ap.siigoIva, siigoRetefuente: ap.siigoRetefuente,
-      // Todas las partes juntas, en el orden en que se escribieron las líneas (su id).
+      // Todas las partes juntas, en el orden del formulario (sin orden guardado, por su id).
       items: partes.flatMap((parte) => parte.items.map((it) => ({ parte, it })))
-        .sort((x, y) => x.it.id - y.it.id)
+        .sort((x, y) => ((x.it.orden ?? x.it.id) - (y.it.orden ?? y.it.id)) || x.it.id - y.it.id)
         .map(({ parte, it }) => {
         // La de la línea; en una parte vieja "-AR"/"-ABG", la de esa parte.
         const empresaMaterial = it.empresaMaterial || parte.empresa;
@@ -487,6 +498,19 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
       return { ...actual, items: [...actual.items, { ...ITEM_VACIO, bodegaId: anterior?.bodegaId || bodegaFija, empresa: anterior?.empresa || "",
         modalidad: actual.trasladoA ? "por_stock" : ITEM_VACIO.modalidad }] };
     });
+  }
+
+  // Línea nueva en la mitad: queda antes de la línea `indice`, con la bodega y la empresa de esa línea.
+  function insertarItemApartado(indice: number) {
+    setFormulario((actual) => {
+      const vecina = actual.items[indice] ?? actual.items[actual.items.length - 1];
+      const nueva = { ...ITEM_VACIO, bodegaId: vecina?.bodegaId || bodegaFija, empresa: vecina?.empresa || "",
+        modalidad: actual.trasladoA ? "por_stock" : ITEM_VACIO.modalidad };
+      return { ...actual, items: [...actual.items.slice(0, indice), nueva, ...actual.items.slice(indice)] };
+    });
+    setDisponibilidadItems((actual) => insertarPosicion(actual, indice));
+    setResultadosBusquedaProducto((actual) => insertarPosicion(actual, indice));
+    consultasDisponibilidad.current = insertarPosicion(consultasDisponibilidad.current, indice);
   }
 
   function quitarItemApartado(indice: number) {
@@ -782,7 +806,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         siigo_vendedor: formulario.siigoVendedor ? Number(formulario.siigoVendedor) : null,
         siigo_centro_costo: formulario.siigoCentroCosto ? Number(formulario.siigoCentroCosto) : null,
         ...(editandoId && otrasPartesIds.length ? { otras_partes_ids: otrasPartesIds } : {}),
-        items: formulario.items.map((i) => {
+        items: formulario.items.map((i, orden) => {
           // Cada línea dice de qué bodega y de qué empresa sale: el backend
           // guarda una parte por (bodega, empresa) con el mismo número.
           const bodega_id = Number(i.bodegaId || formulario.bodegaId);
@@ -798,17 +822,17 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
             siigo_incluido: Boolean(i.siigoIncluido),
           };
           if (i.modalidad === "rollo_completo") {
-            return { id: i.id, bodega_id, empresa, modalidad: "por_rollo", rollo_id: i.rolloId, descripcion: i.descripcion, cantidad: 1,
+            return { id: i.id, orden, bodega_id, empresa, modalidad: "por_rollo", rollo_id: i.rolloId, descripcion: i.descripcion, cantidad: 1,
               codigo_interno: i.codigoInterno || undefined, medida: Number(i.medida) || undefined, ...datosSiigo };
           }
           return i.modalidad === "por_stock"
             // "Cortar a (m)" es opcional en una línea de stock (ej. teja UPVC de 11,80 cortada a 7).
-            ? { id: i.id, bodega_id, empresa, modalidad: "por_stock", producto_id: i.productoId, descripcion: i.descripcion, cantidad: Number(i.cantidad), ...datosSiigo,
+            ? { id: i.id, orden, bodega_id, empresa, modalidad: "por_stock", producto_id: i.productoId, descripcion: i.descripcion, cantidad: Number(i.cantidad), ...datosSiigo,
                 hay_fisico: Boolean(i.hayFisico),
                 // En una orden interna, una línea de stock son tiras de desarrollo 40 que se convierten en caballetes.
                 ...(formulario.ordenInterna ? { convertir_en: "caballete" } : {}),
                 medida: Number(String(i.medida).replace(",", ".")) > 0 ? Number(String(i.medida).replace(",", ".")) : undefined }
-            : { id: i.id, bodega_id, empresa, modalidad: "por_rollo", codigo_interno: i.codigoInterno, descripcion: i.descripcion, cantidad: Number(i.cantidad), medida: Number(i.medida),
+            : { id: i.id, orden, bodega_id, empresa, modalidad: "por_rollo", codigo_interno: i.codigoInterno, descripcion: i.descripcion, cantidad: Number(i.cantidad), medida: Number(i.medida),
                 tipo_producto: i.tipoProducto || "", ...datosSiigo,
                 ...(i.tipoProducto === "lamina_lisa" ? {
                   convertir_en: i.convertirEn === "lisa" ? "" : (i.convertirEn || "caballete"),
@@ -1011,7 +1035,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
 
     formulario, mostrarFormularioApartado, abrirFormularioApartado, cerrarFormularioApartado,
     editandoId, abrirEdicionApartado, abrirVentaRolloCompleto, parteEditada, otrasPartesIds,
-    actualizarCampoApartado, actualizarCampoSiigo, cambiarBodegaItem, cambiarEmpresaItem, marcarMaterialEnCamino, agregarItemApartado, quitarItemApartado, actualizarItemApartado,
+    actualizarCampoApartado, actualizarCampoSiigo, cambiarBodegaItem, cambiarEmpresaItem, marcarMaterialEnCamino, agregarItemApartado, insertarItemApartado, quitarItemApartado, actualizarItemApartado,
     cambiarModalidadItem, rollosParaApartar, cargarRollosParaApartar, seleccionarRolloCompleto,
     guardandoApartado, errorFormularioApartado, crearApartado,
     disponibilidadItems, consultarDisponibilidadItem,

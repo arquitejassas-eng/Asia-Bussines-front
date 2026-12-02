@@ -1244,7 +1244,7 @@ def crear_apartado(db: Session, datos: ApartadoCrear, usuario: Usuario) -> Apart
     for item in datos.items:
         if item.modalidad == ModalidadApartado.POR_STOCK:
             db.add(ApartadoItem(
-                apartado_id=apartado.id, modalidad=ModalidadApartado.POR_STOCK,
+                apartado_id=apartado.id, orden=item.orden, modalidad=ModalidadApartado.POR_STOCK,
                 producto_id=item.producto_id, descripcion=item.descripcion, cantidad=item.cantidad,
                 medida=item.medida,  # opcional: cortar cada unidad a esta medida (m)
                 empresa_material=_empresa_material_linea(db, item, datos.empresa), hay_fisico=item.hay_fisico,
@@ -1253,7 +1253,7 @@ def crear_apartado(db: Session, datos: ApartadoCrear, usuario: Usuario) -> Apart
             ))
         else:
             db.add(ApartadoItem(
-                apartado_id=apartado.id, modalidad=ModalidadApartado.POR_ROLLO,
+                apartado_id=apartado.id, orden=item.orden, modalidad=ModalidadApartado.POR_ROLLO,
                 codigo_interno=item.codigo_interno, descripcion=item.descripcion,
                 cantidad=item.cantidad, medida=item.medida, metros_requeridos=metros_de_linea(item.cantidad, item.medida, item.tipo_producto, item.descripcion),
                 tipo_producto=item.tipo_producto,
@@ -1522,6 +1522,7 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
         empresa_material = _empresa_material_linea(db, linea, datos.empresa)
         if linea.id:
             item = actuales[linea.id]
+            item.orden = linea.orden
             item.descripcion = linea.descripcion
             item.empresa_material = empresa_material
             for campo, valor in datos_siigo_linea(linea).items():
@@ -1543,6 +1544,7 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
                 item.convertir_en, item.bodega_conversion_id = linea.convertir_en, linea.bodega_conversion_id
         elif linea.modalidad == ModalidadApartado.POR_STOCK:
             apartado.items.append(ApartadoItem(
+                orden=linea.orden,
                 modalidad=ModalidadApartado.POR_STOCK, producto_id=linea.producto_id,
                 descripcion=linea.descripcion, cantidad=linea.cantidad, medida=linea.medida,
                 empresa_material=empresa_material, hay_fisico=linea.hay_fisico,
@@ -1550,6 +1552,7 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
             ))
         else:
             apartado.items.append(ApartadoItem(
+                orden=linea.orden,
                 modalidad=ModalidadApartado.POR_ROLLO, codigo_interno=linea.codigo_interno, descripcion=linea.descripcion,
                 cantidad=linea.cantidad, medida=linea.medida, metros_requeridos=metros_de_linea(linea.cantidad, linea.medida, linea.tipo_producto, linea.descripcion),
                 tipo_producto=linea.tipo_producto,

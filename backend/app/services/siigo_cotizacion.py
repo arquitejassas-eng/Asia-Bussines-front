@@ -367,7 +367,9 @@ def _enviar(db: Session, apartado: Apartado, usuario: Usuario) -> tuple[list[Apa
         parte.cliente_identificacion, parte.siigo_vendedor = apartado.cliente_identificacion, apartado.siigo_vendedor
         parte.siigo_iva, parte.siigo_retefuente = apartado.siigo_iva, apartado.siigo_retefuente
         parte.siigo_centro_costo = apartado.siigo_centro_costo
-    items = [item for parte in partes for item in parte.items]
+    # En el orden del formulario, aunque las líneas estén repartidas en varias partes.
+    items = sorted((item for parte in partes for item in parte.items),
+                   key=lambda it: (it.orden if it.orden is not None else it.id, it.id))
     faltan = _faltantes(apartado, items, config)
     if faltan:
         raise HTTPException(status_code=400, detail="Para subirla a Siigo falta: " + "; ".join(faltan) + ".")

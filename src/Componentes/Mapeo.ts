@@ -119,7 +119,7 @@ export function disponibilidadProductoDesdeApi(d: RegistroApi) {
 }
 
 export function apartadoItemDesdeApi(i: RegistroApi) {
-  return { id: numero(i.id), modalidad: texto(i.modalidad) || "por_rollo",
+  return { id: numero(i.id), orden: i.orden == null ? null : numero(i.orden), modalidad: texto(i.modalidad) || "por_rollo",
     codigoInterno: i.codigo_interno == null ? null : texto(i.codigo_interno), descripcion: texto(i.descripcion),
     cantidad: numero(i.cantidad), medida: i.medida == null ? null : numero(i.medida),
     metrosRequeridos: i.metros_requeridos == null ? null : numero(i.metros_requeridos),

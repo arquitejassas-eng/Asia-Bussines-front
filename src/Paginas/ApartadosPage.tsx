@@ -1462,7 +1462,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                 <span className="apartado-form-contador">{a.formulario.items.filter((i) => !esStockEnVezDeProducir(i)).length}</span>
               </h3>
               {a.formulario.items.map((item, indice) => esStockEnVezDeProducir(item) ? null : (
-                <div key={indice} className="apartado-item">
+                <Fragment key={indice}>
+                {a.formulario.items.slice(0, indice).some((i) => !esStockEnVezDeProducir(i)) && (
+                  <button type="button" className="apartado-insertar" onClick={() => a.insertarItemApartado(indice)}>
+                    + Insertar producto aquí
+                  </button>
+                )}
+                <div className="apartado-item">
                   <div className="apartado-item-cabecera">
                   <span className="apartado-item-numero">Producto {a.formulario.items.slice(0, indice + 1).filter((i) => !esStockEnVezDeProducir(i)).length}</span>
                   {item.id && (item.metrosConsumidos || item.stockDescontado) ? (
@@ -1881,6 +1887,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   </div>
                   </div>
                 </div>
+                </Fragment>
               ))}
               <button type="button" className="apartado-agregar" onClick={a.agregarItemApartado}>
                 + Agregar producto

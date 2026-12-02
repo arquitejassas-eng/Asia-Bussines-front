@@ -1,6 +1,6 @@
 import enum
 
-from sqlalchemy import DateTime, Enum, Float, ForeignKey, Index, Integer, String, Text, text, false, true
+from sqlalchemy import func, DateTime, Enum, Float, ForeignKey, Index, Integer, String, Text, text, false, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -126,9 +126,11 @@ class Apartado(Base):
     envio_recibido_por: Mapped[str] = mapped_column(String(150), default="", server_default="")
     envio_fecha_recibido: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    # Siempre en el orden en que se escribieron (Postgres no garantiza ningún
-    # orden sin ORDER BY: en línea las líneas salían revueltas al editar).
-    items = relationship("ApartadoItem", back_populates="apartado", cascade="all, delete-orphan", order_by="ApartadoItem.id")
+    # Siempre en el orden del formulario (Postgres no garantiza ningún orden
+    # sin ORDER BY). `orden` es la posición; las líneas que no la tienen
+    # (viejas o creadas fuera del formulario) van por su id.
+    items = relationship("ApartadoItem", back_populates="apartado", cascade="all, delete-orphan",
+                         order_by=lambda: [func.coalesce(ApartadoItem.orden, ApartadoItem.id), ApartadoItem.id])
     bodega = relationship("Bodega", foreign_keys=[bodega_id])
     envio_destino_bodega = relationship("Bodega", foreign_keys=[envio_destino_bodega_id])
     envio_origen_bodega = relationship("Bodega", foreign_keys=[envio_origen_bodega_id])
@@ -171,6 +173,8 @@ class ApartadoItem(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     apartado_id: Mapped[int] = mapped_column(ForeignKey("apartados.id"), nullable=False, index=True)
+    # Posición de la línea en el formulario (se puede insertar una en la mitad).
+    orden: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     modalidad: Mapped[ModalidadApartado] = mapped_column(String(20), default=ModalidadApartado.POR_ROLLO)
 

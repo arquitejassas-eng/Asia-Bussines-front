@@ -14,6 +14,8 @@ class ApartadoItemCrear(BaseModel):
     # romper a ningún llamador existente que todavía no la envíe.
     modalidad: ModalidadApartado = ModalidadApartado.POR_ROLLO
     descripcion: str = ""
+    # Posición de la línea en el formulario.
+    orden: int | None = None
     cantidad: float = Field(gt=0)
 
     # Solo para POR_ROLLO.
@@ -246,6 +248,7 @@ class ApartadoEditar(ApartadoCrear):
 class ApartadoItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    orden: int | None = None
     modalidad: ModalidadApartado
     codigo_interno: str | None = None
     descripcion: str
