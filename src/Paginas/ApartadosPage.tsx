@@ -2179,7 +2179,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                                 // Admin Inventario, o la encargada que lo creó, lo abre completo: todas
                                 // las partes que siguen apartadas (la encargada, las que creó ella o las de su bodega).
                                 <button onClick={() => abrirEdicion(esAdminInventario || ap.creadoPor === sesion.correo
-                                  ? [ap, ...a.apartados.filter((otra) => otra.id !== ap.id && otra.trasladoA
+                                  // (En la pantalla de una bodega, lo de otras bodegas va en partesDeOtrasBodegas.)
+                                  ? [ap, ...[...a.apartados, ...a.partesDeOtrasBodegas].filter((otra) => otra.id !== ap.id && otra.trasladoA
                                       && otra.numeroCotizacion === ap.numeroCotizacion && otra.estado === "apartado"
                                       && (esAdminInventario || otra.creadoPor === sesion.correo || otra.bodegaId === sesion.bodegaId))]
                                   : [ap])}>Editar</button>
