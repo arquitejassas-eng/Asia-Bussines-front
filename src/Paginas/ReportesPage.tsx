@@ -29,6 +29,41 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
     const origen = nombreBodega(m.bodegaOrigenId), destino = nombreBodega(m.bodegaDestinoId);
     return origen && destino ? `${origen} → ${destino}` : origen || destino || "—";
   };
+  // Kardex: lo que quedó. Con varias bodegas (un traslado) dice cuál es cuál.
+  const textoSaldo = (m: { saldo: Record<string, number> }) => {
+    const partes = Object.entries(m.saldo);
+    if (partes.length === 0) return "—";
+    if (partes.length === 1) return String(partes[0][1]);
+    return partes.map(([b, v]) => `${nombreBodega(Number(b)) || "Bodega"}: ${v}`).join(" · ");
+  };
+  const [exportando, setExportando] = useState(false);
+  const [errorExportar, setErrorExportar] = useState("");
+  async function exportarExcel() {
+    setExportando(true);
+    setErrorExportar("");
+    try {
+      const todos = await r.traerTodoLoFiltrado();
+      await exportarArregloAExcel(todos.map((m) => ({
+        Fecha: formatearFechaColombia(m.fecha),
+        ...(todasLasBodegas ? { Bodega: bodegaDe(m) } : {}),
+        Tipo: ETIQUETAS_TIPO[m.tipo] || m.tipo,
+        Motivo: m.motivo,
+        Código: m.productoCodigo,
+        Descripción: m.productoDescripcion,
+        Referencia: m.identificadorRollo,
+        Empresa: m.empresaExterna,
+        Cantidad: m.cantidad,
+        "Queda en bodega": Object.keys(m.saldo).length === 1 ? Object.values(m.saldo)[0] : textoSaldo(m),
+        Usuario: m.usuario,
+        Observaciones: m.observaciones,
+        Cotización: m.cotizacion,
+      })), "Historial_Movimientos.xlsx", "Movimientos");
+    } catch {
+      setErrorExportar("No se pudo descargar el Excel.");
+    } finally {
+      setExportando(false);
+    }
+  }
   // Inventario por tipo e importaciones: solo quien ve todas las bodegas.
   const [vista, setVista] = useState<"movimientos" | "inventario" | "importaciones">("movimientos");
   const enMovimientos = vista === "movimientos";
@@ -257,9 +292,9 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
               </button>
               <button
                 className="reportes-boton-secundario"
-                onClick={() => exportarArregloAExcel(r.movimientos, "Historial_Movimientos.xlsx", "Movimientos")}
+                onClick={exportarExcel} disabled={exportando}
               >
-                📥 Exportar a Excel
+                📥 {exportando ? "Descargando..." : "Exportar a Excel"}
               </button>
               {traslados && (
                 <>
@@ -275,6 +310,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
               )}
             </div>
             {avisoImpresion && <p className="reportes-error">{avisoImpresion}</p>}
+            {errorExportar && <p className="reportes-error">{errorExportar}</p>}
             {confirmarImpresion != null && (
               <ModalConfirmacion
                 titulo={`¿Imprimir ${confirmarImpresion.toLocaleString("es-CO")} movimientos?`}
@@ -310,6 +346,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                       <th>Referencia</th>
                       <th>Empresa</th>
                       <th>Cantidad</th>
+                      <th>Queda en bodega</th>
                       <th>Usuario</th>
                       <th>Observaciones</th>
                       <th>Cotización</th>
@@ -332,6 +369,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                         <td>{m.identificadorRollo || "—"}</td>
                         <td>{m.empresaExterna || "—"}</td>
                         <td>{m.cantidad}</td>
+                        <td><strong>{textoSaldo(m)}</strong></td>
                         <td>{m.usuario}</td>
                         <td>{m.observaciones || "—"}</td>
                         <td>{m.cotizacion || "—"}</td>

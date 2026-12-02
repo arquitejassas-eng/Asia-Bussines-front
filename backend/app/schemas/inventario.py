@@ -105,6 +105,9 @@ class MovimientoResponse(ModeloConFechasUtc):
     observaciones: str
     cotizacion: str = ""
     empresa_externa: str = ""
+    # Kardex: lo que quedó del código en cada bodega del movimiento justo
+    # después de él (ver services/saldos_movimientos.py).
+    saldo: dict[int, float] = {}
 
 
 class PaginaProductos(BaseModel):

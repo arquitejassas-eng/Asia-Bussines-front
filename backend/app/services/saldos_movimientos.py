@@ -1,0 +1,94 @@
+"""Saldo del kardex: cuánto quedó de un código en una bodega justo después de
+cada movimiento.
+
+No se guarda: se calcula hacia atrás desde lo que hay HOY (stock de los
+productos, metros disponibles de los rollos), deshaciendo uno a uno los
+movimientos más nuevos. Así el saldo de los movimientos recientes siempre
+cuadra con el inventario; si alguna vez el stock cambió sin dejar
+movimiento, solo los saldos más viejos que ese cambio quedan corridos.
+"""
+
+from collections import defaultdict
+from datetime import datetime
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.models.movimiento import Movimiento, TipoMovimiento
+from app.models.producto import Producto
+from app.models.rollo import Rollo
+from app.services.venta_entre_empresas import MOTIVO_COMPRA_OTRA_EMPRESA
+
+# Solo deja constancia (las unidades ya entraron con los movimientos del código provisional).
+_SIN_EFECTO = {"codigo_asignado"}
+
+
+def _efectos(m: Movimiento, es_rollo: bool) -> list[tuple[int, float]]:
+    """(bodega, cambio) que este movimiento le hizo al stock de su código."""
+    cantidad = float(m.cantidad or 0)
+    if not cantidad or m.motivo in _SIN_EFECTO:
+        return []
+    # Rollo vendido a la otra empresa: cambia de dueño, no sale de la bodega.
+    if es_rollo and m.motivo == MOTIVO_COMPRA_OTRA_EMPRESA:
+        return []
+    origen, destino = m.bodega_origen_id, m.bodega_destino_id
+    if m.tipo == TipoMovimiento.TRANSFERENCIA and origen is not None and destino is not None:
+        # Traslado en pasos: el producto sale al despacharlo y entra al
+        # recibirlo; el rollo sigue en su bodega hasta que lo reciben.
+        texto = m.observaciones or ""
+        if "despachado" in texto:
+            return [] if es_rollo else [(origen, -cantidad)]
+        if "recibido" in texto and not es_rollo:
+            return [(destino, cantidad)]
+    efectos = []
+    if origen is not None:
+        efectos.append((origen, -cantidad))
+    if destino is not None:
+        efectos.append((destino, cantidad))
+    return efectos
+
+
+def saldos_despues(db: Session, movimientos: list[Movimiento], bodega_id: int | None = None) -> dict[int, dict[int, float]]:
+    """{movimiento_id: {bodega_id: saldo}} con lo que quedó en la(s) bodega(s)
+    del movimiento (solo `bodega_id` si se da). Unidades para productos,
+    metros para rollos."""
+    if not movimientos:
+        return {}
+    codigos = {m.producto_codigo for m in movimientos if m.producto_codigo}
+    if not codigos:
+        return {}
+    desde: datetime = min(m.fecha for m in movimientos)
+
+    codigos_rollo = {c for (c,) in db.query(Rollo.codigo_interno).filter(Rollo.codigo_interno.in_(codigos)).distinct()}
+    saldo: dict[tuple[str, int], float] = defaultdict(float)
+    for codigo, bodega, total in (
+        db.query(Producto.codigo, Producto.bodega_id, func.sum(Producto.stock))
+        .filter(Producto.codigo.in_(codigos - codigos_rollo), Producto.bodega_id.isnot(None))
+        .group_by(Producto.codigo, Producto.bodega_id)
+    ):
+        saldo[(codigo, bodega)] = float(total or 0)
+    for codigo, bodega, total in (
+        db.query(Rollo.codigo_interno, Rollo.bodega_id, func.sum(Rollo.metros_disponibles))
+        .filter(Rollo.codigo_interno.in_(codigos_rollo), Rollo.bodega_id.isnot(None))
+        .group_by(Rollo.codigo_interno, Rollo.bodega_id)
+    ):
+        saldo[(codigo, bodega)] = float(total or 0)
+
+    pedidos = {m.id for m in movimientos}
+    resultado: dict[int, dict[int, float]] = {}
+    # Del más nuevo al más viejo: el saldo después de cada uno es el de ahora
+    # menos lo que hicieron los que vinieron después.
+    for m in (
+        db.query(Movimiento)
+        .filter(Movimiento.producto_codigo.in_(codigos), Movimiento.fecha >= desde)
+        .order_by(Movimiento.fecha.desc(), Movimiento.id.desc())
+    ):
+        codigo = m.producto_codigo
+        if m.id in pedidos:
+            bodegas = [b for b in dict.fromkeys((m.bodega_origen_id, m.bodega_destino_id)) if b is not None]
+            if bodega_id is not None:
+                bodegas = [b for b in bodegas if b == bodega_id]
+            resultado[m.id] = {b: round(saldo[(codigo, b)], 2) + 0.0 for b in bodegas}
+        for bodega, cambio in _efectos(m, codigo in codigos_rollo):
+            saldo[(codigo, bodega)] -= cambio
+    return resultado

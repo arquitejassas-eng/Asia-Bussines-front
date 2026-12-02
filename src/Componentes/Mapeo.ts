@@ -38,7 +38,9 @@ export function movimientoDesdeApi(m: RegistroApi) {
     rolloId: m.rollo_id == null ? null : numero(m.rollo_id), identificadorRollo: texto(m.identificador_rollo),
     bodegaOrigenId: numero(m.bodega_origen_id), bodegaDestinoId: numero(m.bodega_destino_id),
     cantidad: numero(m.cantidad), usuario: texto(m.usuario), observaciones: texto(m.observaciones),
-    cotizacion: texto(m.cotizacion), empresaExterna: texto(m.empresa_externa) };
+    cotizacion: texto(m.cotizacion), empresaExterna: texto(m.empresa_externa),
+    // Kardex: lo que quedó en cada bodega del movimiento justo después de él.
+    saldo: Object.fromEntries(Object.entries((m.saldo as Record<string, unknown>) || {}).map(([b, v]) => [b, numero(v)])) as Record<string, number> };
 }
 
 export function solicitudDesdeApi(s: RegistroApi, bodegasPorId: BodegasPorId = {}) {

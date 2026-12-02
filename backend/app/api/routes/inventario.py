@@ -20,6 +20,7 @@ from app.schemas.inventario import (
     SeleccionarHojaCargaProductosRequest,
 )
 from app.schemas.unidad_familia import UnidadFamiliaInput, UnidadFamiliaResponse
+from app.services.saldos_movimientos import saldos_despues
 from app.services.modelos_teja import modelo_en_descripcion, normalizar_modelo_teja
 from app.services import carga_productos as srv_carga
 from app.services import archivos_carga_productos
@@ -400,7 +401,15 @@ def historial(
     if fecha_desde: consulta = consulta.filter(Movimiento.fecha >= fecha_desde)
     if fecha_hasta: consulta = consulta.filter(Movimiento.fecha <= fecha_hasta)
     consulta = consulta.order_by(Movimiento.fecha.desc())
-    if not paginado: return consulta.all()
+    bodega_vista = bodega_id if usuario.rol in (RolUsuario.SUPERADMIN, RolUsuario.ADMIN_INVENTARIO) else usuario.bodega_id
+
+    def con_saldo(movimientos: list[Movimiento]) -> list[Movimiento]:
+        saldos = saldos_despues(db, movimientos, bodega_vista)
+        for m in movimientos:
+            m.saldo = saldos.get(m.id, {})
+        return movimientos
+
+    if not paginado: return con_saldo(consulta.all())
     total = consulta.count()
     # Totales sobre todo el filtro (una sola consulta agrupada por tipo).
     por_tipo = {
@@ -417,7 +426,7 @@ def historial(
         cantidad_entrada=round(por_tipo.get(TipoMovimiento.ENTRADA, (0, 0))[1], 2),
         cantidad_salida=round(por_tipo.get(TipoMovimiento.SALIDA, (0, 0))[1], 2),
     )
-    return PaginaMovimientos(items=consulta.offset((pagina - 1) * tamano).limit(tamano).all(), total=total,
+    return PaginaMovimientos(items=con_saldo(consulta.offset((pagina - 1) * tamano).limit(tamano).all()), total=total,
                              pagina=pagina, tamano=tamano, total_paginas=max(1, (total + tamano - 1) // tamano),
                              resumen=resumen)
 
