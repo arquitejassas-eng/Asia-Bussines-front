@@ -350,8 +350,8 @@ function PanelProductosInventario({
                 </button>
 
                 {expandido && (
-                  <div className="inventario-tabla-contenedor">
-                    <table className="inventario-tabla">
+                  <div className="inventario-tabla-contenedor inventario-tabla-fija">
+                    <table className="inventario-tabla productos-tabla">
                       <thead>
                         <tr>
                           <th>Código</th>

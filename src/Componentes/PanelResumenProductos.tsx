@@ -75,7 +75,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
             </button>
 
             {abierto && (
-              <div className="inventario-tabla-contenedor">
+              <div className="inventario-tabla-contenedor inventario-tabla-fija">
                 <table className="inventario-tabla resumen-productos-tabla">
                   <thead>
                     <tr>

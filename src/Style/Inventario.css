@@ -2323,3 +2323,8 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .rollos-del-codigo > tbody td { white-space: nowrap; vertical-align: middle; }
 .rollos-del-codigo > tbody td .buscar-rollos-historial { display: inline-block; margin: 0 0 0 0.4rem; }
 .rollos-del-codigo > tbody td .traslados-rollos-paso { display: inline-flex; margin: 0 0 0 0.4rem; }
+
+/* Productos de una familia: la celda de acciones como celda normal (con
+   display:flex se salía de la fila y el «Editar» quedaba corrido). */
+.productos-tabla td.inventario-acciones { display: table-cell; vertical-align: middle; white-space: nowrap; }
+.productos-tabla td.inventario-acciones > * + * { margin-left: 0.4rem; }
