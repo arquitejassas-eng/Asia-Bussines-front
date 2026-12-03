@@ -328,6 +328,9 @@ def _con_linea_del_error(mensaje: str, items: list[ApartadoItem]) -> str:
         return (f"línea «{(item.descripcion or '').strip()[:80]}»"
                 f"{f' de {bodega}' if bodega else ''}, producto de Siigo {item.siigo_producto or '—'}")
 
+    if re.search(r"seller doesn'?t exist", mensaje, re.IGNORECASE):
+        return ("El vendedor elegido no existe en el Siigo de esta empresa (cada empresa tiene sus vendedores). "
+                "Edita la cotización, elige el vendedor otra vez, guarda y dale «Subir a Siigo».")
     return re.sub(r"items\[(\d+)\](?:\.\w+)?", linea, mensaje)
 
 

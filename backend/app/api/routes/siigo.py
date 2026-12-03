@@ -64,7 +64,11 @@ def vendedores(empresa: str, db: Session = Depends(get_db), usuario: Usuario = D
     centros = _con_errores_de_siigo(siigo.centros_de_costo, empresa)
     mio = siigo_cotizacion.recordado(db, empresa, siigo_cotizacion.TIPO_VENDEDOR, usuario.correo)
     centro = siigo_cotizacion.recordado(db, empresa, siigo_cotizacion.TIPO_CENTRO_COSTO, usuario.correo)
-    return {"vendedores": lista, "recordado": int(mio.valor) if mio and mio.valor.isdigit() else None,
+    # El recordado solo si sigue en la lista (activo en el Siigo de esta empresa).
+    recordado = int(mio.valor) if mio and mio.valor.isdigit() else None
+    if recordado not in {v["id"] for v in lista}:
+        recordado = None
+    return {"vendedores": lista, "recordado": recordado,
             "centros_costo": centros,
             "centro_recordado": int(centro.valor) if centro and centro.valor.isdigit() else None}
 

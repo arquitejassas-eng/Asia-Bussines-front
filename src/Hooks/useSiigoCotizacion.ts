@@ -27,7 +27,7 @@ type Sugerencia = { cantidad: number | null; unidad: string; aviso: string; kilo
 export const NOMBRE_UNIDAD: Record<string, string> = { kg: "kilo", cm: "centímetro", und: "unidad", m2: "metro cuadrado" };
 
 export function useSiigoCotizacion<F extends FormularioParaSiigo>(
-  activo: boolean, formulario: F, setFormulario: (cambio: (actual: F) => F) => void,
+  activo: boolean, formulario: F, setFormulario: (cambio: (actual: F) => F) => void, vendedorFijo = false,
 ) {
   // Empresas con su Siigo conectado ({ AR: true, ABG: false }).
   const [conectadas, setConectadas] = useState<Record<string, boolean>>({});
@@ -54,6 +54,7 @@ export function useSiigoCotizacion<F extends FormularioParaSiigo>(
   // vez); y sus centros de costo si su Siigo los pide (Arquitejas).
   const [vendedores, setVendedores] = useState<Record<string, VendedorSiigo[] | "cargando" | "error">>({});
   const [centrosCosto, setCentrosCosto] = useState<Record<string, CentroCostoSiigo[]>>({});
+  const [vendedorRecordado, setVendedorRecordado] = useState<Record<string, number | null>>({});
   useEffect(() => {
     const empresa = formulario.empresa;
     if (!enSiigo || vendedores[empresa]) return;
@@ -63,15 +64,25 @@ export function useSiigoCotizacion<F extends FormularioParaSiigo>(
       .then((datos) => {
         setVendedores((actual) => ({ ...actual, [empresa]: datos?.vendedores || [] }));
         setCentrosCosto((actual) => ({ ...actual, [empresa]: datos?.centros_costo || [] }));
-        if (datos?.recordado) {
-          setFormulario((actual) => (actual.siigoVendedor ? actual : { ...actual, siigoVendedor: String(datos.recordado) }));
-        }
+        setVendedorRecordado((actual) => ({ ...actual, [empresa]: datos?.recordado ?? null }));
         if (datos?.centro_recordado) {
           setFormulario((actual) => (actual.siigoCentroCosto ? actual : { ...actual, siigoCentroCosto: String(datos.centro_recordado) }));
         }
       })
       .catch(() => setVendedores((actual) => ({ ...actual, [empresa]: "error" })));
   }, [enSiigo, formulario.empresa, vendedores, setFormulario]);
+
+  // Cada Siigo tiene sus vendedores: si el elegido no está en la lista de esta
+  // empresa (venía de la otra), se cambia por el que este usuario usó la última
+  // vez aquí, o se deja vacío. No se toca el de una cotización ya en Siigo.
+  useEffect(() => {
+    const lista = vendedores[formulario.empresa];
+    if (!Array.isArray(lista) || vendedorFijo) return;
+    const existe = (id: string | number | null | undefined) => id != null && id !== "" && lista.some((v) => String(v.id) === String(id));
+    const recordado = vendedorRecordado[formulario.empresa];
+    setFormulario((actual) => (existe(actual.siigoVendedor) ? actual
+      : { ...actual, siigoVendedor: existe(recordado) ? String(recordado) : "" }));
+  }, [formulario.empresa, vendedores, vendedorRecordado, vendedorFijo, setFormulario]);
 
   // Al cambiar de empresa, el centro de costo de la otra no sirve (cada Siigo
   // tiene los suyos; solo Arquitejas los usa): se quita si no está en la lista.

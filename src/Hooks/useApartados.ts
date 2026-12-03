@@ -249,13 +249,15 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
   useActualizacionAutomatica(() => consultarApartados(true));
 
   const [formulario, setFormulario] = useState<FormularioApartado>(FORMULARIO_VACIO);
-  const siigo = useSiigoCotizacion(puedeCrearApartados, formulario, setFormulario);
   const [mostrarFormularioApartado, setMostrarFormularioApartado] = useState(false);
   const [guardandoApartado, setGuardandoApartado] = useState(false);
   const [errorFormularioApartado, setErrorFormularioApartado] = useState("");
 
   // Cotización que se está editando (null = se está creando una nueva).
   const [editandoId, setEditandoId] = useState<number | null>(null);
+  const editadoEnSiigo = editandoId ? apartados.find((ap) => ap.id === editandoId) : undefined;
+  const siigo = useSiigoCotizacion(puedeCrearApartados, formulario, setFormulario,
+    Boolean(editadoEnSiigo?.siigoId && editadoEnSiigo?.siigoVendedor));
   // Bodega y otras partes activas de la cotización que se está editando: si
   // tiene otras partes, se le pueden quitar todas las líneas (se borra solo
   // esta parte; ver backend quitar_parte).
