@@ -1520,7 +1520,24 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
         else:
             despues_codigo[linea.codigo_interno] = despues_codigo.get(linea.codigo_interno, 0) + metros_de_linea(linea.cantidad, linea.medida, linea.tipo_producto, linea.descripcion)
     aumento_codigo = {c: round(m - antes_codigo.get(c, 0), 2) for c, m in despues_codigo.items() if m - antes_codigo.get(c, 0) > 0.005}
-    aumento_producto = {p: round(q - antes_producto.get(p, 0), 2) for p, q in despues_producto.items() if q - antes_producto.get(p, 0) > 0.005}
+    # Por código, no por producto: el mismo código tiene un producto por
+    # empresa y lo libre se mira sumando las dos. Si se cambia la empresa de
+    # una línea, lo que soltó el producto de la otra empresa compensa (antes
+    # pedía todo de nuevo y decía "no hay suficiente" con lo de ella misma).
+    codigo_de = {i: c for i, c in db.query(Producto.id, Producto.codigo).filter(
+        Producto.id.in_(set(antes_producto) | set(despues_producto)))} if despues_producto else {}
+    antes_por_codigo: dict[str, float] = {}
+    for p, q in antes_producto.items():
+        antes_por_codigo[codigo_de.get(p, p)] = antes_por_codigo.get(codigo_de.get(p, p), 0) + q
+    despues_por_codigo: dict[str, float] = {}
+    for p, q in despues_producto.items():
+        despues_por_codigo[codigo_de.get(p, p)] = despues_por_codigo.get(codigo_de.get(p, p), 0) + q
+    aumento_producto = {}
+    for p in despues_producto:
+        c = codigo_de.get(p, p)
+        extra = despues_por_codigo.pop(c, 0) - antes_por_codigo.get(c, 0)
+        if extra > 0.005:
+            aumento_producto[p] = round(extra, 2)
     if not apartado.maquila:  # con material del cliente no se aparta nada nuestro
         _validar_que_quepa(db, bodega_id=bodega_id, solicitado_por_codigo=aumento_codigo, empresa=datos.empresa,
                            solicitado_por_producto=aumento_producto, material_en_camino=datos.material_en_camino)
