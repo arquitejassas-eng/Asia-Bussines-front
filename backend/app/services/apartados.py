@@ -504,6 +504,12 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
     if pendientes:
         libres = _libre_por_bodega_codigos(db, {(c, "" if e == AMBAS_EMPRESAS else e) for _, c, _, e, _ in pendientes})
         bodegas = _bodegas_por_id(db)
+        # Los rollos de cada bodega, para que el aviso diga cuáles buscar (lo
+        # libre es la suma de todos menos lo apartado: no es un rollo de esos metros).
+        rollos_de = (db.query(Rollo.codigo_interno, Rollo.empresa, Rollo.bodega_id, Rollo.identificador_rollo, Rollo.metros_disponibles)
+                     .filter(Rollo.codigo_interno.in_({c for _, c, _, _, _ in pendientes}), Rollo.bodega_id.isnot(None),
+                             Rollo.metros_disponibles > 0.005)
+                     .order_by(Rollo.metros_disponibles.desc()).all())
         for apartado_id, codigo, falta, empresa, bodega_despacho in pendientes:
             empresa = "" if empresa == AMBAS_EMPRESAS else empresa
             donde = sorted(
@@ -511,8 +517,20 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
                  if b != bodega_despacho and libre > 0.005 and b in bodegas and not bodegas[b].lejana),
                 key=lambda d: -d[1],
             )
+            textos = []
+            for nombre, libre in donde:
+                b = next(i for i, bod in bodegas.items() if bod.nombre == nombre)
+                rollos = [(ident, m) for c, e, rb, ident, m in rollos_de
+                          if c == codigo and rb == b and (not empresa or (e or "") in (empresa, AMBAS_EMPRESAS))]
+                apartado_alli = sum(m for _, m in rollos) - libre
+                partes = [", ".join(f"rollo {ident} de {_metros(m)}" for ident, m in rollos[:3])
+                          + (f" y {len(rollos) - 3} rollos más" if len(rollos) > 3 else "")]
+                if apartado_alli > 0.005:
+                    partes.append(f"{_metros(apartado_alli)} apartados")
+                partes.append(f"quedan {_metros(libre)} libres")
+                textos.append(f"{nombre}: " + ", ".join(p for p in partes if p))
             lista = resultado[apartado_id]
-            lista[lista.index("")] = f"faltan {falta:g} m de {codigo}" + (f" (hay en {_texto_donde(donde, ' m')})" if donde else "")
+            lista[lista.index("")] = f"faltan {falta:g} m de {codigo}" + (f" (hay en {'; '.join(textos)})" if textos else "")
     return resultado
 
 
@@ -1006,6 +1024,12 @@ def disponible_empresa_productos(db: Session, productos: list[Producto], *, bode
         total += en_camino.get((producto.codigo, producto.empresa or ""), 0.0)
         resultado[producto.id] = (round(total, 2), sorted(donde, key=lambda d: -d[1]))
     return resultado
+
+
+def _metros(valor: float) -> str:
+    """1078.6 -> "1.078,6 m" (como se escribe aquí)."""
+    texto = f"{valor:,.2f}".rstrip("0").rstrip(".")
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".") + " m"
 
 
 def _texto_donde(donde: list[tuple[str, float]], unidad: str = "") -> str:
