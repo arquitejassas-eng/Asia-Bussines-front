@@ -9,7 +9,7 @@ import ModalDefinirConversion from "../Componentes/ModalDefinirConversion";
 import { CampoCotizacionSiigoTraslado, ModalConectarSiigoTraslado, VerCotizacionSiigoTraslado } from "../Componentes/CotizacionSiigoTraslado";
 import "../Style/Rollos.css";
 import { formatearFechaColombia } from "../Utils/fechas";
-import { EMPRESAS, AMBAS_EMPRESAS, nombreMaterial } from "../Utils/empresas";
+import { EMPRESAS, AMBAS_EMPRESAS, compradoraPorCliente, nombreMaterial } from "../Utils/empresas";
 import PanelImportarCotizaciones from "../Componentes/PanelImportarCotizaciones";
 import PanelAlertasImportacion from "../Componentes/PanelAlertasImportacion";
 import PanelRegistrarSalida from "../Componentes/PanelRegistrarSalida";
@@ -228,7 +228,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
   // esperar a guardar. Al editar no: lo que ya estaba apartado es de ella y lo
   // revisa el backend al guardar.
   const excesoPorLinea: Record<number, { codigo: string; pedido: number; hay: number }> = {};
-  if (!a.editandoId) {
+  // Venta a la otra empresa: no sale del grupo, la revisa el backend contra lo que tiene la que vende.
+  if (!a.editandoId && !compradoraPorCliente(a.formulario.cliente, a.formulario.empresa)) {
     const pedidoPorCodigo: Record<string, number> = {};
     a.formulario.items.forEach((item, indice) => {
       const codigo = String(item.codigoInterno || "").trim().toUpperCase();

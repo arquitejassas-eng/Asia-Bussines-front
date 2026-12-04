@@ -29,6 +29,16 @@ MOTIVO_COMPRA_OTRA_EMPRESA = "compra_otra_empresa"
 NOMBRES_EMPRESAS = {"ARQUITEJAS": "AR", "ASIABUSINESS": "ABG", "ASIABUSINESSGROUP": "ABG"}
 
 
+def compradora_por_cliente(cliente: str | None, empresa: str, orden_interna: bool = False) -> str:
+    """La otra empresa ("AR"/"ABG") si el cliente es ella; si no, "". Para
+    una cotización que todavía no está guardada (ver empresa_compradora)."""
+    if orden_interna:
+        return ""
+    nombre = re.sub(r"[^A-Z]", "", unicodedata.normalize("NFD", cliente or "").upper())
+    compradora = NOMBRES_EMPRESAS.get(nombre.removesuffix("SAS"), "")
+    return compradora if compradora and compradora != empresa else ""
+
+
 def empresa_compradora(apartado: Apartado) -> str:
     """"AR" o "ABG" si el cliente de la cotización es una de las dos empresas;
     "" si es un cliente cualquiera. Se exige el nombre completo ("Asia

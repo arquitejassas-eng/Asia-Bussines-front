@@ -38,7 +38,7 @@ from app.models.producto import Producto
 from app.models.rollo import Rollo
 from app.models.usuario import RolUsuario, Usuario
 from app.services.material_en_camino import metros_en_camino_codigo, metros_por_repartir_codigo
-from app.services.venta_entre_empresas import pasar_producto_a_compradora
+from app.services.venta_entre_empresas import compradora_por_cliente, pasar_producto_a_compradora
 from app.services.prestamos import PRODUCTO, registrar_prestamo
 from app.services.empresas import AMBAS_EMPRESAS, EMPRESAS_CONOCIDAS
 from app.services.productos import nuevo_producto_en_bodega
@@ -1114,6 +1114,7 @@ def disponible_las_dos_empresas_productos(db: Session, productos: list[Producto]
 def _validar_que_quepa(
     db: Session, *, bodega_id: int, solicitado_por_codigo: dict[str, float],
     solicitado_por_producto: dict[int, float], material_en_camino: bool, empresa: str = "",
+    compradora: str = "",
 ) -> None:
     """Lo que se va a apartar (o lo que se aumenta al editar) tiene que caber
     en lo libre sumando Arquitejas y Asia: todas las bodegas (desde donde se
@@ -1129,6 +1130,13 @@ def _validar_que_quepa(
     # estar prometido a una cotización de otra bodega que lo está esperando.
     for codigo_interno in solicitado_por_codigo:
         bloquear_rollos_codigo(db, bodega_id=bodega_id, codigo_interno=codigo_interno)
+    if compradora:
+        # Venta a la otra empresa (cliente Asia o Arquitejas): el material no
+        # sale del grupo, solo cambia de dueña. Lo que la compradora tiene
+        # apartado no cuenta (lo está comprando): basta con que la que vende
+        # lo tenga.
+        _validar_que_la_vendedora_lo_tenga(db, empresa, solicitado_por_codigo, solicitado_por_producto, bodega_id)
+        return
     libres_codigo = disponible_empresa_codigos(db, solicitado_por_codigo, bodega_despacho=bodega_id)
     for codigo_interno, metros_solicitados in solicitado_por_codigo.items():
         libre, _ = libres_codigo[codigo_interno]
@@ -1163,6 +1171,31 @@ def _validar_que_quepa(
                     f"Faltan {round(cantidad_solicitada - max(libre, 0), 2) + 0:g}."
                 ),
             )
+
+
+def _validar_que_la_vendedora_lo_tenga(db: Session, empresa: str, solicitado_por_codigo: dict[str, float],
+                                       solicitado_por_producto: dict[int, float], bodega_id: int) -> None:
+    """Venta entre las dos empresas: lo que se vende tiene que estar en los
+    rollos y el stock de la empresa que vende (todas sus bodegas)."""
+    nombre = EMPRESAS_CONOCIDAS.get(empresa, empresa)
+    for codigo_interno, metros in solicitado_por_codigo.items():
+        tiene = db.query(func.coalesce(func.sum(Rollo.metros_disponibles), 0)).filter(
+            Rollo.codigo_interno == codigo_interno, Rollo.empresa == empresa, Rollo.maquila_apartado_id.is_(None),
+            Rollo.metros_disponibles > 0).scalar() or 0
+        if metros > tiene + 0.005:
+            raise HTTPException(status_code=400, detail=(
+                f"No hay suficiente '{codigo_interno}' de {nombre} para venderle a la otra empresa: pediste {metros:g} m "
+                f"y {nombre} tiene {round(tiene, 2) + 0:g} m en todas sus bodegas."))
+    for producto_id, cantidad in solicitado_por_producto.items():
+        producto = db.get(Producto, producto_id)
+        if producto is None:
+            raise HTTPException(status_code=404, detail=f"Producto {producto_id} no encontrado.")
+        tiene = db.query(func.coalesce(func.sum(Producto.stock), 0)).filter(
+            Producto.codigo == producto.codigo, Producto.empresa == empresa).scalar() or 0
+        if cantidad > tiene + 0.005:
+            raise HTTPException(status_code=400, detail=(
+                f"No hay suficiente '{producto.codigo}' de {nombre} para venderle a la otra empresa: pediste {cantidad:g} "
+                f"y {nombre} tiene {round(tiene, 2) + 0:g} en todas sus bodegas."))
 
 
 # "(0,33)", "(0.38)": el espesor que dice la descripción de la línea.
@@ -1236,7 +1269,8 @@ def crear_apartado(db: Session, datos: ApartadoCrear, usuario: Usuario) -> Apart
     if not datos.maquila:
         _validar_que_quepa(db, bodega_id=bodega_id, solicitado_por_codigo=solicitado_por_codigo, empresa=datos.empresa,
                            solicitado_por_producto=solicitado_por_producto,
-                           material_en_camino=datos.material_en_camino and not rollos_pedidos)
+                           material_en_camino=datos.material_en_camino and not rollos_pedidos,
+                           compradora=compradora_por_cliente(datos.cliente, datos.empresa, datos.orden_interna))
 
     ahora = datetime.now(timezone.utc)
     apartado = Apartado(
@@ -1540,7 +1574,8 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
             aumento_producto[p] = round(extra, 2)
     if not apartado.maquila:  # con material del cliente no se aparta nada nuestro
         _validar_que_quepa(db, bodega_id=bodega_id, solicitado_por_codigo=aumento_codigo, empresa=datos.empresa,
-                           solicitado_por_producto=aumento_producto, material_en_camino=datos.material_en_camino)
+                           solicitado_por_producto=aumento_producto, material_en_camino=datos.material_en_camino,
+                           compradora=compradora_por_cliente(datos.cliente, datos.empresa, datos.orden_interna))
     elif bodega_id != apartado.bodega_id and db.query(Rollo.id).filter(Rollo.maquila_apartado_id == apartado.id).first():
         raise HTTPException(status_code=400, detail="El material del cliente ya está en esta bodega: no se puede cambiar la bodega de la cotización.")
 

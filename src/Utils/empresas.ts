@@ -45,3 +45,12 @@ export function sumarPorEmpresa(filas: { empresa?: string | null; cantidad: numb
   }
   return totales;
 }
+
+// Venta a la otra empresa: el cliente es exactamente Arquitejas o Asia Business
+// (con o sin S.A.S.). Misma regla que backend services/venta_entre_empresas.py.
+const NOMBRES_EMPRESAS: Record<string, string> = { ARQUITEJAS: "AR", ASIABUSINESS: "ABG", ASIABUSINESSGROUP: "ABG" };
+export function compradoraPorCliente(cliente: string, empresa: string): string {
+  const nombre = (cliente || "").normalize("NFD").toUpperCase().replace(/[^A-Z]/g, "").replace(/SAS$/, "");
+  const compradora = NOMBRES_EMPRESAS[nombre] || "";
+  return compradora && compradora !== empresa ? compradora : "";
+}
