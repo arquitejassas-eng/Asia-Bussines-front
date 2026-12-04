@@ -82,13 +82,13 @@ export function useUsuarios() {
 
   // ---------- Editar rol/bodega ----------
   const [usuarioEditando, setUsuarioEditando] = useState<Usuario | null>(null);
-  const [formularioEdicion, setFormularioEdicion] = useState<{ rol: string; bodegaId: string; bodegasExtra: number[] }>({ rol: "", bodegaId: "", bodegasExtra: [] });
+  const [formularioEdicion, setFormularioEdicion] = useState<{ rol: string; bodegaId: string; bodegasExtra: number[]; permisos: string[] }>({ rol: "", bodegaId: "", bodegasExtra: [], permisos: [] });
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   const [errorEdicion, setErrorEdicion] = useState("");
 
   function abrirEdicion(usuario: Usuario) {
     setUsuarioEditando(usuario);
-    setFormularioEdicion({ rol: usuario.rol, bodegaId: usuario.bodegaId == null ? "" : String(usuario.bodegaId), bodegasExtra: usuario.bodegasExtraIds || [] });
+    setFormularioEdicion({ rol: usuario.rol, bodegaId: usuario.bodegaId == null ? "" : String(usuario.bodegaId), bodegasExtra: usuario.bodegasExtraIds || [], permisos: usuario.permisos || [] });
     setErrorEdicion("");
   }
   function cerrarEdicion() {
@@ -99,6 +99,13 @@ export function useUsuarios() {
     setFormularioEdicion((actual) => ({ ...actual, [campo]: valor }));
   }
   // Otras bodegas que maneja la cuenta (bodega o Planta): cambia entre ellas desde el menú.
+  function alternarPermiso(permiso: string) {
+    setFormularioEdicion((actual) => ({
+      ...actual,
+      permisos: actual.permisos.includes(permiso) ? actual.permisos.filter((p) => p !== permiso) : [...actual.permisos, permiso],
+    }));
+  }
+
   function alternarBodegaExtra(bodegaId: number) {
     setFormularioEdicion((actual) => ({
       ...actual,
@@ -118,6 +125,7 @@ export function useUsuarios() {
         bodega_id: formularioEdicion.bodegaId ? Number(formularioEdicion.bodegaId) : null,
         bodegas_extra_ids: ["administrativo", "jefe_planta"].includes(formularioEdicion.rol) && formularioEdicion.bodegaId
           ? formularioEdicion.bodegasExtra.filter((id) => id !== Number(formularioEdicion.bodegaId)) : [],
+        permisos: formularioEdicion.permisos,
       });
       await cargarUsuarios();
       setUsuarioEditando(null);
@@ -206,7 +214,7 @@ export function useUsuarios() {
     abrirFormulario, cerrarFormulario, actualizarCampo, crearUsuario,
 
     usuarioEditando, formularioEdicion, guardandoEdicion, errorEdicion,
-    abrirEdicion, cerrarEdicion, actualizarCampoEdicion, alternarBodegaExtra, guardarEdicion,
+    abrirEdicion, cerrarEdicion, actualizarCampoEdicion, alternarBodegaExtra, alternarPermiso, guardarEdicion,
 
     procesandoAccionId, errorAccion, activarUsuario, desactivarUsuario,
 

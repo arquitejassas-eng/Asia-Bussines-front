@@ -5,6 +5,7 @@ import { apartadoDesdeApi, disponibilidadCodigoDesdeApi, disponibilidadProductoD
 import { codigoReal } from "../Utils/maquila";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
+import { revisarPrecioLinea, type TipoCliente } from "../Utils/precios";
 
 // Cada línea del formulario declara su propia modalidad -- un mismo apartado
 // puede mezclar líneas POR_ROLLO y POR_STOCK (ver backend/app/models/apartado.py::ModalidadApartado).
@@ -49,7 +50,7 @@ const FORMULARIO_VACIO = {
   siigoNumeroTraslado: "",
   // Siigo: si va a Siigo (toda cotización nueva de una empresa conectada; el
   // número lo pone Siigo), cédula/NIT, vendedor e impuestos.
-  deSiigo: true, clienteIdentificacion: "", siigoVendedor: "", siigoCentroCosto: "", siigoIva: true, siigoRetefuente: false,
+  deSiigo: true, clienteIdentificacion: "", siigoVendedor: "", siigoCentroCosto: "", siigoIva: true, siigoRetefuente: false, tipoCliente: "",
   items: [{ ...ITEM_VACIO }],
 };
 
@@ -58,6 +59,8 @@ type ItemFormulario = {
   codigoInterno: string; medida: string | number;
   rolloId: number | null; rolloResumen: string; busquedaRollo: string;
   productoId: number | null; productoCodigo: string; productoDescripcion: string; busquedaProducto: string;
+  // Del producto de stock elegido (UPVC: calibre en mm y largo), para la lista de precios.
+  productoCalibre?: string; productoMetrosPorUnidad?: number | null;
   descripcion: string; cantidad: string | number;
   tipoProducto: string;
   // Bodega de donde sale esta línea.
@@ -82,6 +85,8 @@ type FormularioApartado = {
   trasladoA: string;
   siigoNumeroTraslado: string;
   deSiigo: boolean; clienteIdentificacion: string; siigoVendedor: string; siigoCentroCosto: string; siigoIva: boolean; siigoRetefuente: boolean;
+  // Contra qué precio de la lista se revisa cada línea (src/Utils/precios.ts).
+  tipoCliente: string;
   items: ItemFormulario[];
 };
 type ApartadoItem = {
@@ -91,7 +96,7 @@ type ApartadoItem = {
   metrosPendientes: number | null; tieneProduccionRegistrada: boolean;
   rolloId: number | null; rolloReferencia: string; tipoProducto: string;
   productoCodigo: string; productoDescripcion: string;
-  productoMetrosPorUnidad?: number | null; productoTipo?: string;
+  productoMetrosPorUnidad?: number | null; productoTipo?: string; productoCalibre?: string;
   empresaMaterial: string; // "" = la de la cotización
   hayFisico: boolean;
   convertirEn: string; bodegaConversionId: number | null; laminasConvertidas: number;
@@ -125,7 +130,7 @@ type Apartado = {
   faltantes: string[]; faltantesEnCamino: boolean; otrasPartes: string[]; items: ApartadoItem[];
   clienteIdentificacion: string; siigoId: string; siigoNumero: string; siigoTotal: number | null;
   siigoIva: boolean; siigoRetefuente: boolean; siigoVendedor: number | null; siigoCentroCosto: number | null;
-  siigoPendiente: boolean; siigoError: string;
+  siigoPendiente: boolean; siigoError: string; tipoCliente?: string;
 };
 
 /** Número escrito a la colombiana o no: "4.266,32", "4266,32", "1.000" y
@@ -133,6 +138,8 @@ type Apartado = {
 /** El vendedor escribe el valor de la línea SIEMPRE con el IVA incluido: a
  * Siigo va la base (valor ÷ 1,19). Si el cliente paga IVA, Siigo se lo suma y
  * el total es lo que se escribió; si no, paga solo la base. */
+const pesosPorMetro = (valor: number) => `$ ${Math.round(valor).toLocaleString("es-CO")}`;
+
 export function factorIva(porcentaje: number | null | undefined) {
   return 1 + (porcentaje ?? 19) / 100;
 }
@@ -258,6 +265,14 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
   const editadoEnSiigo = editandoId ? apartados.find((ap) => ap.id === editandoId) : undefined;
   const siigo = useSiigoCotizacion(puedeCrearApartados, formulario, setFormulario,
     Boolean(editadoEnSiigo?.siigoId && editadoEnSiigo?.siigoVendedor));
+  // Lo que paga el cliente por metro en esa línea contra la lista de precios
+  // (null si la línea no está en la lista, no tiene valor o falta el tipo de cliente).
+  function revisionPrecio(item: ItemFormulario) {
+    if (!siigo.enSiigo || !item.valorLinea.trim()) return null;
+    const valor = numeroDe(item.valorLinea);
+    const pagado = formulario.siigoIva ? valor : valor / factorIva(siigo.impuestos?.iva);
+    return revisarPrecioLinea(siigo.listaPrecios, item, formulario.tipoCliente as TipoCliente, pagado);
+  }
   // Bodega y otras partes activas de la cotización que se está editando: si
   // tiene otras partes, se le pueden quitar todas las líneas (se borra solo
   // esta parte; ver backend quitar_parte).
@@ -330,7 +345,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
       numeroCotizacion: numeroSinEmpresa(ap.numeroCotizacion), cliente: ap.cliente, observaciones: ap.observaciones,
       deSiigo: Boolean(ap.siigoId || ap.siigoPendiente), clienteIdentificacion: ap.clienteIdentificacion || "", siigoVendedor: ap.siigoVendedor ? String(ap.siigoVendedor) : "",
       siigoCentroCosto: ap.siigoCentroCosto ? String(ap.siigoCentroCosto) : "",
-      siigoIva: ap.siigoIva, siigoRetefuente: ap.siigoRetefuente,
+      siigoIva: ap.siigoIva, siigoRetefuente: ap.siigoRetefuente, tipoCliente: ap.tipoCliente || "",
       // Todas las partes juntas, en el orden del formulario (sin orden guardado, por su id).
       items: partes.flatMap((parte) => parte.items.map((it) => ({ parte, it })))
         .sort((x, y) => ((x.it.orden ?? x.it.id) - (y.it.orden ?? y.it.id)) || x.it.id - y.it.id)
@@ -344,6 +359,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         // Con material del cliente se edita el código de clasificación (sin "MAQ<id>-").
         codigoInterno: codigoReal(it.codigoInterno), medida: it.medida == null ? "" : String(it.medida), tipoProducto: it.tipoProducto || "",
         productoId: it.productoId, productoDescripcion: it.modalidad === "por_stock" ? it.descripcion : "",
+        productoCodigo: it.productoCodigo || "", productoCalibre: it.productoCalibre || "", productoMetrosPorUnidad: it.productoMetrosPorUnidad ?? null,
         metrosConsumidos: it.metrosConsumidos, stockDescontado: it.stockDescontado,
         bodegaId: String(parte.bodegaId),
         empresa: empresaMaterial && empresaMaterial !== empresaCotizacion ? empresaMaterial : "",
@@ -423,7 +439,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
   }
 
   // Datos de Siigo de la cotización (casillas y textos).
-  function actualizarCampoSiigo(campo: "clienteIdentificacion" | "siigoVendedor" | "siigoCentroCosto" | "siigoIva" | "siigoRetefuente", valor: string | boolean) {
+  function actualizarCampoSiigo(campo: "clienteIdentificacion" | "siigoVendedor" | "siigoCentroCosto" | "siigoIva" | "siigoRetefuente" | "tipoCliente", valor: string | boolean) {
     setFormulario((actual) => ({ ...actual, [campo]: valor }));
   }
 
@@ -707,6 +723,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
       ...actual,
       items: actual.items.map((item, i) => (i === indice ? {
         ...item, productoId: producto.id, productoCodigo: producto.codigo, productoDescripcion: producto.descripcion,
+        productoCalibre: producto.calibre, productoMetrosPorUnidad: producto.metrosPorUnidad,
         busquedaProducto: "", hayFisico: false,
         // Si no escribió una descripción propia, se autocompleta con el
         // nombre del producto (o su código si no tiene) -- así la lista de
@@ -753,10 +770,23 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
       const falta = !formulario.clienteIdentificacion.replace(/[^0-9A-Za-z]/g, "") ? "Escribe la cédula o NIT del cliente."
         : !formulario.siigoVendedor && siigo.vendedores !== "error" ? "Elige el vendedor de Siigo."
         : !formulario.siigoCentroCosto && (siigo.centrosCosto?.length ?? 0) > 0 ? "Elige el centro de costo."
+        : !formulario.tipoCliente && !editandoId ? "Elige el tipo de cliente (cliente final, mayorista o exento)."
         : formulario.items.every((i) => i.siigoIncluido) ? "Al menos un producto tiene que subir a Siigo: todos están marcados «va incluido con otra línea»."
         : numeroLinea >= 0 ? `Producto ${numeroLinea + 1}: falta el producto de Siigo, la cantidad (${siigo.unidadDe(formulario.items[numeroLinea])}) o el valor.` : "";
       if (falta) {
         setErrorFormularioApartado(falta);
+        return;
+      }
+      // Lámina por rollo: la descripción dice qué es (arquitectónica, colonial...) y con eso se revisa el precio.
+      const sinDescripcion = !formulario.tipoCliente ? -1
+        : formulario.items.findIndex((item) => item.modalidad === "por_rollo" && !item.descripcion.trim());
+      if (sinDescripcion >= 0) {
+        setErrorFormularioApartado(`Producto ${sinDescripcion + 1}: escribe la descripción (ej. 10 TEJAS DE 5 MTS ARQUITECTONICA CAL 30 (0,27) AZUL).`);
+        return;
+      }
+      const bajo = formulario.items.map((item, i) => ({ i, r: revisionPrecio(item) })).find((x) => x.r?.bajo);
+      if (bajo?.r) {
+        setErrorFormularioApartado(`Producto ${bajo.i + 1}: va en ${pesosPorMetro(bajo.r.porMetro)} el metro y la lista es ${pesosPorMetro(bajo.r.minimo)}. Súbele el precio.`);
         return;
       }
     }
@@ -805,6 +835,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         maquila: formulario.maquila,
         cliente_identificacion: formulario.ordenInterna ? "" : formulario.clienteIdentificacion.trim(),
         siigo_iva: formulario.siigoIva, siigo_retefuente: formulario.siigoRetefuente,
+        tipo_cliente: siigo.enSiigo ? formulario.tipoCliente : "",
         siigo_vendedor: formulario.siigoVendedor ? Number(formulario.siigoVendedor) : null,
         siigo_centro_costo: formulario.siigoCentroCosto ? Number(formulario.siigoCentroCosto) : null,
         ...(editandoId && otrasPartesIds.length ? { otras_partes_ids: otrasPartesIds } : {}),
@@ -1043,7 +1074,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
     disponibilidadItems, consultarDisponibilidadItem,
     resultadosBusquedaProducto, buscarProductoParaItem, seleccionarProductoParaItem,
 
-    siigo, subirApartadoASiigo, enlazarApartadoConSiigo, copiarConOtroNit, subiendoASiigo, avisoSiigo, setAvisoSiigo,
+    siigo, revisionPrecio, subirApartadoASiigo, enlazarApartadoConSiigo, copiarConOtroNit, subiendoASiigo, avisoSiigo, setAvisoSiigo,
     errorAccionApartado, cancelarApartado, eliminarApartado, enviarApartadoAProduccion, devolverLineaABodega,
     cancelarVarios, enviarVariosAProduccion, quitarVariosDeProduccion, eliminarVarios,
     marcarApartadoProduccionTerminada, marcarApartadoEntregado,

@@ -71,5 +71,6 @@ def login(datos: LoginRequest, request: Request, db: Session = Depends(get_db)) 
             bodega_nombre=_bodega_nombre_para(usuario),
             rol=usuario.rol,
             bodegas=bodegas_de(usuario),
+            permisos=usuario.permisos,
         ),
     )

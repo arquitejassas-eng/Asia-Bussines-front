@@ -20,6 +20,8 @@ class SesionResponse(BaseModel):
     rol: RolUsuario
     # Todas las bodegas que maneja (la suya primero); más de una = selector en el menú.
     bodegas: list[BodegaDeSesion] = []
+    # Permisos extra de la cuenta (ej. "precios"): ver models/usuario.PERMISOS.
+    permisos: list[str] = []
 
 
 class TokenResponse(BaseModel):

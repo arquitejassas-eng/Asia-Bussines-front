@@ -49,7 +49,7 @@ def actualizar_usuario(
     superadmin: Usuario = Depends(usuario_actual),
 ) -> Usuario:
     usuario = srv.actualizar_usuario(db, usuario_id, rol=datos.rol, bodega_id=datos.bodega_id, superadmin=superadmin,
-                                     bodegas_extra_ids=datos.bodegas_extra_ids)
+                                     bodegas_extra_ids=datos.bodegas_extra_ids, permisos=datos.permisos)
     db.commit()
     db.refresh(usuario)
     return usuario

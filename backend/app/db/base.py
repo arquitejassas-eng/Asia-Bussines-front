@@ -24,6 +24,7 @@ from app.models import (  # noqa: E402,F401
     material_en_camino,
     movimiento,
     nota_producto,
+    precio,
     prestamo,
     produccion,
     producto,

@@ -11,7 +11,8 @@ const numeroOpcional = (valor: unknown) => valor == null ? null : Number(valor);
 export function usuarioDesdeApi(u: RegistroApi) {
   return { id: numero(u.id), correo: texto(u.correo), rol: texto(u.rol),
     bodegaId: numeroOpcional(u.bodega_id), activo: Boolean(u.activo),
-    bodegasExtraIds: Array.isArray(u.bodegas_extra_ids) ? (u.bodegas_extra_ids as unknown[]).map(numero) : [] };
+    bodegasExtraIds: Array.isArray(u.bodegas_extra_ids) ? (u.bodegas_extra_ids as unknown[]).map(numero) : [],
+    permisos: Array.isArray(u.permisos) ? (u.permisos as unknown[]).map(texto) : [] };
 }
 
 export function productoDesdeApi(p: RegistroApi) {
@@ -132,7 +133,7 @@ export function apartadoItemDesdeApi(i: RegistroApi) {
     productoCodigo: texto(i.producto_codigo), productoDescripcion: texto(i.producto_descripcion),
     // Producto de stock de lámina: largo de cada pieza (para decir los metros) y su tipo.
     productoMetrosPorUnidad: i.producto_metros_por_unidad == null ? null : numero(i.producto_metros_por_unidad),
-    productoTipo: texto(i.producto_tipo),
+    productoTipo: texto(i.producto_tipo), productoCalibre: texto(i.producto_calibre),
     // Solo por rollo: "" = teja; "caballete" / "flanche" (apartan cortes × medida).
     tipoProducto: texto(i.tipo_producto),
     // Empresa del material de la línea cuando no es la de la cotización ("" = la misma).
@@ -201,6 +202,7 @@ export function apartadoDesdeApi(a: RegistroApi) {
     // Siigo: cédula/NIT del cliente y, si ya se subió, su número y total allá.
     clienteIdentificacion: texto(a.cliente_identificacion), siigoId: texto(a.siigo_id), siigoNumero: texto(a.siigo_numero),
     siigoTotal: a.siigo_total == null ? null : numero(a.siigo_total), siigoIva: a.siigo_iva == null ? true : Boolean(a.siigo_iva),
+    tipoCliente: texto(a.tipo_cliente),
     siigoRetefuente: Boolean(a.siigo_retefuente), siigoVendedor: a.siigo_vendedor == null ? null : numero(a.siigo_vendedor),
     siigoCentroCosto: a.siigo_centro_costo == null ? null : numero(a.siigo_centro_costo),
     // Va a Siigo pero el último envío falló (y por qué): se vuelve a intentar desde la lista.

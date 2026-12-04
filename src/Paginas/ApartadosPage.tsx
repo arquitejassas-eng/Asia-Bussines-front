@@ -21,6 +21,9 @@ import { contarNotificacionesBarraLateral } from "../Utils/notificaciones";
 import { calcularSolicitudesPendientes, calcularStockParaAlistar, esColonial, metrosDeLinea, pideCorte } from "../Utils/produccion";
 import "../Style/Inventario.css";
 import { AvisoSiigoCotizacion, CampoSiigoCliente, CamposSiigoLinea, ImpuestosSiigo, ResumenSiigo } from "../Componentes/SiigoCotizacion";
+import { TIPOS_CLIENTE } from "../Utils/precios";
+
+const pesosEnteros = (valor: number) => `$ ${Math.round(valor).toLocaleString("es-CO")}`;
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
 import { api, ErrorApi } from "../Componentes/Api";
 import { apartadoDesdeApi } from "../Componentes/Mapeo";
@@ -1455,6 +1458,16 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                 )}
                 {a.siigo.enSiigo && <CampoSiigoCliente campo="vendedor" {...camposCliente} />}
                 {a.siigo.enSiigo && <CampoSiigoCliente campo="centro" {...camposCliente} />}
+                {a.siigo.enSiigo && (
+                  <div>
+                    <label htmlFor="tipo-cliente">Tipo de cliente{a.editandoId ? "" : " *"}</label>
+                    <select id="tipo-cliente" value={a.formulario.tipoCliente}
+                      onChange={(e) => a.actualizarCampoSiigo("tipoCliente", e.target.value)}>
+                      <option value="">Elige...</option>
+                      {TIPOS_CLIENTE.map((t) => <option key={t.valor} value={t.valor}>{t.etiqueta}</option>)}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <h3 className="apartado-form-seccion">
@@ -1860,7 +1873,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       />
                     </div>
                   )}
-                  {a.siigo.enSiigo && (
+                  {a.siigo.enSiigo && (<>
                     <CamposSiigoLinea
                       indice={indice} item={item} unidad={a.siigo.unidadDe(item)} productos={a.siigo.productos[indice]}
                       puedeIncluirse={item.modalidad === "por_stock"}
@@ -1868,14 +1881,25 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       buscarProducto={a.siigo.buscarProducto} cerrarBusquedaProducto={a.siigo.cerrarBusquedaProducto}
                       actualizar={(campo, valor) => a.actualizarItemApartado(indice, campo, valor)}
                     />
-                  )}
+                    {(() => {
+                      const r = a.revisionPrecio(item);
+                      return r?.bajo ? (
+                        <p className="siigo-estado siigo-mal">
+                          Por debajo de la lista: va en {pesosEnteros(r.porMetro)} el metro; la lista es {pesosEnteros(r.minimo)}.
+                        </p>
+                      ) : null;
+                    })()}
+                  </>)}
                   <div style={{ gridColumn: "1 / -1" }}>
-                    <label>Descripción</label>
+                    <label>Descripción{a.siigo.enSiigo && item.modalidad === "por_rollo" ? " *" : ""}</label>
                     {/* Ancha y de dos renglones: las descripciones de las cotizaciones son largas. */}
                     <textarea
                       className="apartado-descripcion-linea"
                       rows={2}
-                      placeholder={a.siigo.enSiigo ? "Lo que se pidió, como sale en Siigo. Si la dejas vacía se arma sola (ej. 100 TEJAS DE 5 MTS - código)" : "Ej. Teja de 6 metros"}
+                      placeholder={a.siigo.enSiigo
+                        ? (item.modalidad === "por_rollo" ? "Ej. 10 TEJAS DE 5 MTS ARQUITECTONICA CAL 30 (0,27) AZUL"
+                          : "Lo que se pidió, como sale en Siigo. Si la dejas vacía se arma sola (ej. 100 TEJAS DE 5 MTS - código)")
+                        : "Ej. Teja de 6 metros"}
                       value={item.descripcion}
                       onChange={(e) => a.actualizarItemApartado(indice, "descripcion", e.target.value)}
                     />
@@ -1922,7 +1946,6 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               {a.siigo.enSiigo && <ImpuestosSiigo formulario={a.formulario} porcentajes={a.siigo.impuestos} actualizar={a.actualizarCampoSiigo} />}
               {a.siigo.enSiigo && <ResumenSiigo formulario={a.formulario} porcentajes={a.siigo.impuestos} />}
 
-              {a.errorFormularioApartado && <p className="inventario-error">{a.errorFormularioApartado}</p>}
               {lineasQueSePasan.length > 0 && (
                 <p className="inventario-error">
                   No alcanza el material: revisa la línea {lineasQueSePasan.join(", ")} (baja la cantidad o quítala) para poder guardar.
@@ -1930,6 +1953,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               )}
 
               <div className="inventario-form-botones apartado-form-pie">
+                {/* Junto al botón (la barra queda fija abajo): si no, el motivo quedaba al final del formulario, fuera de la vista. */}
+                {a.errorFormularioApartado && <p className="inventario-error apartado-form-pie-error" role="alert">{a.errorFormularioApartado}</p>}
                 <div className="apartado-form-resumen">{resumenDelFormulario()}</div>
                 <button type="submit" className="inventario-boton" disabled={a.guardandoApartado || lineasQueSePasan.length > 0}>
                   {a.guardandoApartado ? (a.siigo.enSiigo ? "Guardando y pasando a Siigo..." : "Guardando...")

@@ -24,6 +24,12 @@ class RolUsuario(str, enum.Enum):
 # mismas personas llevan Santander y Maxitejas): cambia de bodega desde el
 # menú sin cerrar sesión (ver deps.usuario_actual, encabezado X-Bodega-Id).
 # Solo el superadmin las asigna.
+# Permisos que el superadmin le da a una cuenta, además de lo de su rol
+# (ej. "precios": editar la lista de precios). No dependen del rol: una
+# cuenta de Admin Inventario no los tiene si no se le marcan.
+PERMISOS = {"precios": "Lista de precios"}
+
+
 usuario_bodegas = Table(
     "usuario_bodegas", Base.metadata,
     Column("usuario_id", Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True),
@@ -39,6 +45,8 @@ class Usuario(Base):
     contrasena_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     rol: Mapped[RolUsuario] = mapped_column(Enum(RolUsuario), nullable=False)
     activo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Separados por coma (ver PERMISOS).
+    permisos_texto: Mapped[str] = mapped_column("permisos", String(255), nullable=False, default="", server_default="")
 
     # NULL únicamente para ADMIN_INVENTARIO, SUPERADMIN y VENDEDOR: son las únicas
     # cuentas sin bodega fija (ven/administran entre todas las sedes — ver
@@ -46,6 +54,13 @@ class Usuario(Base):
     bodega_id: Mapped[int | None] = mapped_column(ForeignKey("bodegas.id"), nullable=True)
     bodega = relationship("Bodega", back_populates="usuarios")
     bodegas_extra = relationship("Bodega", secondary=usuario_bodegas, lazy="selectin", order_by="Bodega.nombre")
+
+    @property
+    def permisos(self) -> list[str]:
+        return [p for p in (self.permisos_texto or "").split(",") if p in PERMISOS]
+
+    def tiene_permiso(self, permiso: str) -> bool:
+        return permiso in self.permisos
 
     @property
     def bodegas_extra_ids(self) -> list[int]:

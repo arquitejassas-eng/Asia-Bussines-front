@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hashear_contrasena
 from app.models.bodega import Bodega
-from app.models.usuario import RolUsuario, Usuario
+from app.models.usuario import PERMISOS, RolUsuario, Usuario
 
 # Las cuentas de una sede trabajan con SU bodega; las globales (Admin
 # Inventario, superadmin, vendedor) no tienen bodega. Una combinación
@@ -72,7 +72,7 @@ def _usuario_o_404(db: Session, usuario_id: int) -> Usuario:
 
 def actualizar_usuario(
     db: Session, usuario_id: int, *, rol: RolUsuario, bodega_id: int | None, superadmin: Usuario,
-    bodegas_extra_ids: list[int] | None = None,
+    bodegas_extra_ids: list[int] | None = None, permisos: list[str] | None = None,
 ) -> Usuario:
     usuario = _usuario_o_404(db, usuario_id)
     if usuario.id == superadmin.id:
@@ -90,6 +90,11 @@ def actualizar_usuario(
         if len(bodegas) != len(ids):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Alguna de las otras bodegas no existe.")
         usuario.bodegas_extra = bodegas
+    if permisos is not None:
+        desconocidos = [p for p in permisos if p not in PERMISOS]
+        if desconocidos:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Permiso desconocido: {', '.join(desconocidos)}.")
+        usuario.permisos_texto = ",".join(dict.fromkeys(permisos))
     return usuario
 
 

@@ -22,6 +22,8 @@ class UsuarioResponse(BaseModel):
     activo: bool
     # Otras bodegas que maneja (además de la suya): las asigna el superadmin.
     bodegas_extra_ids: list[int] = []
+    # Permisos extra que le dio el superadmin (ej. "precios").
+    permisos: list[str] = []
 
     class Config:
         from_attributes = True
@@ -34,6 +36,8 @@ class UsuarioActualizar(BaseModel):
     bodega_id: int | None = None
     # None = no se cambian; [] = ninguna adicional.
     bodegas_extra_ids: list[int] | None = None
+    # None = no se cambian; [] = ninguno.
+    permisos: list[str] | None = None
 
 
 class RestablecerContrasenaRequest(BaseModel):

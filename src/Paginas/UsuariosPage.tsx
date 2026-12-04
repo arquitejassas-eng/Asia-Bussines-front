@@ -5,6 +5,9 @@ import "../Style/Inventario.css";
 import "../Style/Bodegas.css";
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
 
+// Permisos que se dan por cuenta, aparte del rol (backend models/usuario.PERMISOS).
+const PERMISOS: Record<string, string> = { precios: "Lista de precios" };
+
 const ETIQUETAS_ROL: Record<string, string> = {
   superadmin: "SUPERADMIN",
   admin_inventario: "Admin Inventario",
@@ -108,7 +111,14 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                     u.usuarios.map((usr) => (
                       <tr key={usr.id}>
                         <td>{usr.correo}{usr.correo === sesion?.correo ? " (tú)" : ""}</td>
-                        <td>{ETIQUETAS_ROL[usr.rol] || usr.rol}</td>
+                        <td>
+                          {ETIQUETAS_ROL[usr.rol] || usr.rol}
+                          {(usr.permisos?.length ?? 0) > 0 && (
+                            <small style={{ display: "block", opacity: 0.75 }}>
+                              + {usr.permisos!.map((p) => PERMISOS[p] || p).join(", ")}
+                            </small>
+                          )}
+                        </td>
                         <td>
                           {usr.bodegaId == null ? "—" : bodegasPorId[usr.bodegaId] || usr.bodegaId}
                           {(usr.bodegasExtraIds?.length ?? 0) > 0 && (
@@ -238,6 +248,15 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                       ))}
                     </fieldset>
                   )}
+                  <fieldset className="usuarios-otras-bodegas">
+                    <legend>Permisos</legend>
+                    {Object.entries(PERMISOS).map(([clave, nombre]) => (
+                      <label key={clave}>
+                        <input type="checkbox" checked={u.formularioEdicion.permisos.includes(clave)}
+                          onChange={() => u.alternarPermiso(clave)} /> {nombre}
+                      </label>
+                    ))}
+                  </fieldset>
                   {u.errorEdicion && <p className="bodegas-error">{u.errorEdicion}</p>}
                   <div className="bodegas-modal-acciones">
                     <button type="button" className="bodegas-boton-secundario" onClick={u.cerrarEdicion}>

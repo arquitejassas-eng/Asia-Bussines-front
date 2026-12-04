@@ -7,13 +7,14 @@ import { PedirMaterialContexto } from "./AvisosPedirMaterial";
 import SelectorBodega from "./SelectorBodega";
 import "../Style/Barralateral.css";
 
-type Sesion = { rol?: string; bodegaNombre?: string; bodegaId?: number | null; bodegas?: { id: number; nombre: string }[] } | null | undefined;
+type Sesion = { rol?: string; bodegaNombre?: string; bodegaId?: number | null; bodegas?: { id: number; nombre: string }[]; permisos?: string[] } | null | undefined;
 type Props = { sesion: Sesion; onCerrarSesion: () => void; notificaciones?: number };
 
 // `roles` debe reflejar exactamente los mismos arrays que protegen cada ruta
 // en App.tsx (paginaProtegida) — si un rol no puede entrar a la página, tampoco
 // debería ver el enlace en la barra lateral.
-const MODULOS = [
+type Modulo = { clave: string; etiqueta: string; ruta: string; disponible: boolean; roles?: string[]; permiso?: string; notificable?: boolean };
+const MODULOS: Modulo[] = [
   { clave: "inventario", etiqueta: "Inventario", ruta: "/inventario", disponible: true, roles: ["administrativo"] },
   { clave: "apartados", etiqueta: "Apartados", ruta: "/apartados", disponible: true, roles: ["administrativo", "jefe_planta", "admin_inventario", "vendedor"] },
   { clave: "recepcion", etiqueta: "Recepción y Verificación", ruta: "/recepcion", disponible: true, roles: ["admin_inventario"] },
@@ -28,6 +29,8 @@ const MODULOS = [
   { clave: "merma_planta", etiqueta: "Merma", ruta: "/merma-planta", disponible: true, roles: ["jefe_planta"] },
   { clave: "hoja_vida", etiqueta: "Hoja de Vida", ruta: "/hoja-vida", disponible: true, roles: ["administrativo", "admin_inventario"] },
   { clave: "usuarios", etiqueta: "Administrar usuarios", ruta: "/usuarios", disponible: true, roles: ["superadmin"] },
+  // Por permiso (lo da el superadmin a la cuenta), no por rol.
+  { clave: "precios", etiqueta: "Lista de precios", ruta: "/precios", disponible: true, permiso: "precios" },
 ];
 
 export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 0 }: Props) {
@@ -42,7 +45,9 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
   const cotizacionesPorPedir = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => c.porPedir) : [];
   const yaPedidas = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => !c.porPedir) : [];
   const formato = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 2 });
-  const modulosVisibles = MODULOS.filter((modulo) => !modulo.roles || modulo.roles.includes(sesion?.rol ?? ""));
+  const modulosVisibles = MODULOS.filter((modulo) => (modulo.permiso
+    ? (sesion?.permisos || []).includes(modulo.permiso)
+    : !modulo.roles || modulo.roles.includes(sesion?.rol ?? "")));
 
   return (
     <aside className="barra-lateral">

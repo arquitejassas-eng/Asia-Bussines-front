@@ -46,10 +46,11 @@ const UsuariosPage = pantalla(() => import("./Paginas/UsuariosPage"));
 const MermaPage = pantalla(() => import("./Paginas/MermaPage"));
 const MermaPlantaPage = pantalla(() => import("./Paginas/MermaPlantaPage"));
 const PrestamosPage = pantalla(() => import("./Paginas/PrestamosPage"));
+const PreciosPage = pantalla(() => import("./Paginas/PreciosPage"));
 
 const CLAVE_SESION = "arquitejas_sesion";
 
-type Sesion = { correo: string; bodegaId: number | null; bodegaNombre: string; rol: string; bodegas?: { id: number; nombre: string }[] };
+type Sesion = { correo: string; bodegaId: number | null; bodegaNombre: string; rol: string; bodegas?: { id: number; nombre: string }[]; permisos?: string[] };
 
 function leerSesionGuardada(): Sesion | null {
   try {
@@ -190,6 +191,14 @@ export default function App() {
       <Route
         path="/usuarios"
         element={paginaProtegida(["superadmin"], UsuariosPage)}
+      />
+      <Route
+        path="/precios"
+        element={(
+          <RutaProtegida sesion={sesion} permiso="precios" rutaInicio={rutaInicioPara(sesion)}>
+            <PreciosPage sesion={sesion} onCerrarSesion={cerrarSesion} almacen={almacen} />
+          </RutaProtegida>
+        )}
       />
       <Route path="*" element={<Navigate to={rutaInicioPara(sesion)} replace />} />
       </Routes>

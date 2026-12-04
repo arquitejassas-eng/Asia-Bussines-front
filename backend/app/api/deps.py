@@ -71,6 +71,20 @@ def coincide_bodega(columna, bodega_id: int | None):
     return columna.is_(None) if bodega_id is None else columna == bodega_id
 
 
+def requiere_permiso(permiso: str):
+    """Solo las cuentas a las que el superadmin les dio ese permiso (ver
+    models/usuario.PERMISOS), sin importar el rol."""
+    def dependencia(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
+        if not usuario.tiene_permiso(permiso):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Tu usuario no tiene permiso para esta acción.",
+            )
+        return usuario
+
+    return dependencia
+
+
 def requiere_rol(*roles_permitidos: RolUsuario):
     def dependencia(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
         if usuario.rol not in roles_permitidos:

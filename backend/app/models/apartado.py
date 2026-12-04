@@ -102,6 +102,9 @@ class Apartado(Base):
     siigo_numero: Mapped[str] = mapped_column(String(30), default="", server_default="")  # ej. "C-1-3966"
     siigo_total: Mapped[float | None] = mapped_column(Float, nullable=True)
     siigo_iva: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # "cliente_final", "mayorista" o "exento": contra qué precio de la lista
+    # se revisa cada línea (services/precios.py). "" = cotización vieja, sin revisar.
+    tipo_cliente: Mapped[str] = mapped_column(String(20), nullable=False, default="", server_default="")
     siigo_retefuente: Mapped[bool] = mapped_column(default=False, server_default=false())
     siigo_vendedor: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Centro de costo de Siigo (el de Arquitejas lo exige; lo escoge el vendedor).
@@ -280,6 +283,11 @@ class ApartadoItem(Base):
         if self.producto is None or not self.producto.metros_por_unidad:
             return None
         return float(self.producto.metros_por_unidad)
+
+    @property
+    def producto_calibre(self) -> str:
+        """Calibre del producto de stock (UPVC: "1,8mm"): para revisar la lista de precios."""
+        return (self.producto.calibre or "") if self.producto is not None else ""
 
     @property
     def producto_tipo(self) -> str:

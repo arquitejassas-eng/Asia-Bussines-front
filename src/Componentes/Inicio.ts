@@ -7,7 +7,7 @@ import { ultimaBodega, type BodegaDeSesion } from "../Utils/bodegaActiva";
 // en el navegador contra una lista fija: el servidor responde con el token
 // y los datos de la sesión (bodega, rol) según lo que haya en MySQL.
 
-type Sesion = { correo: string; bodegaId: number; bodegaNombre: string; rol: string; bodegas?: BodegaDeSesion[] };
+type Sesion = { correo: string; bodegaId: number; bodegaNombre: string; rol: string; bodegas?: BodegaDeSesion[]; permisos?: string[] };
 
 export function useControladorInicio(onLogin: (sesion: Sesion) => void) {
   const [correo, setCorreo] = useState("");
@@ -38,7 +38,7 @@ export function useControladorInicio(onLogin: (sesion: Sesion) => void) {
       const respuesta = await api.post("/auth/login", { correo, contrasena });
 
       if (!respuesta) throw new Error("Respuesta vacía del servidor.");
-      const datos = respuesta as { access_token: string; sesion: { correo: string; bodega_id: number; bodega_nombre: string; rol: string; bodegas?: BodegaDeSesion[] } };
+      const datos = respuesta as { access_token: string; sesion: { correo: string; bodega_id: number; bodega_nombre: string; rol: string; bodegas?: BodegaDeSesion[]; permisos?: string[] } };
       guardarToken(datos.access_token);
 
       // Si maneja varias bodegas, entra a la última que escogió.
@@ -50,6 +50,7 @@ export function useControladorInicio(onLogin: (sesion: Sesion) => void) {
         bodegaNombre: ultima?.nombre ?? datos.sesion.bodega_nombre,
         rol: datos.sesion.rol,
         bodegas,
+        permisos: datos.sesion.permisos || [],
       });
     } catch (err) {
       if (err instanceof ErrorApi && err.status === 401) {

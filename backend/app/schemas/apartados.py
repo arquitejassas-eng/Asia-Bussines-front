@@ -130,6 +130,8 @@ class ApartadoCrear(BaseModel):
     siigo_retefuente: bool = False
     siigo_vendedor: int | None = None
     siigo_centro_costo: int | None = None
+    # Contra qué precio de la lista se revisa: "cliente_final", "mayorista", "exento" ("" = sin revisar).
+    tipo_cliente: str = Field(default="", max_length=20)
     # Fabricación con material del cliente (maquila): solo líneas de teja,
     # caballete o flanche por producir; el cliente trae el material.
     maquila: bool = False
@@ -266,6 +268,7 @@ class ApartadoItemResponse(BaseModel):
     producto_descripcion: str | None = None
     # Producto de stock de lámina: largo de cada pieza y si es teja, caballete o flanche.
     producto_metros_por_unidad: float | None = None
+    producto_calibre: str = ""
     producto_tipo: str = ""
     tipo_producto: str = ""
     # "" = material de la empresa de la cotización.
@@ -474,6 +477,7 @@ class ApartadoResponse(ModeloConFechasUtc):
     siigo_retefuente: bool = False
     siigo_vendedor: int | None = None
     siigo_centro_costo: int | None = None
+    tipo_cliente: str = ""
     fecha_siigo: datetime | None = None
     siigo_pendiente: bool = False
     siigo_error: str = ""
