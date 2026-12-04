@@ -116,14 +116,22 @@ def espesor_mm(calibre: str | None, codigo: str | None) -> float | None:
     return None
 
 
+def _largo_que_se_cobra(largo: float) -> float:
+    """Un largo que termina en ,05 es una teja de metro entero con 5 cm de
+    fábrica que no se cobran (3,05 es de 3; 4,05 es de 4). Los demás tal cual (3,72)."""
+    centimetros = round(largo * 100)
+    return (centimetros - 5) / 100 if centimetros % 100 == 5 else largo
+
+
+
 def largo_upvc(medida: float | None, metros_por_unidad: float | None, codigo: str | None, categoria: str) -> float | None:
     if medida:
-        return medida
+        return medida  # corte que pidió el cliente: se cobra tal cual
     if metros_por_unidad:
-        return metros_por_unidad
+        return _largo_que_se_cobra(metros_por_unidad)
     m = _LARGO_CODIGO.search(codigo or "")
     if m:
-        return float(m.group(1).replace(",", "."))
+        return _largo_que_se_cobra(float(m.group(1).replace(",", ".")))
     return 1.0 if "CABALLETE" in categoria else None
 
 

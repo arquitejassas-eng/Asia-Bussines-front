@@ -75,11 +75,17 @@ export function espesorMm(calibre: string | null | undefined, codigo: string | n
   }
   return null;
 }
+// Un largo que termina en ,05 es una teja de metro entero con 5 cm de fábrica que
+// no se cobran (3,05 es de 3; 4,05 es de 4). Los demás tal cual (3,72).
+function largoQueSeCobra(largo: number) {
+  const centimetros = Math.round(largo * 100);
+  return centimetros % 100 === 5 ? (centimetros - 5) / 100 : largo;
+}
 function largoUpvc(medida: number, metrosPorUnidad: number | null | undefined, codigo: string, categoria: string): number | null {
   if (medida > 0) return medida;
-  if (metrosPorUnidad) return metrosPorUnidad;
+  if (metrosPorUnidad) return largoQueSeCobra(metrosPorUnidad);
   const m = /-(\d+(?:,\d+)?)/.exec(codigo);
-  if (m) return Number(m[1].replace(",", "."));
+  if (m) return largoQueSeCobra(Number(m[1].replace(",", ".")));
   return categoria.includes("CABALLETE") ? 1 : null;
 }
 
