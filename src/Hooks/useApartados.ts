@@ -558,6 +558,56 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
   // Cambiar la modalidad de una línea limpia los campos de la otra modalidad
   // (y su disponibilidad/búsqueda ya consultada), para no arrastrar datos de
   // un modo al otro por accidente.
+  // Caballetes o flanches "por fabricar" que la bodega YA TIENE HECHOS: se
+  // ofrece sacarlos de stock (ver GET /apartados/stock-hecho).
+  type StockHecho = { producto: Record<string, unknown>; disponible: number };
+  const [stockHecho, setStockHecho] = useState<Record<number, StockHecho[]>>({});
+  const claveStockHecho = JSON.stringify(formulario.items.map((it, i) => (
+    it.modalidad === "por_rollo" && ["caballete", "flanche"].includes(it.tipoProducto) && it.codigoInterno.trim()
+      && !(it.metrosConsumidos ?? 0) ? [i, it.codigoInterno.trim().toUpperCase(), it.tipoProducto, String(it.medida), bodegaDeItem(i)] : null)));
+  useEffect(() => {
+    const lineas = (JSON.parse(claveStockHecho) as ([number, string, string, string, string] | null)[]).filter(Boolean) as [number, string, string, string, string][];
+    if (!lineas.length) { setStockHecho({}); return; }
+    const espera = setTimeout(async () => {
+      const nuevo: Record<number, StockHecho[]> = {};
+      await Promise.all(lineas.map(async ([i, codigo, tipo, medida, bodega]) => {
+        if (!bodega) return;
+        try {
+          const medidaNum = numeroDe(medida);
+          const datos = await api.get<StockHecho[]>(`/apartados/stock-hecho?codigo_interno=${encodeURIComponent(codigo)}`
+            + `&tipo_producto=${tipo}&bodega_id=${bodega}${medidaNum > 0 ? `&medida=${medidaNum}` : ""}`);
+          if (datos?.length) nuevo[i] = datos;
+        } catch { /* sin sugerencia */ }
+      }));
+      setStockHecho(nuevo);
+    }, 600);
+    return () => clearTimeout(espera);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveStockHecho]);
+
+  function usarStockHecho(indice: number, opcion: StockHecho) {
+    const original = formulario.items[indice];
+    cambiarModalidadItem(indice, "por_stock");
+    // Una línea que ya existía pasa a ser una nueva de stock (la de fabricar se quita al guardar).
+    setFormulario((actual) => ({
+      ...actual,
+      items: actual.items.map((item, i) => (i === indice ? { ...item, id: undefined, metrosConsumidos: undefined, tipoProducto: "" } : item)),
+    }));
+    seleccionarProductoParaItem(indice, opcion.producto);
+    // Siigo cobra el caballete/flanche de stock por kilo con el largo que dice la
+    // descripción ("DE 3 MTS"): si no lo dice, se le pone el de la línea.
+    const medida = numeroDe(original?.medida ?? "");
+    if (original && medida > 0 && !/\bDE\s+\d/i.test(original.descripcion)) {
+      const pieza = original.tipoProducto === "flanche" ? "FLANCHES" : "CABALLETES";
+      const base = original.descripcion.trim() || String((opcion.producto as { descripcion?: string }).descripcion || "");
+      const descripcion = `${original.cantidad} ${pieza} DE ${String(medida).replace(".", ",")} MTS ${base}`.trim();
+      setFormulario((actual) => ({
+        ...actual, items: actual.items.map((item, i) => (i === indice ? { ...item, descripcion } : item)),
+      }));
+    }
+    setStockHecho((actual) => { const { [indice]: _q, ...resto } = actual; return resto; });
+  }
+
   function cambiarModalidadItem(indice: number, modalidad: string) {
     setFormulario((actual) => ({
       ...actual,
@@ -1069,7 +1119,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
     formulario, mostrarFormularioApartado, abrirFormularioApartado, cerrarFormularioApartado,
     editandoId, abrirEdicionApartado, abrirVentaRolloCompleto, parteEditada, otrasPartesIds,
     actualizarCampoApartado, actualizarCampoSiigo, cambiarBodegaItem, cambiarEmpresaItem, marcarMaterialEnCamino, agregarItemApartado, insertarItemApartado, quitarItemApartado, actualizarItemApartado,
-    cambiarModalidadItem, rollosParaApartar, cargarRollosParaApartar, seleccionarRolloCompleto,
+    cambiarModalidadItem, stockHecho, usarStockHecho, rollosParaApartar, cargarRollosParaApartar, seleccionarRolloCompleto,
     guardandoApartado, errorFormularioApartado, crearApartado,
     disponibilidadItems, consultarDisponibilidadItem,
     resultadosBusquedaProducto, buscarProductoParaItem, seleccionarProductoParaItem,

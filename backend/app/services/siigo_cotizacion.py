@@ -74,7 +74,8 @@ def _espesor(codigo_interno: str | None, *textos: str | None) -> float | None:
 # Largo y desarrollo escritos en la descripción: "2 FLANCHES DE 3 MTR DESARROLLO 24 BLANCO 9010 0,33".
 LARGO_EN_TEXTO = re.compile(r"\bDE\s+(\d+(?:[.,]\d+)?)\s*(?:M|MT|MTS|MTR|MTRS|METROS)\b", re.IGNORECASE)
 LARGO_SUELTO = re.compile(r"\b(\d+(?:[.,]\d+)?)\s*(?:M|MT|MTS|MTR|MTRS|METROS)\b", re.IGNORECASE)
-DESARROLLO_EN_TEXTO = re.compile(r"DESARROLLO\s*(\d+(?:[.,]\d+)?)", re.IGNORECASE)
+# "DESARROLLO 24" o como lo escriben en las cotizaciones: "DES 40", "DES. 40".
+DESARROLLO_EN_TEXTO = re.compile(r"\bDES(?:ARROLLO)?\.?\s*(\d+(?:[.,]\d+)?)", re.IGNORECASE)
 ANCHO_LAMINA_CM = 122
 
 

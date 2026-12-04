@@ -1633,6 +1633,23 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         </p>
                       )}
                       {avisoOtraBodega(item, indice)}
+                      {(a.stockHecho[indice] || []).map((opcion) => {
+                        const p = opcion.producto as { id: number; codigo: string; descripcion: string; empresa?: string };
+                        const pedidos = Number(String(item.cantidad).replace(",", ".")) || 0;
+                        const pieza = item.tipoProducto === "flanche" ? "flanches" : "caballetes";
+                        return (
+                          <div key={p.id} className="apartado-stock-hecho">
+                            <span>
+                              Ya hay <strong>{num(opcion.disponible)} {pieza} hechos</strong> de esto en la bodega ({p.codigo}{p.empresa ? ` · ${EMPRESAS[p.empresa] || p.empresa}` : ""}).
+                            </span>
+                            {opcion.disponible + 0.005 >= pedidos && pedidos > 0 ? (
+                              <button type="button" onClick={() => a.usarStockHecho(indice, opcion)}>
+                                Sacar los {num(pedidos)} de stock en vez de fabricar
+                              </button>
+                            ) : pedidos > 0 ? <small>No alcanzan para los {num(pedidos)}.</small> : null}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : item.modalidad === "rollo_completo" ? (
                     <ElegirRolloCompleto

@@ -1799,6 +1799,18 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 
 .apartado-form-pie-error { flex-basis: 100%; margin: 0 0 0.6rem; }
 
+/* Caballetes/flanches ya hechos en la bodega para una línea por fabricar. */
+.apartado-stock-hecho {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.4rem;
+  padding: 0.55rem 0.75rem; border-radius: var(--at-r-sm, 8px);
+  background: var(--at-green-dim, rgba(46, 125, 79, 0.12)); color: var(--at-green, #2e7d4f); font-size: 0.9rem;
+}
+.apartado-stock-hecho button {
+  border: 0; border-radius: var(--at-r-pill, 999px); padding: 0.35rem 0.9rem; cursor: pointer;
+  background: var(--at-green, #2e7d4f); color: #fff; font-weight: 700;
+}
+.apartado-stock-hecho small { color: var(--at-muted, #7c6a56); }
+
 /* Aviso de error de una línea con texto y negritas: se lee como un párrafo
    (.inventario-error es flex y partía el texto en columnas). */
 .inventario-error.apartado-aviso-texto {
