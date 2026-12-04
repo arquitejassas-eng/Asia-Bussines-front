@@ -12,6 +12,8 @@ import { formatearFechaColombia } from "../Utils/fechas";
 import { EMPRESAS, AMBAS_EMPRESAS, compradoraPorCliente, nombreMaterial } from "../Utils/empresas";
 import PanelImportarCotizaciones from "../Componentes/PanelImportarCotizaciones";
 import PanelAlertasImportacion from "../Componentes/PanelAlertasImportacion";
+import PanelConvertirLaminaLisa from "../Componentes/PanelConvertirLaminaLisa";
+import "../Style/Produccion.css";
 import PanelRegistrarSalida from "../Componentes/PanelRegistrarSalida";
 import PanelSepararCotizacion from "../Componentes/PanelSepararCotizacion";
 import PanelUnirCotizacion from "../Componentes/PanelUnirCotizacion";
@@ -1973,6 +1975,9 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           {mostrarImportar && (
             <PanelImportarCotizaciones alTerminar={a.cargarApartados} alCerrar={() => setMostrarImportar(false)} />
           )}
+
+          {/* Planta convierte aquí la lámina lisa de las órdenes internas que le tocan (solo sale si hay). */}
+          {sesion?.rol === "jefe_planta" && !a.mostrarFormularioApartado && <PanelConvertirLaminaLisa />}
 
           {esAdminInventario && !a.mostrarFormularioApartado && (
             <PanelAlertasImportacion
