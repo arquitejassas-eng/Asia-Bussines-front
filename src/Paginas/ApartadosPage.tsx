@@ -1067,6 +1067,14 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               {itemsRollo.some((it) => (it.metrosPendientes ?? 0) > 0) ? "Iniciar Producción" : "Alistar pedido"}
             </button>
           )}
+          {a.puedeMarcarTerminado && !ap.salidaPendiente && enProduccion && (
+            <button onClick={() => setConfirmacion({
+              titulo: `¿Marcar como terminada la producción de ${ap.numeroCotizacion}?`,
+              mensaje: "Se cierra la producción de este traslado y se descuenta el stock de sus productos apartados. No se puede deshacer.",
+              textoConfirmar: "Sí, marcar terminada",
+              ejecutar: () => a.marcarApartadoProduccionTerminada(ap.id),
+            })}>Marcar producción terminada</button>
+          )}
           {a.puedeEnviarAProduccion && ap.estado === "apartado" && porProducir && (
             <button
               disabled={ap.faltantes.length > 0 && !ap.faltantesEnCamino}
