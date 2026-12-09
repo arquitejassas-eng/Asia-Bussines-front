@@ -75,3 +75,64 @@ export function calibreIdentidad(calibre: string | number | null | undefined): s
   const m = texto.match(/\(([^)]+)\)/);
   return m ? m[1].trim() : texto;
 }
+
+// ======= Descripción de una teja en la cotización =======
+// El vendedor elige el modelo y escribe solo el detalle (calibre, color): la
+// cantidad y la medida salen de sus campos y el RAL del código, así la descripción
+// que va a Siigo no puede decir otra cosa. Ej. "12 TEJAS DE 5,10 MTS ARQUITECTONICA RAL 3002 CAL 30 (0,27) AZUL".
+// El código de la lámina es tipo + inicial del color + RAL + espesor (LR30020,27 = RAL 3002 de 0,27).
+export function ralDeCodigo(codigo: string | null | undefined): string {
+  return /^[A-Z]{2}(\w+?)\d,\d+$/.exec(String(codigo ?? "").trim().toUpperCase())?.[1] || "";
+}
+// Modelos que se eligen al cotizar una teja: los de siempre más Metaldeck (códigos MD…, sin RAL).
+export const MODELOS_TEJA_COTIZACION = [...Object.keys(MODELOS_TEJA), "METALDECK"];
+const esMetaldeck = (codigo: string) => /^MD/i.test(codigo.trim());
+// El modelo tiene que cuadrar con el código: Metaldeck solo con MD… y MD… solo como Metaldeck.
+export function modeloQueNoCuadra(modelo: string, codigo: string): string {
+  if (!modelo || !codigo.trim()) return "";
+  if (modelo === "METALDECK" && !esMetaldeck(codigo)) return `El código ${codigo.trim().toUpperCase()} no es de metaldeck.`;
+  if (modelo !== "METALDECK" && esMetaldeck(codigo)) return `El código ${codigo.trim().toUpperCase()} es de metaldeck: elige el modelo Metaldeck.`;
+  return "";
+}
+const numeroTexto = (valor: string | number) => String(valor ?? "").trim().replace(".", ",");
+
+export function armarDescripcionTeja(cantidad: string | number, medida: string | number, modelo: string, detalle: string, codigo = ""): string {
+  const n = Number(String(cantidad ?? "").replace(",", "."));
+  const ral = ralDeCodigo(codigo);
+  // El espesor también sale del código ("(0,27)"): va pegado al "CAL 30" del detalle, o después del RAL.
+  const espesor = /,(\d+)$/.exec(String(codigo ?? "").trim())?.[1];
+  let texto = detalle.trim().toUpperCase();
+  let espesorSuelto = "";
+  if (espesor && !/\(\s*0\s*[.,]\s*\d+\s*\)/.test(texto)) {
+    const conCalibre = texto.replace(/\bCAL\.?\s*\d+/, (cal) => `${cal} (0,${espesor})`);
+    if (conCalibre !== texto) texto = conCalibre;
+    else espesorSuelto = `(0,${espesor})`;
+  }
+  const partes = [
+    numeroTexto(cantidad), n === 1 ? "TEJA" : "TEJAS",
+    numeroTexto(medida) ? `DE ${numeroTexto(medida)} MTS` : "", modelo,
+    // Si el detalle ya dice el RAL (descripción vieja), no se repite.
+    ral && !/\bRAL\b/i.test(detalle) ? `RAL ${ral}` : "", espesorSuelto, texto,
+  ];
+  return partes.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+}
+
+// "10 TEJAS DE 5 MTS ARQUITECTONICA CAL 30..." -> modelo y detalle; null si no tiene esa forma.
+const DESCRIPCION_TEJA = /^\s*\d+(?:[.,]\d+)?\s+TEJAS?\s+DE\s+\d+(?:[.,]\d+)?\s*(?:MTS?|MTRS?|METROS?|M)\.?\s+(\S+)\s*(.*)$/i;
+export function leerDescripcionTeja(texto: string | null | undefined): { modelo: string; detalle: string } | null {
+  const m = DESCRIPCION_TEJA.exec(texto || "");
+  if (!m) return null;
+  const modelo = normalizarModeloTeja(m[1]);
+  if (!MODELOS_TEJA_COTIZACION.includes(modelo)) return null;
+  // "SUPER MIL" / "MASTER MIL": el "MIL" es parte del modelo.
+  const detalle = /^(super|master)$/i.test(m[1]) ? m[2].replace(/^MIL\b\s*/i, "") : m[2];
+  // El RAL lo pone la página con el código: se quita para no repetirlo.
+  // El espesor también: si cambian el código, la descripción no queda con el viejo.
+  return { modelo, detalle: detalle.replace(/^RAL\s*\w+\s*/i, "").replace(/\s*\(\s*0\s*[.,]\s*\d+\s*\)/g, "").replace(/\s+/g, " ").trim() };
+}
+
+// El detalle no lleva cantidad ni medida (las pone la página): devuelve lo que sobra, o "".
+const CANTIDAD_EN_DETALLE = /\b\d+(?:[.,]\d+)?\s*(?:TEJAS?|UNDS?|UNIDADES?|PIEZAS?|PZAS?|LAMINAS?|MTS?|MTRS?|METROS?)\b/i;
+export function cantidadEnDetalle(detalle: string): string {
+  return CANTIDAD_EN_DETALLE.exec(detalle || "")?.[0] || "";
+}

@@ -2372,3 +2372,9 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .resumen-nota-form button { padding: 0.15rem 0.5rem; font-size: 0.75rem; }
 .resumen-nota-error { flex-basis: 100%; color: #b3261e; font-size: 0.75rem; }
 .rollos-del-codigo .resumen-nota { min-width: 10rem; }
+
+/* Teja de cotización: la descripción que se arma sola con cantidad, medida, modelo y detalle. */
+.apartado-descripcion-armada {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+}

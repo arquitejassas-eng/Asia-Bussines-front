@@ -18,7 +18,8 @@ import PanelRegistrarSalida from "../Componentes/PanelRegistrarSalida";
 import PanelSepararCotizacion from "../Componentes/PanelSepararCotizacion";
 import PanelUnirCotizacion from "../Componentes/PanelUnirCotizacion";
 import Paginacion from "../Componentes/Paginacion";
-import { esStockEnVezDeProducir, factorIva, numeroSinEmpresa, useApartados } from "../Hooks/useApartados";
+import { esStockEnVezDeProducir, esTejaGuiada, factorIva, numeroSinEmpresa, useApartados } from "../Hooks/useApartados";
+import { MODELOS_TEJA_COTIZACION, cantidadEnDetalle, modeloQueNoCuadra } from "../Utils/teja";
 import { contarNotificacionesBarraLateral } from "../Utils/notificaciones";
 import { calcularSolicitudesPendientes, calcularStockParaAlistar, esColonial, metrosDeLinea, pideCorte } from "../Utils/produccion";
 import "../Style/Inventario.css";
@@ -1824,6 +1825,19 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       </select>
                     </div>
                   )}
+                  {esTejaGuiada(item, a.formulario) && (
+                    <div>
+                      <label>Modelo de teja *</label>
+                      <select
+                        aria-label="Modelo de la teja"
+                        value={item.modeloTeja || ""}
+                        onChange={(e) => a.actualizarItemApartado(indice, "modeloTeja", e.target.value)}
+                      >
+                        <option value="">Elige…</option>
+                        {MODELOS_TEJA_COTIZACION.map((m) => <option key={m} value={m}>{m.charAt(0) + m.slice(1).toLowerCase()}</option>)}
+                      </select>
+                    </div>
+                  )}
                   {item.modalidad === "por_rollo" && item.tipoProducto === "lamina_lisa" && !a.formulario.ordenInterna && Number(item.cantidad) > 0 && Number(item.medida) > 0 && (
                     <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
                       Se apartan <strong>{metrosDeLinea(Number(item.cantidad), Number(item.medida)).metros} m de lámina</strong>: {item.cantidad} láminas
@@ -1918,6 +1932,31 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       ) : null;
                     })()}
                   </>)}
+                  {esTejaGuiada(item, a.formulario) ? (
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <label>Detalle</label>
+                    <input
+                      type="text"
+                      placeholder="Ej. CAL 30 AZUL"
+                      value={item.detalleTeja || ""}
+                      onChange={(e) => a.actualizarItemApartado(indice, "detalleTeja", e.target.value)}
+                    />
+                    {cantidadEnDetalle(item.detalleTeja || "") && (
+                      <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                        Quita «{cantidadEnDetalle(item.detalleTeja || "")}»: la cantidad y la medida van en sus campos.
+                      </p>
+                    )}
+                    {modeloQueNoCuadra(item.modeloTeja || "", item.codigoInterno) && (
+                      <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{modeloQueNoCuadra(item.modeloTeja || "", item.codigoInterno)}</p>
+                    )}
+                    <p className="apartado-descripcion-armada"><strong>Descripción:</strong> {item.descripcion || "—"}</p>
+                    {calibreQueNoCuadra(item.codigoInterno, item.descripcion) && (
+                      <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                        {calibreQueNoCuadra(item.codigoInterno, item.descripcion)}
+                      </p>
+                    )}
+                  </div>
+                  ) : (
                   <div style={{ gridColumn: "1 / -1" }}>
                     <label>Descripción{a.siigo.enSiigo && item.modalidad === "por_rollo" ? " *" : ""}</label>
                     {/* Ancha y de dos renglones: las descripciones de las cotizaciones son largas. */}
@@ -1937,6 +1976,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       </p>
                     )}
                   </div>
+                  )}
                   </div>
                 </div>
                 </Fragment>

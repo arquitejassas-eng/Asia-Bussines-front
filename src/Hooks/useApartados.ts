@@ -3,6 +3,7 @@ import { api, ErrorApi } from "../Componentes/Api";
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica";
 import { apartadoDesdeApi, disponibilidadCodigoDesdeApi, disponibilidadProductoDesdeApi, productoDesdeApi, type MaterialCliente } from "../Componentes/Mapeo";
 import { codigoReal } from "../Utils/maquila";
+import { armarDescripcionTeja, cantidadEnDetalle, leerDescripcionTeja, modeloQueNoCuadra } from "../Utils/teja";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
 import { revisarPrecioLinea, type TipoCliente } from "../Utils/precios";
@@ -22,6 +23,9 @@ const ITEM_VACIO = {
   // Solo por rollo: "" = teja; "caballete" o "flanche" se cortan a lo ancho
   // del rollo (3 o 5 por corte) y apartan cortes × medida, no cantidad × medida.
   tipoProducto: "",
+  // Teja de una cotización: modelo elegido y detalle (calibre, color); la
+  // descripción se arma con ellos (ver esTejaGuiada). undefined = línea vieja con descripción libre.
+  modeloTeja: "" as string | undefined, detalleTeja: "",
   // Bodega de donde sale esta línea (cada línea elige la suya).
   bodegaId: "",
   // Empresa de la que sale el material ("" = la de la cotización).
@@ -63,6 +67,7 @@ type ItemFormulario = {
   productoCalibre?: string; productoMetrosPorUnidad?: number | null;
   descripcion: string; cantidad: string | number;
   tipoProducto: string;
+  modeloTeja?: string; detalleTeja?: string;
   // Bodega de donde sale esta línea.
   bodegaId?: string;
   // Empresa de la que sale su material ("" = la de la cotización).
@@ -106,6 +111,17 @@ type ApartadoItem = {
 };
 /** Línea que Planta sacó de stock en vez de producir ("Completar con stock"):
  * en el formulario no se muestra como otro producto. */
+// Teja por fabricar de una cotización (no orden interna ni traslado; metaldeck incluido):
+// el vendedor elige el modelo y la descripción se arma con la cantidad y la medida.
+export function esTejaGuiada(item: { modalidad: string; tipoProducto: string; codigoInterno: string; modeloTeja?: string },
+  formulario: { ordenInterna: boolean; trasladoA: string }): boolean {
+  return !formulario.ordenInterna && !formulario.trasladoA && item.modalidad === "por_rollo" && !item.tipoProducto
+    && item.modeloTeja !== undefined;
+}
+const conDescripcionTeja = <T extends ItemFormulario>(item: T, formulario: { ordenInterna: boolean; trasladoA: string }): T =>
+  esTejaGuiada(item, formulario)
+    ? { ...item, descripcion: armarDescripcionTeja(item.cantidad, item.medida, item.modeloTeja || "", item.detalleTeja || "", item.codigoInterno) } : item;
+
 export function esStockEnVezDeProducir(it: { modalidad: string; descripcion: string }): boolean {
   return it.modalidad === "por_stock" && /\(de stock(, en vez de producir:.*)?\)\s*$/.test(it.descripcion || "");
 }
@@ -355,6 +371,11 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         return {
         ...ITEM_VACIO,
         id: it.id, modalidad: it.rolloId ? "rollo_completo" : it.modalidad, descripcion: it.descripcion, cantidad: String(it.cantidad),
+        // Teja con la descripción de siempre ("10 TEJAS DE 5 MTS ARQUITECTONICA ..."): queda guiada; si no, libre como antes.
+        ...(() => {
+          const teja = it.modalidad === "por_rollo" && !it.rolloId && !it.tipoProducto ? leerDescripcionTeja(it.descripcion) : null;
+          return { modeloTeja: teja ? teja.modelo : undefined, detalleTeja: teja?.detalle || "" };
+        })(),
         rolloId: it.rolloId, rolloResumen: it.rolloReferencia,
         // Con material del cliente se edita el código de clasificación (sin "MAQ<id>-").
         codigoInterno: codigoReal(it.codigoInterno), medida: it.medida == null ? "" : String(it.medida), tipoProducto: it.tipoProducto || "",
@@ -545,13 +566,13 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
   function actualizarItemApartado(indice: number, campo: keyof ItemFormulario, valor: string | boolean) {
     setFormulario((actual) => ({
       ...actual,
-      items: actual.items.map((item, i) => (i === indice ? {
+      items: actual.items.map((item, i) => (i === indice ? conDescripcionTeja({
         ...item, [campo]: valor,
         // Cambió lo que define cuánto material lleva: los kilos/cm de Siigo se
         // recalculan aunque los hubieran escrito a mano (o vinieran guardados),
         // si no, 2 tejas de 4 m quedaban con los kilos de 1.
         ...(CAMPOS_QUE_CAMBIAN_LA_CANTIDAD_SIIGO.includes(campo) ? { siigoCantidadManual: false } : {}),
-      } : item)),
+      }, actual) : item)),
     }));
   }
 
@@ -803,6 +824,23 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
       setErrorFormularioApartado(esTraslado ? "Elige de qué empresa es el material." : "Elige de qué empresa es la cotización: Arquitejas o Asia Business.");
       return;
     }
+    const sinModelo = formulario.items.findIndex((i) => esTejaGuiada(i, formulario) && !i.modeloTeja);
+    if (sinModelo >= 0) {
+      setErrorFormularioApartado(`Producto ${sinModelo + 1}: elige el modelo de la teja.`);
+      return;
+    }
+    const noCuadra = formulario.items.findIndex((i) => esTejaGuiada(i, formulario) && modeloQueNoCuadra(i.modeloTeja || "", i.codigoInterno));
+    if (noCuadra >= 0) {
+      const it = formulario.items[noCuadra];
+      setErrorFormularioApartado(`Producto ${noCuadra + 1}: ${modeloQueNoCuadra(it.modeloTeja || "", it.codigoInterno)}`);
+      return;
+    }
+    const conCantidad = formulario.items.findIndex((i) => esTejaGuiada(i, formulario) && cantidadEnDetalle(i.detalleTeja || ""));
+    if (conCantidad >= 0) {
+      const sobra = cantidadEnDetalle(formulario.items[conCantidad].detalleTeja || "");
+      setErrorFormularioApartado(`Producto ${conCantidad + 1}: quita «${sobra}» del detalle. La cantidad y la medida van en sus campos.`);
+      return;
+    }
     if (formulario.items.some((_, indice) => !bodegaDeItem(indice))) {
       setErrorFormularioApartado("Elige de qué bodega sale cada producto.");
       return;
@@ -915,7 +953,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
                 // En una orden interna, una línea de stock son tiras de desarrollo 40 que se convierten en caballetes.
                 ...(formulario.ordenInterna ? { convertir_en: "caballete" } : {}),
                 medida: Number(String(i.medida).replace(",", ".")) > 0 ? Number(String(i.medida).replace(",", ".")) : undefined }
-            : { id: i.id, orden, bodega_id, empresa, modalidad: "por_rollo", codigo_interno: i.codigoInterno, descripcion: i.descripcion, cantidad: Number(i.cantidad), medida: Number(i.medida),
+            : { id: i.id, orden, bodega_id, empresa, modalidad: "por_rollo", codigo_interno: i.codigoInterno, descripcion: conDescripcionTeja(i, formulario).descripcion, cantidad: Number(i.cantidad), medida: Number(i.medida),
                 tipo_producto: i.tipoProducto || "", ...datosSiigo,
                 ...(i.tipoProducto === "lamina_lisa" ? {
                   convertir_en: i.convertirEn === "lisa" ? "" : (i.convertirEn || "caballete"),
