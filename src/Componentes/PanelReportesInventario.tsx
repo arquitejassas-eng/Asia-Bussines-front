@@ -15,6 +15,8 @@ type FilaProducto = {
 };
 type FilaRollo = {
   importacion: string; referencia: string; codigo: string; descripcion: string; empresa: string; color: string;
+  // Empresa con la que entró el rollo (distinta de `empresa` si se le vendió completo a la otra).
+  empresa_origen?: string;
   calibre: number; ral?: string; ancho?: number | null; kilos: number | null; kilos_actuales: number | null; metros_llegada: number; metros_disponibles: number; bodega: string;
   estado: string; fecha_ingreso: string | null; proveedor: string;
   // Vendido completo en una cotización activa ("4118 (CLIENTE)") o yendo en un traslado.
@@ -497,7 +499,8 @@ export function ReporteInventarioPorTipo() {
 // ======================= Rollos por importación =======================
 
 type ResumenImportacion = {
-  clave: string; empresas: string[]; rollos: FilaRollo[]; enCamino: number; conMaterial: number; agotados: number;
+  // clave = importación + empresa con la que entró: una «Importación 1» de cada empresa son dos filas.
+  clave: string; importacion: string; empresa: string; vendidos: Record<string, number>; rollos: FilaRollo[]; enCamino: number; conMaterial: number; agotados: number;
   kilos: number; metrosLlegada: number; metrosQuedan: number; primeraFecha: string | null;
 };
 
@@ -510,9 +513,11 @@ export function ReporteImportaciones() {
   const importaciones = useMemo(() => {
     const grupos = new Map<string, ResumenImportacion>();
     for (const r of rollos) {
-      const g = grupos.get(r.importacion) || { clave: r.importacion, empresas: [], rollos: [], enCamino: 0, conMaterial: 0, agotados: 0, kilos: 0, metrosLlegada: 0, metrosQuedan: 0, primeraFecha: null };
+      const origen = r.empresa_origen ?? r.empresa;
+      const clave = `${r.importacion}|${origen}`;
+      const g = grupos.get(clave) || { clave, importacion: r.importacion, empresa: origen, vendidos: {}, rollos: [], enCamino: 0, conMaterial: 0, agotados: 0, kilos: 0, metrosLlegada: 0, metrosQuedan: 0, primeraFecha: null };
       g.rollos.push(r);
-      if (r.empresa && !g.empresas.includes(r.empresa)) g.empresas.push(r.empresa);
+      if (r.empresa && r.empresa !== origen) g.vendidos[r.empresa] = (g.vendidos[r.empresa] || 0) + 1;
       if (r.estado === EN_CAMINO) g.enCamino += 1;
       else if (r.metros_disponibles > 0) g.conMaterial += 1;
       else g.agotados += 1;
@@ -520,11 +525,11 @@ export function ReporteImportaciones() {
       g.metrosLlegada += r.metros_llegada;
       if (r.estado !== EN_CAMINO) g.metrosQuedan += r.metros_disponibles;
       if (r.fecha_ingreso && (!g.primeraFecha || r.fecha_ingreso < g.primeraFecha)) g.primeraFecha = r.fecha_ingreso;
-      grupos.set(r.importacion, g);
+      grupos.set(clave, g);
     }
     // La más reciente arriba; los rollos sin importación, al final.
     return [...grupos.values()].sort((a, b) =>
-      (a.clave ? 0 : 1) - (b.clave ? 0 : 1) || (b.primeraFecha || "").localeCompare(a.primeraFecha || ""));
+      (a.importacion ? 0 : 1) - (b.importacion ? 0 : 1) || (b.primeraFecha || "").localeCompare(a.primeraFecha || ""));
   }, [rollos]);
 
   const termino = buscar.trim().toUpperCase().replace(",", ".");
@@ -533,17 +538,21 @@ export function ReporteImportaciones() {
     && (!termino || r.referencia.toUpperCase().includes(buscar.trim().toUpperCase()) || r.codigo.toUpperCase().includes(buscar.trim().toUpperCase())
       || String(r.kilos ?? "").includes(termino)));
 
+  // «Arquitejas (5 vendidos a Asia Business)».
+  const empresaDe = (g: ResumenImportacion) => [g.empresa ? nombreEmpresa(g.empresa) : "—",
+    ...Object.entries(g.vendidos).map(([e, n]) => `(${n} vendido${n === 1 ? "" : "s"} a ${nombreEmpresa(e)})`)].join(" ");
+
   function exportar(lista: ResumenImportacion[], archivo: string) {
     exportarHojasAExcel([
       { nombre: "Importaciones", filas: lista.map((g) => ({
-        "Importación": nombreImportacion(g.clave), "Empresa": g.empresas.map(nombreEmpresa).join(" / "),
+        "Importación": nombreImportacion(g.importacion), "Empresa": empresaDe(g),
         "Primer ingreso": g.primeraFecha ? formatearFechaColombia(g.primeraFecha, false) : "",
         "Rollos": g.rollos.length, "En camino": g.enCamino, "Con material": g.conMaterial, "Agotados": g.agotados,
         "Kilos": Math.round(g.kilos * 100) / 100, "Metros que llegaron": Math.round(g.metrosLlegada * 100) / 100,
         "Metros que quedan": Math.round(g.metrosQuedan * 100) / 100,
       })) },
       { nombre: "Rollos", filas: lista.flatMap((g) => rollosDe(g).map((r) => ({
-        "Importación": nombreImportacion(g.clave), "Referencia": r.referencia, "Código": r.codigo, "Espesor (mm)": espesorDe(r),
+        "Importación": nombreImportacion(g.importacion), "Referencia": r.referencia, "Código": r.codigo, "Espesor (mm)": espesorDe(r),
         "Ancho (cm)": r.ancho ?? "",
         "Descripción": r.descripcion,
         "Empresa": nombreEmpresa(r.empresa), "Kilos al llegar": r.kilos ?? "", "Kilos hoy": r.estado === EN_CAMINO ? "" : r.kilos_actuales ?? "",
@@ -602,14 +611,14 @@ export function ReporteImportaciones() {
                   const estaAbierta = abierta === g.clave;
                   const visibles = estaAbierta ? rollosDe(g) : [];
                   return (
-                    <Fragment key={g.clave || "sin"}>
+                    <Fragment key={g.clave}>
                       <tr className={`reportes-fila-importacion${estaAbierta ? " abierta" : ""}`} onClick={() => setAbierta(estaAbierta ? null : g.clave)}>
                         <td>
                           <button type="button" className="reportes-importacion-boton" aria-expanded={estaAbierta}>
-                            {estaAbierta ? "▲" : "▼"} {nombreImportacion(g.clave)}
+                            {estaAbierta ? "▲" : "▼"} {nombreImportacion(g.importacion)}
                           </button>
                         </td>
-                        <td>{g.empresas.map(nombreEmpresa).join(" / ") || "—"}</td>
+                        <td>{empresaDe(g)}</td>
                         <td>{g.primeraFecha ? formatearFechaColombia(g.primeraFecha, false) : "—"}</td>
                         <td className="reportes-num"><strong>{g.rollos.length}</strong></td>
                         <td className="reportes-num">{g.enCamino || "—"}</td>
@@ -624,7 +633,7 @@ export function ReporteImportaciones() {
                             <div className="reportes-detalle-cabeza">
                               <strong>{visibles.length} de {g.rollos.length} rollos</strong>
                               <button type="button" className="reportes-boton-secundario"
-                                onClick={() => exportar([g], `${nombreImportacion(g.clave)}.xlsx`)}>
+                                onClick={() => exportar([g], `${nombreImportacion(g.importacion)} - ${nombreEmpresa(g.empresa)}.xlsx`)}>
                                 📥 Exportar esta importación
                               </button>
                             </div>
@@ -648,7 +657,10 @@ export function ReporteImportaciones() {
                                       <td className="reportes-num">{numero.format(r.metros_llegada)}</td>
                                       <td className="reportes-num">{r.estado === EN_CAMINO ? "—" : numero.format(r.metros_disponibles)}</td>
                                       <td>{r.bodega}</td>
-                                      <td><span className={`reportes-estado-rollo estado-${r.estado}`}>{ETIQUETAS_ESTADO[r.estado] || r.estado}</span></td>
+                                      <td>
+                                        <span className={`reportes-estado-rollo estado-${r.estado}`}>{ETIQUETAS_ESTADO[r.estado] || r.estado}</span>
+                                        {r.empresa !== g.empresa && <> · Vendido a {nombreEmpresa(r.empresa)}</>}
+                                      </td>
                                     </tr>
                                   ))}
                                 </tbody>

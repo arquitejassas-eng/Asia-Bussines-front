@@ -12,6 +12,7 @@ from app.models.apartado import Apartado, ApartadoItem, ModalidadApartado
 from app.models.bodega import Bodega
 from app.models.equivalencias import TablaEspesorEquivalencia
 from app.models.material_en_camino import Cargamento, CargamentoRollo
+from app.models.movimiento import Movimiento
 from app.models.producto import Producto
 from app.models.rollo import Rollo
 from app.models.usuario import RolUsuario
@@ -20,6 +21,7 @@ from app.services.apartados import EMPRESA_DE_LINEA, ESTADOS_RESERVA_ACTIVA
 from app.services.empresas import AMBAS_EMPRESAS
 from app.models.solicitud import ESTADOS_TRASLADO_EN_CURSO, Solicitud
 from app.services.material_en_camino import EN_CAMINO
+from app.services.venta_entre_empresas import MOTIVO_COMPRA_OTRA_EMPRESA
 
 router = APIRouter(
     prefix="/reportes-inventario", tags=["Reportes de inventario"],
@@ -140,6 +142,19 @@ def rollos_con_importacion(db: Session = Depends(get_db)) -> list[dict]:
         for rollo_id, destino in db.query(Solicitud.rollo_id, Solicitud.bodega_solicitante_id)
         .filter(Solicitud.rollo_id.isnot(None), Solicitud.estado.in_(ESTADOS_TRASLADO_EN_CURSO))
     }
+    # Rollos que hoy son de la otra empresa porque se le vendieron completos:
+    # siguen contando en la importación de la empresa con la que entraron.
+    # (Un número impar de compras = cambió de dueño; par = volvió.)
+    compras: dict[int, int] = {}
+    for (rollo_id,) in db.query(Movimiento.rollo_id).filter(
+            Movimiento.motivo == MOTIVO_COMPRA_OTRA_EMPRESA, Movimiento.rollo_id.isnot(None)):
+        compras[rollo_id] = compras.get(rollo_id, 0) + 1
+    otra = {"AR": "ABG", "ABG": "AR"}
+
+    def empresa_origen(r: Rollo) -> str:
+        actual = r.empresa or ""
+        return otra.get(actual, actual) if compras.get(r.id, 0) % 2 else actual
+
     filas = []
     # El material de clientes (maquila) no es inventario nuestro: no va en el reporte.
     for r in db.query(Rollo).filter(Rollo.maquila_apartado_id.is_(None)).order_by(Rollo.identificador_rollo):
@@ -148,7 +163,8 @@ def rollos_con_importacion(db: Session = Depends(get_db)) -> list[dict]:
         filas.append({
             "importacion": importacion_de(r.lote, r.identificador_rollo),
             "referencia": r.identificador_rollo, "codigo": r.codigo_interno, "descripcion": r.descripcion,
-            "empresa": r.empresa or "", "color": r.color_material or "", "calibre": float(r.calibre or 0),
+            "empresa": r.empresa or "", "empresa_origen": empresa_origen(r),
+            "color": r.color_material or "", "calibre": float(r.calibre or 0),
             "ral": ral_de_codigo(r.codigo_interno),
             "ancho": float(r.ancho_material) if r.ancho_material else None,
             "kilos": r.peso_neto, "metros_llegada": round(float(r.metros_proveedor or 0) or (disponibles + consumidos), 2),
@@ -171,7 +187,8 @@ def rollos_con_importacion(db: Session = Depends(get_db)) -> list[dict]:
         filas.append({
             "importacion": importacion_de(r.lote, r.identificador_rollo),
             "referencia": r.identificador_rollo, "codigo": r.codigo_interno, "descripcion": r.descripcion,
-            "empresa": r.empresa or "", "color": r.color_material or "", "calibre": float(r.calibre or 0),
+            "empresa": r.empresa or "", "empresa_origen": r.empresa or "",
+            "color": r.color_material or "", "calibre": float(r.calibre or 0),
             "ral": ral_de_codigo(r.codigo_interno),
             "kilos": r.peso_neto, "metros_llegada": round(float(r.metros or 0), 2), "metros_disponibles": round(float(r.metros or 0), 2),
             "kilos_actuales": r.peso_neto,
