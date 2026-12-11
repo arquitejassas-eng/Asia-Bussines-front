@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { api, ErrorApi } from "./Api";
-import { EMPRESAS } from "../Utils/empresas";
+import { AMBAS_EMPRESAS, EMPRESAS } from "../Utils/empresas";
 import { formatearFechaColombia } from "../Utils/fechas";
 import { exportarHojasAExcel } from "../Utils/exportarExcel";
 
@@ -34,7 +34,8 @@ const EN_CAMINO = "en_camino";
 const SIN_BODEGA = "Admin Inventario (por repartir)";
 
 const numero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
-const nombreEmpresa = (sigla: string) => EMPRESAS[sigla] || sigla || "Sin empresa";
+// AMBAS: inventario a una fecha de un código de las dos empresas que se movió sin decir de cuál.
+const nombreEmpresa = (sigla: string) => EMPRESAS[sigla] || (sigla === AMBAS_EMPRESAS ? "Sin separar" : sigla) || "Sin empresa";
 const ETIQUETAS_ESTADO: Record<string, string> = { cerrado: "Sin usar", abierto: "Empezado", agotado: "Agotado", en_camino: "En camino" };
 
 // Color de una fila: el del rollo, o el que dice la descripción del producto

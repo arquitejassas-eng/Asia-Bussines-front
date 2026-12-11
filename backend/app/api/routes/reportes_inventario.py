@@ -142,31 +142,23 @@ def _rollos_a_fecha(db: Session, fecha: date, bodegas: dict[int, str], espesores
 
 def _productos_a_fecha(db: Session, fecha: date, bodegas: dict[int, str]) -> list[dict]:
     stock_a_fecha, _ = inventario_a_fecha(db, _fin_del_dia(fecha))
-    por_clave: dict[tuple[str, int], list[Producto]] = {}
-    for p in db.query(Producto).filter(Producto.familia != "Rollos de acero", Producto.bodega_id.isnot(None)).order_by(Producto.id):
-        por_clave.setdefault((p.codigo, p.bodega_id), []).append(p)
+    # Descripción, familia y RAL: los del producto de ese código (de esa empresa si existe).
+    datos: dict[tuple[str, str], Producto] = {}
+    for p in db.query(Producto).filter(Producto.familia != "Rollos de acero").order_by(Producto.id):
+        datos.setdefault((p.codigo, p.empresa or ""), p)
+        datos.setdefault((p.codigo, "*"), p)
     filas = []
-    for (codigo, bodega_id), lista in por_clave.items():
-        stock = stock_a_fecha.get((codigo, bodega_id), 0.0)
-        if abs(stock) < 0.005:
+    for (codigo, bodega_id, empresa), stock in stock_a_fecha.items():
+        p = datos.get((codigo, empresa)) or datos.get((codigo, "*"))
+        if abs(stock) < 0.005 or p is None:
             continue
-        # Un código de las dos empresas en la misma bodega: si no se movió, cada una con lo suyo;
-        # si se movió, el movimiento no dice de cuál era y va como de las dos.
-        actual = sum(float(p.stock or 0) for p in lista)
-        partes = ([(p, float(p.stock or 0)) for p in lista] if len(lista) > 1 and abs(actual - stock) < 0.005
-                  else [(lista[0], stock)])
-        for p, cantidad in partes:
-            if abs(cantidad) < 0.005:
-                continue
-            empresas = {x.empresa or "" for x in lista}
-            filas.append({
-                "codigo": p.codigo, "descripcion": p.descripcion, "familia": (p.familia or "").strip() or "SIN FAMILIA",
-                "ral": (p.ral or "").strip().upper().removeprefix("RAL").strip() or ral_de_codigo(p.codigo_rollo_origen),
-                "empresa": (p.empresa or "") if len(partes) > 1 or len(empresas) == 1 else AMBAS_EMPRESAS,
-                "bodega": bodegas.get(bodega_id, SIN_BODEGA),
-                "stock": round(cantidad, 2), "apartado": 0.0, "libre": round(cantidad, 2),
-            })
-    return sorted(filas, key=lambda f: (f["familia"], f["codigo"]))
+        filas.append({
+            "codigo": codigo, "descripcion": p.descripcion, "familia": (p.familia or "").strip() or "SIN FAMILIA",
+            "ral": (p.ral or "").strip().upper().removeprefix("RAL").strip() or ral_de_codigo(p.codigo_rollo_origen),
+            "empresa": empresa, "bodega": bodegas.get(bodega_id, SIN_BODEGA),
+            "stock": round(stock, 2), "apartado": 0.0, "libre": round(stock, 2),
+        })
+    return sorted(filas, key=lambda f: (f["familia"], f["codigo"], f["empresa"]))
 
 
 @router.get("/rollos-apartados")

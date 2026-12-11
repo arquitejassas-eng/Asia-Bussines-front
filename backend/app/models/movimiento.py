@@ -1,7 +1,7 @@
 import enum
 
-from sqlalchemy import DateTime, Enum, Float, ForeignKey, Index, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, Enum, Float, ForeignKey, Index, String, Text, event, inspect
+from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.db.base import Base
 
@@ -45,3 +45,36 @@ class Movimiento(Base):
     # Solo se informa en salidas hacia terceros (intercambio con otra
     # empresa, motivo="intercambio_externo") -- vacío en todo lo demás.
     empresa_externa: Mapped[str] = mapped_column(String(150), default="", index=True)
+    # Empresa dueña de lo que se movió (AR/ABG; "" = no se supo). Se llena sola
+    # al guardar (ver _empresa_de_movimientos): un mismo código puede ser de las
+    # dos empresas en una bodega y el inventario a una fecha las separa con esto.
+    empresa: Mapped[str] = mapped_column(String(10), default="", server_default="", nullable=False)
+
+
+@event.listens_for(Session, "before_flush")
+def _empresa_de_movimientos(session: Session, _contexto, _instancias) -> None:
+    """Pone la empresa a los movimientos nuevos que no la traen: la del rollo,
+    o la del producto de ese código cuyo stock cambió en la misma operación (o,
+    si en esas bodegas el código es de una sola empresa, esa)."""
+    nuevos = [o for o in session.new if isinstance(o, Movimiento) and not (o.empresa or "") and o.producto_codigo]
+    if not nuevos:
+        return
+    from app.models.producto import Producto
+    from app.models.rollo import Rollo
+
+    tocados = [o for o in session.new if isinstance(o, Producto)] + [
+        o for o in session.dirty if isinstance(o, Producto) and inspect(o).attrs.stock.history.has_changes()]
+    with session.no_autoflush:
+        for m in nuevos:
+            if m.rollo_id is not None:
+                rollo = session.get(Rollo, m.rollo_id)
+                if rollo is not None and rollo.empresa:
+                    m.empresa = rollo.empresa
+                continue
+            bodegas = {b for b in (m.bodega_origen_id, m.bodega_destino_id) if b is not None}
+            empresas = {p.empresa or "" for p in tocados if p.codigo == m.producto_codigo and p.bodega_id in bodegas}
+            if not empresas and bodegas:
+                empresas = {e or "" for (e,) in session.query(Producto.empresa).filter(
+                    Producto.codigo == m.producto_codigo, Producto.bodega_id.in_(bodegas)).distinct()}
+            if len(empresas) == 1:
+                m.empresa = empresas.pop()

@@ -94,38 +94,52 @@ def saldos_despues(db: Session, movimientos: list[Movimiento], bodega_id: int | 
     return resultado
 
 
-def inventario_a_fecha(db: Session, hasta: datetime) -> tuple[dict[tuple[str, int], float], dict[int, tuple[float, int | None, bool]]]:
+# Lo que se movió de un código que en esa bodega es de las dos empresas y el
+# movimiento no dice de cuál: queda aparte, sin repartir.
+SIN_SEPARAR = "AMBAS"
+
+
+def inventario_a_fecha(db: Session, hasta: datetime) -> tuple[dict[tuple[str, int, str], float], dict[int, tuple[float, int | None, bool]]]:
     """Cómo estaba el inventario en `hasta`, deshaciendo desde lo de HOY los
     movimientos posteriores (mismas reglas que el saldo del kardex).
 
-    Devuelve ({(código, bodega): stock} de los productos,
+    Devuelve ({(código, bodega, empresa): stock} de los productos,
     {rollo_id: (metros, bodega, cambió_de_empresa)} de los rollos). Un rollo que
     después se vendió completo a la otra empresa vuelve a su dueña de entonces.
-    El stock de un producto es por código y bodega: el movimiento no dice de qué
-    empresa era."""
-    productos: dict[tuple[str, int], float] = defaultdict(float)
-    for codigo, bodega, total in (
-        db.query(Producto.codigo, Producto.bodega_id, func.sum(Producto.stock))
+    Un movimiento de un código que en esa bodega es de las dos empresas va a la
+    empresa que dice el movimiento; si no dice, a SIN_SEPARAR."""
+    productos: dict[tuple[str, int, str], float] = defaultdict(float)
+    empresas_de: dict[tuple[str, int], set[str]] = defaultdict(set)
+    for codigo, bodega, empresa, total in (
+        db.query(Producto.codigo, Producto.bodega_id, Producto.empresa, func.sum(Producto.stock))
         .filter(Producto.bodega_id.isnot(None), Producto.familia != "Rollos de acero")
-        .group_by(Producto.codigo, Producto.bodega_id)
+        .group_by(Producto.codigo, Producto.bodega_id, Producto.empresa)
     ):
-        productos[(codigo, bodega)] = float(total or 0)
+        productos[(codigo, bodega, empresa or "")] = float(total or 0)
+        empresas_de[(codigo, bodega)].add(empresa or "")
     rollos: dict[int, dict[int | None, float]] = {
         r.id: defaultdict(float, {r.bodega_id: float(r.metros_disponibles or 0)})
         for r in db.query(Rollo.id, Rollo.bodega_id, Rollo.metros_disponibles)
     }
     compras: dict[int, int] = defaultdict(int)
     for m in db.query(Movimiento).filter(Movimiento.fecha > hasta).order_by(Movimiento.fecha.desc(), Movimiento.id.desc()):
-        if m.rollo_id is not None:
-            if m.rollo_id not in rollos:
-                continue
+        if m.rollo_id is not None and m.rollo_id in rollos:
             if m.motivo == MOTIVO_COMPRA_OTRA_EMPRESA:
                 compras[m.rollo_id] += 1
             for bodega, cambio in _efectos(m, True):
                 rollos[m.rollo_id][bodega] -= cambio
-        elif m.producto_codigo:
-            for bodega, cambio in _efectos(m, False):
-                productos[(m.producto_codigo, bodega)] -= cambio
+            continue
+        if not m.producto_codigo:
+            continue
+        for bodega, cambio in _efectos(m, False):
+            empresas = empresas_de.get((m.producto_codigo, bodega), set())
+            if len(empresas) == 1:
+                empresa = next(iter(empresas))
+            elif (m.empresa or "") in empresas or not empresas:
+                empresa = m.empresa or ""
+            else:
+                empresa = SIN_SEPARAR
+            productos[(m.producto_codigo, bodega, empresa)] -= cambio
     resultado_rollos: dict[int, tuple[float, int | None, bool]] = {}
     for rollo_id, por_bodega in rollos.items():
         con_metros = {b: v for b, v in por_bodega.items() if v > 0.005}
