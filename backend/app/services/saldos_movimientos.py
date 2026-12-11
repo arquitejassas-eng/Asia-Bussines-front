@@ -92,3 +92,43 @@ def saldos_despues(db: Session, movimientos: list[Movimiento], bodega_id: int | 
         for bodega, cambio in _efectos(m, codigo in codigos_rollo):
             saldo[(codigo, bodega)] -= cambio
     return resultado
+
+
+def inventario_a_fecha(db: Session, hasta: datetime) -> tuple[dict[tuple[str, int], float], dict[int, tuple[float, int | None, bool]]]:
+    """Cómo estaba el inventario en `hasta`, deshaciendo desde lo de HOY los
+    movimientos posteriores (mismas reglas que el saldo del kardex).
+
+    Devuelve ({(código, bodega): stock} de los productos,
+    {rollo_id: (metros, bodega, cambió_de_empresa)} de los rollos). Un rollo que
+    después se vendió completo a la otra empresa vuelve a su dueña de entonces.
+    El stock de un producto es por código y bodega: el movimiento no dice de qué
+    empresa era."""
+    productos: dict[tuple[str, int], float] = defaultdict(float)
+    for codigo, bodega, total in (
+        db.query(Producto.codigo, Producto.bodega_id, func.sum(Producto.stock))
+        .filter(Producto.bodega_id.isnot(None), Producto.familia != "Rollos de acero")
+        .group_by(Producto.codigo, Producto.bodega_id)
+    ):
+        productos[(codigo, bodega)] = float(total or 0)
+    rollos: dict[int, dict[int | None, float]] = {
+        r.id: defaultdict(float, {r.bodega_id: float(r.metros_disponibles or 0)})
+        for r in db.query(Rollo.id, Rollo.bodega_id, Rollo.metros_disponibles)
+    }
+    compras: dict[int, int] = defaultdict(int)
+    for m in db.query(Movimiento).filter(Movimiento.fecha > hasta).order_by(Movimiento.fecha.desc(), Movimiento.id.desc()):
+        if m.rollo_id is not None:
+            if m.rollo_id not in rollos:
+                continue
+            if m.motivo == MOTIVO_COMPRA_OTRA_EMPRESA:
+                compras[m.rollo_id] += 1
+            for bodega, cambio in _efectos(m, True):
+                rollos[m.rollo_id][bodega] -= cambio
+        elif m.producto_codigo:
+            for bodega, cambio in _efectos(m, False):
+                productos[(m.producto_codigo, bodega)] -= cambio
+    resultado_rollos: dict[int, tuple[float, int | None, bool]] = {}
+    for rollo_id, por_bodega in rollos.items():
+        con_metros = {b: v for b, v in por_bodega.items() if v > 0.005}
+        bodega = max(con_metros, key=con_metros.get) if con_metros else None
+        resultado_rollos[rollo_id] = (round(sum(con_metros.values()), 2), bodega, compras[rollo_id] % 2 == 1)
+    return {k: round(v, 2) for k, v in productos.items()}, resultado_rollos

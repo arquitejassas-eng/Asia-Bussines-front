@@ -2,8 +2,10 @@
 producto (UPVC, tornillos, tejas, rollos...) y qué rollos trajo cada
 importación. Devuelve filas planas; la página agrupa, filtra y exporta."""
 import re
+from datetime import date, datetime, time, timedelta, timezone
+from types import SimpleNamespace
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -22,6 +24,7 @@ from app.services.empresas import AMBAS_EMPRESAS
 from app.models.solicitud import ESTADOS_TRASLADO_EN_CURSO, Solicitud
 from app.services.material_en_camino import EN_CAMINO
 from app.services.venta_entre_empresas import MOTIVO_COMPRA_OTRA_EMPRESA
+from app.services.saldos_movimientos import inventario_a_fecha
 
 router = APIRouter(
     prefix="/reportes-inventario", tags=["Reportes de inventario"],
@@ -57,15 +60,26 @@ def _kilos(toneladas: float | None) -> float | None:
     return None if toneladas is None else round(toneladas * 1000, 1)
 
 
+# Colombia (UTC-5, sin horario de verano): "al 30 de noviembre" = hasta el fin de ese día allá.
+_COLOMBIA = timezone(timedelta(hours=-5))
+
+
+def _fin_del_dia(fecha: date) -> datetime:
+    return datetime.combine(fecha + timedelta(days=1), time.min, tzinfo=_COLOMBIA)
+
+
 def _nombres_bodegas(db: Session) -> dict[int, str]:
     return {b.id: b.nombre for b in db.query(Bodega).all()}
 
 
 @router.get("/productos")
-def existencias_productos(db: Session = Depends(get_db)) -> list[dict]:
+def existencias_productos(fecha: date | None = Query(default=None), db: Session = Depends(get_db)) -> list[dict]:
     """Stock de cada producto (no rollos) en cada sede y en Admin
-    Inventario, con lo apartado en cotizaciones activas."""
+    Inventario, con lo apartado en cotizaciones activas. Con `fecha`, el stock
+    que había al final de ese día (sin apartados: no se guardan por fecha)."""
     bodegas = _nombres_bodegas(db)
+    if fecha is not None:
+        return _productos_a_fecha(db, fecha, bodegas)
     apartado = {
         (producto_id, bodega_id): float(total or 0)
         for producto_id, bodega_id, total in (
@@ -90,6 +104,69 @@ def existencias_productos(db: Session = Depends(get_db)) -> list[dict]:
             "stock": round(stock, 2), "apartado": round(reservado, 2), "libre": round(stock - reservado, 2),
         })
     return filas
+
+
+def _rollos_a_fecha(db: Session, fecha: date, bodegas: dict[int, str], espesores: dict) -> list[dict]:
+    hasta = _fin_del_dia(fecha)
+    _, a_fecha = inventario_a_fecha(db, hasta)
+    otra = {"AR": "ABG", "ABG": "AR"}
+    filas = []
+    for r in db.query(Rollo).filter(Rollo.maquila_apartado_id.is_(None)).order_by(Rollo.identificador_rollo):
+        ingreso = r.fecha_ingreso
+        if ingreso is not None and (ingreso if ingreso.tzinfo else ingreso.replace(tzinfo=timezone.utc)) > hasta:
+            continue
+        metros, bodega_id, cambio_empresa = a_fecha.get(r.id, (0.0, None, False))
+        if metros <= 0:
+            continue
+        total = float(r.metros_disponibles or 0) + float(r.metros_consumidos or 0)
+        llegada = round(float(r.metros_proveedor or 0) or total, 2)
+        empresa = otra.get(r.empresa or "", r.empresa or "") if cambio_empresa else (r.empresa or "")
+        como_entonces = SimpleNamespace(metros_disponibles=metros, metros_consumidos=max(total - metros, 0),
+                                        peso_neto=r.peso_neto, calibre=r.calibre)
+        filas.append({
+            "importacion": importacion_de(r.lote, r.identificador_rollo),
+            "referencia": r.identificador_rollo, "codigo": r.codigo_interno, "descripcion": r.descripcion,
+            "empresa": empresa, "empresa_origen": empresa,
+            "color": r.color_material or "", "calibre": float(r.calibre or 0), "ral": ral_de_codigo(r.codigo_interno),
+            "ancho": float(r.ancho_material) if r.ancho_material else None,
+            "kilos": r.peso_neto, "metros_llegada": llegada,
+            "kilos_actuales": _kilos(peso_actual_del_rollo(como_entonces, espesores)),
+            "metros_disponibles": metros,
+            "bodega": bodegas.get(bodega_id, SIN_BODEGA) if bodega_id else SIN_BODEGA,
+            "estado": "cerrado" if metros >= llegada - 0.005 else "abierto",
+            "fecha_ingreso": r.fecha_ingreso, "proveedor": r.proveedor or "",
+            "apartado_completo": "", "en_traslado_a": "",
+        })
+    return filas
+
+
+def _productos_a_fecha(db: Session, fecha: date, bodegas: dict[int, str]) -> list[dict]:
+    stock_a_fecha, _ = inventario_a_fecha(db, _fin_del_dia(fecha))
+    por_clave: dict[tuple[str, int], list[Producto]] = {}
+    for p in db.query(Producto).filter(Producto.familia != "Rollos de acero", Producto.bodega_id.isnot(None)).order_by(Producto.id):
+        por_clave.setdefault((p.codigo, p.bodega_id), []).append(p)
+    filas = []
+    for (codigo, bodega_id), lista in por_clave.items():
+        stock = stock_a_fecha.get((codigo, bodega_id), 0.0)
+        if abs(stock) < 0.005:
+            continue
+        # Un código de las dos empresas en la misma bodega: si no se movió, cada una con lo suyo;
+        # si se movió, el movimiento no dice de cuál era y va como de las dos.
+        actual = sum(float(p.stock or 0) for p in lista)
+        partes = ([(p, float(p.stock or 0)) for p in lista] if len(lista) > 1 and abs(actual - stock) < 0.005
+                  else [(lista[0], stock)])
+        for p, cantidad in partes:
+            if abs(cantidad) < 0.005:
+                continue
+            empresas = {x.empresa or "" for x in lista}
+            filas.append({
+                "codigo": p.codigo, "descripcion": p.descripcion, "familia": (p.familia or "").strip() or "SIN FAMILIA",
+                "ral": (p.ral or "").strip().upper().removeprefix("RAL").strip() or ral_de_codigo(p.codigo_rollo_origen),
+                "empresa": (p.empresa or "") if len(partes) > 1 or len(empresas) == 1 else AMBAS_EMPRESAS,
+                "bodega": bodegas.get(bodega_id, SIN_BODEGA),
+                "stock": round(cantidad, 2), "apartado": 0.0, "libre": round(cantidad, 2),
+            })
+    return sorted(filas, key=lambda f: (f["familia"], f["codigo"]))
 
 
 @router.get("/rollos-apartados")
@@ -121,11 +198,14 @@ def metros_apartados_de_rollos(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.get("/rollos")
-def rollos_con_importacion(db: Session = Depends(get_db)) -> list[dict]:
+def rollos_con_importacion(fecha: date | None = Query(default=None), db: Session = Depends(get_db)) -> list[dict]:
     """Todos los rollos (también los agotados) y los que vienen en camino,
-    cada uno con su importación."""
+    cada uno con su importación. Con `fecha`, los rollos como estaban al final
+    de ese día: metros, bodega y dueña de entonces (sin apartados ni en camino)."""
     bodegas = _nombres_bodegas(db)
     espesores = {e.espesor: e for e in db.query(TablaEspesorEquivalencia).all()}
+    if fecha is not None:
+        return _rollos_a_fecha(db, fecha, bodegas, espesores)
     # Rollos vendidos completos en una cotización activa y rollos que van en un
     # traslado: no se pueden ofrecer para otra venta aunque digan "Sin usar".
     apartados_completos = {

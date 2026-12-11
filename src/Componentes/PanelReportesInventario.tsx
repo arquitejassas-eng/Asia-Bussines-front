@@ -72,7 +72,8 @@ function mensajeDeError(error: unknown) {
 }
 
 // Los dos reportes usan los mismos datos: se piden una vez al abrir la pestaña.
-function useDatosReporte() {
+// Con `fecha` ("2026-11-30"): el inventario al final de ese día (sin apartados).
+function useDatosReporte(fecha = "") {
   const [productos, setProductos] = useState<FilaProducto[]>([]);
   const [rollos, setRollos] = useState<FilaRollo[]>([]);
   const [apartadosRollos, setApartadosRollos] = useState<MetrosApartados[]>([]);
@@ -80,23 +81,29 @@ function useDatosReporte() {
   const [error, setError] = useState("");
   useEffect(() => {
     let vigente = true;
+    const conFecha = fecha ? `?fecha=${fecha}` : "";
+    setCargando(true); setError("");
     Promise.all([
-      api.get<FilaProducto[]>("/reportes-inventario/productos"),
-      api.get<FilaRollo[]>("/reportes-inventario/rollos"),
-      api.get<MetrosApartados[]>("/reportes-inventario/rollos-apartados").catch(() => []),
+      api.get<FilaProducto[]>(`/reportes-inventario/productos${conFecha}`),
+      api.get<FilaRollo[]>(`/reportes-inventario/rollos${conFecha}`),
+      fecha ? Promise.resolve([] as MetrosApartados[]) : api.get<MetrosApartados[]>("/reportes-inventario/rollos-apartados").catch(() => []),
     ])
       .then(([p, r, ap]) => { if (vigente) { setProductos(p || []); setRollos(r || []); setApartadosRollos(ap || []); } })
       .catch((e) => { if (vigente) setError(mensajeDeError(e)); })
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
-  }, []);
+  }, [fecha]);
   return { productos, rollos, apartadosRollos, cargando, error };
 }
 
 // ======================= Inventario por tipo de producto =======================
 
+// Hoy en Colombia, "2026-12-11" (el máximo del filtro de fecha).
+const hoyColombia = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+
 export function ReporteInventarioPorTipo() {
-  const { productos, rollos, apartadosRollos, cargando, error } = useDatosReporte();
+  const [fecha, setFecha] = useState("");
+  const { productos, rollos, apartadosRollos, cargando, error } = useDatosReporte(fecha);
   const [tipo, setTipo] = useState("");
   const [empresa, setEmpresa] = useState("");
   const [bodega, setBodega] = useState("");
@@ -189,7 +196,7 @@ export function ReporteInventarioPorTipo() {
   const conDescripcion = rollosFiltrados.some((r) => r.descripcion?.trim());
 
   function exportar() {
-    const sufijo = [nombreTipo, empresa && nombreEmpresa(empresa), bodega, color && nombreColor(color)].filter(Boolean).join(" - ");
+    const sufijo = [nombreTipo, empresa && nombreEmpresa(empresa), bodega, color && nombreColor(color), fecha && `al ${fecha}`].filter(Boolean).join(" - ");
     // Las columnas por bodega de la lámina: solo las bodegas donde hay rollos.
     const bodegasLamina = bodegasDisponibles.filter((b) => rollosFiltrados.some((r) => r.bodega === b));
     // Toneladas con 3 decimales (1 kg = 0,001 t).
@@ -316,7 +323,8 @@ export function ReporteInventarioPorTipo() {
   const totalUnidades = filasProductos.reduce((s, g) => s + g.total, 0);
   const totalMetros = filasRollos.reduce((s, g) => s + g.metros, 0);
   const totalKilos = filasRollos.reduce((s, g) => s + g.kilos, 0);
-  const hayFiltros = Boolean(tipo || empresa || bodega || color || buscar);
+  const hayFiltros = Boolean(tipo || empresa || bodega || color || buscar || fecha);
+  const textoFecha = fecha ? ` al ${fecha.split("-").reverse().join("/")}` : "";
 
   return (
     <>
@@ -356,13 +364,18 @@ export function ReporteInventarioPorTipo() {
             </select>
           </div>
           <div>
+            <label htmlFor="rep-fecha">Inventario al día</label>
+            <input id="rep-fecha" type="date" value={fecha} max={hoyColombia()}
+              onChange={(e) => setFecha(e.target.value >= hoyColombia() ? "" : e.target.value)} />
+          </div>
+          <div>
             <label htmlFor="rep-buscar">Buscar código o descripción</label>
             <input id="rep-buscar" type="text" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Ej. LR30020 o TORNILLO" />
           </div>
         </div>
         <div style={{ display: "flex", gap: "12px", marginTop: "12px", flexWrap: "wrap" }}>
           {hayFiltros && (
-            <button type="button" className="reportes-boton-secundario" onClick={() => { setTipo(""); setEmpresa(""); setBodega(""); setColor(""); setBuscar(""); }}>
+            <button type="button" className="reportes-boton-secundario" onClick={() => { setTipo(""); setEmpresa(""); setBodega(""); setColor(""); setBuscar(""); setFecha(""); }}>
               Limpiar filtros
             </button>
           )}
@@ -380,7 +393,8 @@ export function ReporteInventarioPorTipo() {
       </section>
 
       <section className="reportes-tarjeta">
-        <h2>{nombreTipo}{empresa ? ` · ${nombreEmpresa(empresa)}` : ""}{bodega ? ` · ${bodega}` : ""}{color ? ` · ${nombreColor(color)}` : ""}</h2>
+        <h2>{nombreTipo}{empresa ? ` · ${nombreEmpresa(empresa)}` : ""}{bodega ? ` · ${bodega}` : ""}{color ? ` · ${nombreColor(color)}` : ""}{textoFecha}</h2>
+        {fecha && !cargando && !error && <p className="reportes-texto-ayuda">Sin apartados: no se guardan por fecha.</p>}
         {cargando ? <p className="reportes-vacio">Cargando...</p>
           : error ? <p className="reportes-error">{error}</p>
           : (esRollos ? filasRollos.length === 0 : filasProductos.length === 0) ? <p className="reportes-vacio">No hay existencias con estos filtros.</p>
