@@ -10,5 +10,6 @@ export function claseColorMaterial(color: unknown): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-  return colores[normalizado] || "otro";
+  // "AZUL 5005", "rojo teja": la primera palabra que sea un color (el RAL o lo demás no cuenta).
+  return colores[normalizado] || normalizado.split(/[^a-z]+/).map((palabra) => colores[palabra]).find(Boolean) || "otro";
 }
