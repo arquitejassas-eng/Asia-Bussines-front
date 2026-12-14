@@ -20,6 +20,9 @@ function IconoEtiqueta() {
  * código, con los códigos parecidos que ya existen a un clic. */
 function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo; alGuardar: (codigo: string) => void }) {
   const [codigo, setCodigo] = useState("");
+  const [descripcion, setDescripcion] = useState("");
+  // El código no existe: la descripción la escribe Admin Inventario.
+  const [pideDescripcion, setPideDescripcion] = useState(false);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const idCampo = `sincodigo-${producto.codigo}`;
@@ -28,11 +31,15 @@ function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo
     evento.preventDefault();
     const limpio = codigo.trim().toUpperCase();
     if (!limpio) { setError("Escribe el código o escoge uno de los sugeridos."); return; }
+    if (pideDescripcion && !descripcion.trim()) { setError("Escribe la descripción."); return; }
     setGuardando(true); setError("");
     try {
-      await api.post("/admin-inventario/productos-sin-codigo/poner-codigo", { codigo_provisional: producto.codigo, codigo: limpio });
+      await api.post("/admin-inventario/productos-sin-codigo/poner-codigo", {
+        codigo_provisional: producto.codigo, codigo: limpio, descripcion: pideDescripcion ? descripcion.trim() : "",
+      });
       alGuardar(limpio);
     } catch (e) {
+      if (e instanceof ErrorApi && e.status === 409) setPideDescripcion(true);
       setError(e instanceof ErrorApi || e instanceof Error ? e.message : "No se pudo guardar el código.");
     } finally {
       setGuardando(false);
@@ -73,13 +80,20 @@ function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo
         <div className="sincodigo-fila">
           <input
             id={idCampo} value={codigo} autoComplete="off" spellCheck={false} placeholder="Ej. TA305-3,05"
-            onChange={(e) => { setCodigo(e.target.value.toUpperCase()); setError(""); }}
+            onChange={(e) => { setCodigo(e.target.value.toUpperCase()); setError(""); setPideDescripcion(false); }}
             aria-invalid={Boolean(error)} aria-describedby={error ? `${idCampo}-error` : `${idCampo}-ayuda`}
           />
           <button type="submit" className="inventario-boton sincodigo-guardar" disabled={guardando}>
             {guardando ? "Guardando..." : "Guardar código"}
           </button>
         </div>
+        {pideDescripcion && (
+          <>
+            <label htmlFor={`${idCampo}-descripcion`} className="sincodigo-label">Descripción</label>
+            <input id={`${idCampo}-descripcion`} className="sincodigo-descripcion-campo" value={descripcion} autoFocus
+              maxLength={255} autoComplete="off" onChange={(e) => { setDescripcion(e.target.value.toUpperCase()); setError(""); }} />
+          </>
+        )}
         {error ? <p id={`${idCampo}-error`} className="sincodigo-error" role="alert">{error}</p>
           : <p id={`${idCampo}-ayuda`} className="sincodigo-ayuda">Hoy tiene el código provisional {producto.codigo}.</p>}
         {producto.sugerencias.length > 0 && (
@@ -87,7 +101,7 @@ function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo
             <span>¿Es alguno de estos?</span>
             {producto.sugerencias.map((s) => (
               <button key={s.codigo} type="button" className={`sincodigo-sugerencia${codigo === s.codigo ? " activa" : ""}`}
-                title={s.descripcion} onClick={() => { setCodigo(s.codigo); setError(""); }}>
+                title={s.descripcion} onClick={() => { setCodigo(s.codigo); setError(""); setPideDescripcion(false); }}>
                 {s.codigo}
               </button>
             ))}

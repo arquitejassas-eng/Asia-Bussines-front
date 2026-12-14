@@ -1982,13 +1982,14 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .sincodigo-form { display: grid; gap: 0.35rem; min-width: 0; }
 .sincodigo-label { font-size: 0.8rem; font-weight: 700; color: var(--at-text-2, #4A392C); }
 .sincodigo-fila { display: flex; gap: 0.5rem; }
-.sincodigo-fila input {
+.sincodigo-fila input, .sincodigo-descripcion-campo {
   flex: 1; min-width: 0; min-height: 44px; padding: 0.5rem 0.75rem;
   border: 1px solid var(--at-border, #E1D5C0); border-radius: var(--at-r-sm, 8px);
   font-family: var(--at-font-mono, Consolas, monospace); font-size: 1rem; text-transform: uppercase;
   background: var(--at-surface, #FFFFFF); color: var(--at-text, #251C14);
 }
-.sincodigo-fila input:focus-visible { outline: 2px solid var(--at-terra, #B7451F); outline-offset: 1px; border-color: var(--at-terra, #B7451F); }
+.sincodigo-descripcion-campo { width: 100%; box-sizing: border-box; margin-top: 4px; }
+.sincodigo-fila input:focus-visible, .sincodigo-descripcion-campo:focus-visible { outline: 2px solid var(--at-terra, #B7451F); outline-offset: 1px; border-color: var(--at-terra, #B7451F); }
 .sincodigo-fila input[aria-invalid="true"] { border-color: var(--at-red, #C23B2C); }
 .sincodigo-guardar { min-height: 44px; white-space: nowrap; }
 .sincodigo-ayuda { margin: 0; font-size: 0.76rem; color: var(--at-caption, #9C8A74); overflow-wrap: anywhere; }

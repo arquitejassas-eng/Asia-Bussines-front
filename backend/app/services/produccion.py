@@ -239,10 +239,23 @@ def metros_de_linea_stock(datos: ProduccionCrear, item: StockAdicionalItemCrear)
     return item.metros_por_unidad or datos.metros_por_unidad
 
 
+COLOR_POR_LETRA_ROLLO = {"A": "AZUL", "R": "ROJO", "B": "BLANCO", "V": "VERDE", "T": "TERRACOTA"}
+
+
+def _ral_y_color_del_rollo(codigo_rollo: str) -> tuple[str, str]:
+    """RAL y color que trae el código del rollo (ej. LR30020,27 → 3002, ROJO)."""
+    m = re.search(r"([A-Z])(\d{4})0[,.]\d{2}", (codigo_rollo or "").upper())
+    if not m:
+        return "", ""
+    return m.group(2), COLOR_POR_LETRA_ROLLO.get(m.group(1), "")
+
+
 def _descripcion_stock(datos: ProduccionCrear, codigo_rollo_origen: str, metros: float | None = None) -> str:
-    """Nombre estándar del stock que deja una producción, armado con sus datos
-    (ej. "TEJA ARQUI 4,65 m CAL 0,33 BLANCO (RAL 9002) - rollo LB90020,33").
-    No se usa el texto de la cotización: ese stock ya no es de ese cliente."""
+    """Nombre provisional del stock que deja una producción, armado con sus
+    datos (ej. "TEJA ARQUI 4,65 m CAL 0,33 BLANCO (RAL 9002)"). Sin el código
+    del rollo: el RAL y el color salen de él si la producción no los dijo.
+    Admin Inventario le pone después el código y la descripción reales."""
+    ral_rollo, color_rollo = _ral_y_color_del_rollo(codigo_rollo_origen)
     partes = [NOMBRE_POR_TIPO_PRODUCTO.get(datos.tipo_producto, "teja").upper()]
     if datos.tipo_producto == "teja" and datos.modelo.strip():
         partes.append(datos.modelo.strip().upper())
@@ -251,14 +264,13 @@ def _descripcion_stock(datos: ProduccionCrear, codigo_rollo_origen: str, metros:
         partes.append(f"{_numero(metros)} m")
     if datos.calibre.strip():
         partes.append(f"CAL {datos.calibre.strip()}")
-    if datos.color.strip():
-        partes.append(datos.color.strip().upper())
-    if datos.ral.strip():
-        partes.append(f"(RAL {datos.ral.strip()})")
-    descripcion = " ".join(partes)
-    if codigo_rollo_origen:
-        descripcion += f" - rollo {codigo_rollo_origen}"
-    return descripcion
+    color = datos.color.strip().upper() or color_rollo
+    if color:
+        partes.append(color)
+    ral = datos.ral.strip() or ral_rollo
+    if ral:
+        partes.append(f"(RAL {ral})")
+    return " ".join(partes)
 
 
 def _buscar_producto_existente(
@@ -775,6 +787,7 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
             producto_existente.produccion_id = produccion.id
             producto_existente.fecha_produccion = ahora
             codigo_producto_movimiento = producto_existente.codigo
+            descripcion = producto_existente.descripcion or descripcion
         else:
             producto_stock = Producto(
                 bodega_id=usuario.bodega_id,

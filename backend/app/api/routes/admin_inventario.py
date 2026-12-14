@@ -424,6 +424,7 @@ def devolver_rollo_prestado(rollo_id: int, db: Session = Depends(get_db), usuari
 class PonerCodigoRequest(BaseModel):
     codigo_provisional: str
     codigo: str
+    descripcion: str = ""
 
 
 class NotaProductoRequest(BaseModel):
@@ -470,6 +471,6 @@ def guardar_nota_rollo(rollo_id: int, datos: NotaRolloRequest, db: Session = Dep
 
 @router.post("/productos-sin-codigo/poner-codigo", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
 def poner_codigo(datos: PonerCodigoRequest, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)) -> dict:
-    cambiados = srv_codigo.poner_codigo(db, datos.codigo_provisional, datos.codigo, usuario)
+    cambiados = srv_codigo.poner_codigo(db, datos.codigo_provisional, datos.codigo, usuario, datos.descripcion)
     db.commit()
     return {"cambiados": cambiados}

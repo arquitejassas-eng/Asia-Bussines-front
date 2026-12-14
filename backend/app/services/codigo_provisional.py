@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.apartado import ApartadoItem
@@ -109,12 +110,26 @@ def productos_sin_codigo(db: Session) -> list[dict]:
     return list(grupos.values())
 
 
-def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuario: Usuario) -> int:
+def descripcion_del_codigo(db: Session, codigo: str) -> str | None:
+    """La descripción que ya tiene ese código en el inventario (la de la fila
+    con más stock si hubiera varias), o None si el código no existe."""
+    fila = (
+        db.query(Producto.descripcion)
+        .filter(Producto.codigo == codigo, func.coalesce(Producto.descripcion, "") != "")
+        .order_by(Producto.stock.desc(), Producto.id.desc())
+        .first()
+    )
+    return fila[0] if fila else None
+
+
+def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuario: Usuario, descripcion: str = "") -> int:
     """Cambia el código provisional por el real en todas las bodegas. Devuelve
     cuántas filas de producto cambiaron. Si en una bodega ya existe ese código
     (misma empresa y calidad), es el mismo producto: sus unidades se le suman y
     la fila provisional desaparece (las cotizaciones que la usaban pasan a él).
-    Si existe pero es de otra calidad, avisa: no se mezclan primera y segunda."""
+    Si existe pero es de otra calidad, avisa: no se mezclan primera y segunda.
+    La descripción es la que ya tiene ese código; si el código no existe, la
+    escribe Admin Inventario (nunca queda la que armó la producción)."""
     nuevo = " ".join((codigo_nuevo or "").split()).upper()
     if not nuevo:
         raise HTTPException(status_code=400, detail="Escribe el código del producto.")
@@ -125,6 +140,14 @@ def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuari
     productos = db.query(Producto).filter(Producto.codigo == codigo_provisional).with_for_update().all()
     if not productos:
         raise HTTPException(status_code=404, detail="Ese producto ya tiene código o ya no existe. Recarga la lista.")
+    descripcion_final = descripcion_del_codigo(db, nuevo)
+    if descripcion_final is None:
+        descripcion_final = " ".join((descripcion or "").split()).upper()
+        if not descripcion_final:
+            # 409: la pantalla lo usa para pedir la descripción.
+            raise HTTPException(status_code=409, detail=f"El código {nuevo} no existe: escribe su descripción.")
+        if len(descripcion_final) > 255:
+            raise HTTPException(status_code=400, detail="La descripción no puede tener más de 255 caracteres.")
 
     bodegas = {b.id: b.nombre for b in db.query(Bodega).all()}
     existentes: dict[int, Producto] = {}
@@ -153,6 +176,7 @@ def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuari
         destino = existentes.get(p.id)
         if destino is None:
             p.codigo = nuevo
+            p.descripcion = descripcion_final
             continue
         # Ya existía: las unidades pasan a ese producto y la fila provisional se va.
         cantidad = float(p.stock or 0)
@@ -171,10 +195,14 @@ def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuari
     for modelo, columna in ((Movimiento, Movimiento.producto_codigo), (Solicitud, Solicitud.producto_codigo),
                             (EnvioItem, EnvioItem.producto_codigo), (PrestamoEmpresa, PrestamoEmpresa.codigo)):
         db.query(modelo).filter(columna == codigo_provisional).update({columna: nuevo}, synchronize_session=False)
+    # El historial de ese código queda con una sola descripción.
+    db.query(Movimiento).filter(Movimiento.producto_codigo == nuevo, Movimiento.motivo.in_(
+        ("produccion_excedente", "codigo_asignado"))).filter(Movimiento.producto_descripcion != descripcion_final).update(
+        {Movimiento.producto_descripcion: descripcion_final[:255]}, synchronize_session=False)
     # Queda en el historial quién le puso el código (cantidad 0: no mueve stock).
     db.add(Movimiento(
         fecha=ahora, tipo=TipoMovimiento.ENTRADA, motivo="codigo_asignado",
-        producto_codigo=nuevo, producto_descripcion=productos[0].descripcion[:255],
+        producto_codigo=nuevo, producto_descripcion=descripcion_final[:255],
         bodega_origen_id=None, bodega_destino_id=productos[0].bodega_id, cantidad=0, usuario=usuario.correo,
         observaciones=f"Código asignado por Admin Inventario: antes {codigo_provisional} (código provisional de la producción).",
     ))

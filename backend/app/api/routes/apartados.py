@@ -251,13 +251,15 @@ def stock_hecho_en_vez_de_fabricar(
         return []
     bodega = srv.bodega_de_consulta(db, usuario, bodega_id, otra_bodega=True)
     codigo = codigo_interno.strip().upper()
-    # LT80040,33 -> caballete CT80040,33 / flanche FC24T80040,33; o el que dejó Producción ("... - rollo LT80040,33").
+    # LT80040,33 -> caballete CT80040,33 / flanche FC24T80040,33; o el que dejó Producción con ese rollo de origen.
     codigos = ["C" + codigo[1:]] if tipo_producto == "caballete" else ["FC24" + codigo[1:]]
     candidatos = (
         db.query(Producto)
         .filter(Producto.bodega_id == bodega, Producto.stock > 0,
                 or_(Producto.codigo.in_(codigos),
-                    and_(Producto.tipo_producto == tipo_producto, Producto.descripcion.ilike(f"%rollo {codigo}%"))))
+                    and_(Producto.tipo_producto == tipo_producto,
+                         or_(func.upper(func.coalesce(Producto.codigo_rollo_origen, "")) == codigo,
+                             Producto.descripcion.ilike(f"%rollo {codigo}%")))))
         .order_by(Producto.codigo)
         .all()
     )
