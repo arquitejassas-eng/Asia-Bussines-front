@@ -119,6 +119,7 @@ def espesor_mm(calibre: str | None, codigo: str | None) -> float | None:
 def _largo_que_se_cobra(largo: float) -> float:
     """Un largo que termina en ,05 es una teja de metro entero con 5 cm de
     fábrica que no se cobran (3,05 es de 3; 4,05 es de 4). Los demás tal cual (3,72)."""
+    largo = float(largo)  # metros_por_unidad llega como Decimal de la base
     centimetros = round(largo * 100)
     return (centimetros - 5) / 100 if centimetros % 100 == 5 else largo
 

@@ -1179,9 +1179,9 @@ def _validar_que_la_vendedora_lo_tenga(db: Session, empresa: str, solicitado_por
     rollos y el stock de la empresa que vende (todas sus bodegas)."""
     nombre = EMPRESAS_CONOCIDAS.get(empresa, empresa)
     for codigo_interno, metros in solicitado_por_codigo.items():
-        tiene = db.query(func.coalesce(func.sum(Rollo.metros_disponibles), 0)).filter(
+        tiene = float(db.query(func.coalesce(func.sum(Rollo.metros_disponibles), 0)).filter(
             Rollo.codigo_interno == codigo_interno, Rollo.empresa == empresa, Rollo.maquila_apartado_id.is_(None),
-            Rollo.metros_disponibles > 0).scalar() or 0
+            Rollo.metros_disponibles > 0).scalar() or 0)
         if metros > tiene + 0.005:
             raise HTTPException(status_code=400, detail=(
                 f"No hay suficiente '{codigo_interno}' de {nombre} para venderle a la otra empresa: pediste {metros:g} m "
@@ -1190,8 +1190,9 @@ def _validar_que_la_vendedora_lo_tenga(db: Session, empresa: str, solicitado_por
         producto = db.get(Producto, producto_id)
         if producto is None:
             raise HTTPException(status_code=404, detail=f"Producto {producto_id} no encontrado.")
-        tiene = db.query(func.coalesce(func.sum(Producto.stock), 0)).filter(
-            Producto.codigo == producto.codigo, Producto.empresa == empresa).scalar() or 0
+        # Producto.stock es Numeric: la suma llega como Decimal y no se suma con float.
+        tiene = float(db.query(func.coalesce(func.sum(Producto.stock), 0)).filter(
+            Producto.codigo == producto.codigo, Producto.empresa == empresa).scalar() or 0)
         if cantidad > tiene + 0.005:
             raise HTTPException(status_code=400, detail=(
                 f"No hay suficiente '{producto.codigo}' de {nombre} para venderle a la otra empresa: pediste {cantidad:g} "
