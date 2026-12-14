@@ -1,0 +1,117 @@
+"""Revisar un código en una bodega: su historial con el saldo de cada empresa
+después de cada movimiento, y lo que parece error (para Admin Inventario).
+
+El saldo se calcula hacia atrás desde el stock de HOY con las mismas reglas
+del kardex (services/saldos_movimientos.py): un traslado cuenta una sola vez.
+Lo que había antes del primer movimiento es lo que dejó la carga del Excel
+(o un cambio de stock que no dejó movimiento)."""
+
+from collections import defaultdict
+
+from fastapi import HTTPException
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session
+
+from app.models.apartado import Apartado
+from app.models.bodega import Bodega
+from app.models.movimiento import Movimiento
+from app.models.producto import Producto
+from app.services.saldos_movimientos import _efectos
+
+SIN_EMPRESA = ""
+_MOTIVOS_AJUSTE = {"ajuste", "ajuste_inventario", "correccion_empresa", "conteo_fisico"}
+
+
+def _alertas(m: Movimiento, empresa: str, efecto: float, saldo: float, dos_empresas: bool) -> list[str]:
+    alertas = []
+    manual = (m.usuario or "").strip().lower() == "correccion manual"
+    if efecto > 0 and (manual or m.motivo in _MOTIVOS_AJUSTE):
+        alertas.append("Ajuste que sumó stock: ¿esas unidades estaban en físico?")
+    elif efecto < 0 and (manual or m.motivo in _MOTIVOS_AJUSTE):
+        alertas.append("Ajuste que restó stock")
+    if m.motivo == "cancelacion_apartado" and efecto > 0:
+        alertas.append("Anulación que devolvió material: ¿había salido de la bodega?")
+    if saldo < -0.005:
+        alertas.append("Esta empresa quedó en negativo: salió material de la otra empresa")
+    if dos_empresas and not empresa:
+        alertas.append("El movimiento no dice de qué empresa")
+    return alertas
+
+
+def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
+    codigo = " ".join((codigo or "").split()).upper()
+    if not codigo:
+        raise HTTPException(status_code=400, detail="Escribe el código.")
+    bodega = db.get(Bodega, bodega_id)
+    if bodega is None:
+        raise HTTPException(status_code=404, detail="Bodega no encontrada.")
+
+    productos = (
+        db.query(Producto)
+        .filter(Producto.bodega_id == bodega_id, func.upper(func.trim(Producto.codigo)) == codigo)
+        .all()
+    )
+    stock_hoy: dict[str, float] = defaultdict(float)
+    descripcion = ""
+    for p in productos:
+        stock_hoy[p.empresa or SIN_EMPRESA] += float(p.stock or 0)
+        descripcion = descripcion or p.descripcion or ""
+    empresas = set(stock_hoy)
+
+    movimientos = (
+        db.query(Movimiento)
+        .filter(func.upper(func.trim(Movimiento.producto_codigo)) == codigo,
+                or_(Movimiento.bodega_origen_id == bodega_id, Movimiento.bodega_destino_id == bodega_id))
+        .order_by(Movimiento.fecha.asc(), Movimiento.id.asc())
+        .all()
+    )
+    if not productos and not movimientos:
+        raise HTTPException(status_code=404, detail=f"{codigo} no está en {bodega.nombre}.")
+
+    # Empresa de cada movimiento: la única que tiene el código en la bodega, la
+    # que dice el movimiento o la de su cotización; si nada lo dice, «sin empresa».
+    numeros = {m.cotizacion for m in movimientos if m.cotizacion and not (m.empresa or "").strip()}
+    empresa_cotizacion = {
+        numero: empresa for numero, empresa in
+        db.query(Apartado.numero_cotizacion, Apartado.empresa).filter(Apartado.numero_cotizacion.in_(numeros))
+        if empresa
+    } if numeros else {}
+
+    def empresa_de(m: Movimiento) -> str:
+        if len(empresas) == 1:
+            return next(iter(empresas))
+        return (m.empresa or "").strip() or empresa_cotizacion.get(m.cotizacion or "", "") or SIN_EMPRESA
+
+    efectos = []
+    for m in movimientos:
+        cambio = sum(c for b, c in _efectos(m, False) if b == bodega_id)
+        efectos.append((m, empresa_de(m), round(cambio, 2)))
+        empresas.add(empresa_de(m))
+        descripcion = descripcion or m.producto_descripcion or ""
+
+    # Hacia atrás: el saldo después de cada movimiento.
+    saldo = {e: stock_hoy.get(e, 0.0) for e in empresas}
+    despues: list[dict[str, float]] = [{}] * len(efectos)
+    for i in range(len(efectos) - 1, -1, -1):
+        despues[i] = {e: round(v, 2) for e, v in saldo.items()}
+        _, empresa, cambio = efectos[i]
+        saldo[empresa] -= cambio
+    inicial = {e: round(v, 2) for e, v in saldo.items()}
+
+    dos_empresas = len([e for e in empresas if e]) > 1
+    filas = []
+    for (m, empresa, cambio), saldos in zip(efectos, despues):
+        filas.append({
+            "id": m.id, "fecha": m.fecha, "tipo": m.tipo.value if hasattr(m.tipo, "value") else str(m.tipo),
+            "motivo": m.motivo or "", "cotizacion": m.cotizacion or "", "empresa": empresa,
+            "cantidad": float(m.cantidad or 0), "efecto": cambio, "saldos": saldos,
+            "usuario": m.usuario or "", "observaciones": m.observaciones or "",
+            "alertas": _alertas(m, empresa, cambio, saldos.get(empresa, 0.0), dos_empresas) if cambio else [],
+        })
+    orden = sorted(empresas, key=lambda e: (e == SIN_EMPRESA, e))
+    return {
+        "codigo": codigo, "descripcion": descripcion, "bodega": bodega.nombre, "empresas": orden,
+        "stock_hoy": {e: round(stock_hoy.get(e, 0.0), 2) for e in orden},
+        "inicial": {e: inicial.get(e, 0.0) for e in orden},
+        "movimientos": filas,
+    }

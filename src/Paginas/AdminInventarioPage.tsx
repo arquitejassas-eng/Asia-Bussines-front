@@ -20,6 +20,7 @@ import PanelEliminarProducto from "../Componentes/PanelEliminarProducto";
 import PanelTrasladosRollos from "../Componentes/PanelTrasladosRollos";
 import PanelProductosSinCodigo from "../Componentes/PanelProductosSinCodigo";
 import PanelRollosPrestados from "../Componentes/PanelRollosPrestados";
+import PanelRevisarCodigo from "../Componentes/PanelRevisarCodigo";
 import ModalPedirTraslado from "../Componentes/ModalPedirTraslado";
 import ModalCorregirRollo from "../Componentes/ModalCorregirRollo";
 import { IconoDescargar } from "../Componentes/Iconos";
@@ -668,6 +669,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                     <PanelEliminarProducto bodegas={bodegas} alEliminar={() => c.cargarComparativo(true)}
                       familias={(almacen?.unidadesFamilia || []).map((u) => u.familia)} />
                   )}
+                  {!c.soloLectura && <PanelRevisarCodigo bodegas={bodegas} />}
                   <div className="seccion-cabecera">
                     <div>
                       <h2>Productos en toda la empresa</h2>
