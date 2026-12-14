@@ -199,7 +199,7 @@ function quitarPosicion<T>(porPosicion: Record<number, T>, indice: number): Reco
 /** Estado y operaciones del módulo Apartados (reserva de material por cotización).
  * Cada línea del formulario elige su modalidad (POR_ROLLO/POR_STOCK) de forma
  * independiente -- ver ITEM_VACIO arriba. */
-export function useApartados(sesion: { rol?: string; bodegaId?: number | null } | null | undefined, alCambiarApartados?: () => void) {
+export function useApartados(sesion: { rol?: string; bodegaId?: number | null; permisos?: string[] } | null | undefined, alCambiarApartados?: () => void) {
   // El vendedor crea y corrige sus cotizaciones (aprobadas, eligiendo la
   // bodega); Admin Inventario también las crea, las corrige y las anula; la
   // bodega (administrativo) decide cuándo enviarlas a producción.
@@ -872,7 +872,9 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null } 
         setErrorFormularioApartado(`Producto ${sinDescripcion + 1}: escribe la descripción (ej. 10 TEJAS DE 5 MTS ARQUITECTONICA CAL 30 (0,27) AZUL).`);
         return;
       }
-      const bajo = formulario.items.map((item, i) => ({ i, r: revisionPrecio(item) })).find((x) => x.r?.bajo);
+      // Los dueños (permiso de precios) pueden dejar un precio por debajo de la lista.
+      const puedeBajarPrecio = (sesion?.permisos || []).includes("precios");
+      const bajo = puedeBajarPrecio ? undefined : formulario.items.map((item, i) => ({ i, r: revisionPrecio(item) })).find((x) => x.r?.bajo);
       if (bajo?.r) {
         setErrorFormularioApartado(`Producto ${bajo.i + 1}: va en ${pesosPorMetro(bajo.r.porMetro)} el metro y la lista es ${pesosPorMetro(bajo.r.minimo)}. Súbele el precio.`);
         return;

@@ -183,9 +183,11 @@ def _pesos(valor: float) -> str:
     return "$ " + f"{round(valor):,}".replace(",", ".")
 
 
-def revisar_cotizacion(db: Session, datos) -> None:
+def revisar_cotizacion(db: Session, datos, usuario=None) -> None:
     """400 si alguna línea queda por debajo de la lista para el tipo de cliente.
-    No revisa órdenes internas, traslados, maquila ni cotizaciones sin tipo de cliente."""
+    No revisa órdenes internas, traslados, maquila ni cotizaciones sin tipo de cliente.
+    Las cuentas con permiso de precios (los dueños) sí pueden dejar precios
+    por debajo de la lista (ej. a un amigo)."""
     tipo = (getattr(datos, "tipo_cliente", "") or "").strip()
     if not tipo or datos.orden_interna or datos.traslado_a or datos.maquila:
         return
@@ -195,6 +197,8 @@ def revisar_cotizacion(db: Session, datos) -> None:
                             if l.modalidad == ModalidadApartado.POR_ROLLO and not l.rollo_id and not (l.descripcion or "").strip()), None)
     if sin_descripcion:
         raise HTTPException(status_code=400, detail=f"Producto {sin_descripcion}: escribe la descripción (ej. 10 TEJAS DE 5 MTS ARQUITECTONICA CAL 30 (0,27) AZUL).")
+    if usuario is not None and usuario.tiene_permiso("precios"):
+        return
     campo = CAMPO_POR_TIPO[tipo]
     lista = {(p.categoria, round(p.espesor, 2)): getattr(p, campo) for p in db.query(PrecioLista).all()}
     if not lista:

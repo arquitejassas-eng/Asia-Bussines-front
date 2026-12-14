@@ -451,7 +451,7 @@ def crear_apartado(datos: ApartadoCrear, db: Session = Depends(get_db), usuario:
     # producción interna (para stock), solo Admin Inventario.
     if usuario.rol == RolUsuario.VENDEDOR and datos.orden_interna:
         raise HTTPException(status_code=403, detail="Las órdenes de producción interna las crea Admin Inventario.")
-    precios.revisar_cotizacion(db, datos)
+    precios.revisar_cotizacion(db, datos, usuario)
     # La encargada de la bodega solo crea traslados a una bodega sin
     # inventario (San Gil). Pueden salir de otra bodega (ej. la de Santander
     # lo pide con material de Ricaurte): esa bodega lo envía a producción y le
@@ -793,7 +793,7 @@ def _editar_traslado_completo(db: Session, original: Apartado, datos: ApartadoEd
 def editar_apartado(
     apartado_id: int, datos: ApartadoEditar, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
 ) -> Apartado:
-    precios.revisar_cotizacion(db, datos)
+    precios.revisar_cotizacion(db, datos, usuario)
     resultado = _editar_apartado(apartado_id, datos, db, usuario)
     numero = resultado.get("numero_cotizacion") if isinstance(resultado, dict) else getattr(resultado, "numero_cotizacion", "")
     _revisar_importaciones(db, {numero} if numero else set())
