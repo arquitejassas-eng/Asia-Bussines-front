@@ -97,6 +97,15 @@ export function calibreIdentidad(calibre: string | number | null | undefined): s
 export function ralDeCodigo(codigo: string | null | undefined): string {
   return /^[A-Z]{2}(\w+?)\d,\d+$/.exec(String(codigo ?? "").trim().toUpperCase())?.[1] || "";
 }
+// El color también sale del código: la letra después del tipo (LR30020,27 = ROJO).
+const COLOR_POR_LETRA: Record<string, string> = {
+  A: "AZUL", R: "ROJO", B: "BLANCO", N: "NEGRO", P: "PLATEADO", T: "TERRACOTA", V: "VERDE",
+};
+const NOMBRES_COLOR = /\b(AZUL|ROJO|ROJA|BLANCO|BLANCA|NEGRO|NEGRA|PLATEADO|PLATEADA|PLATA|TERRACOTA|VERDE|GRIS|GALVANIZADO)\b/i;
+export function colorDeCodigo(codigo: string | null | undefined): string {
+  const m = /^[A-Z]([A-Z])\d{4}\d,\d+$/.exec(String(codigo ?? "").trim().toUpperCase());
+  return m ? COLOR_POR_LETRA[m[1]] || "" : "";
+}
 // Modelos que se eligen al cotizar una teja: los de siempre más Metaldeck (códigos MD…, sin RAL).
 export const MODELOS_TEJA_COTIZACION = [...Object.keys(MODELOS_TEJA), "METALDECK"];
 const esMetaldeck = (codigo: string) => /^MD/i.test(codigo.trim());
@@ -112,6 +121,8 @@ const numeroTexto = (valor: string | number) => String(valor ?? "").trim().repla
 export function armarDescripcionTeja(cantidad: string | number, medida: string | number, modelo: string, detalle: string, codigo = ""): string {
   const n = Number(String(cantidad ?? "").replace(",", "."));
   const ral = ralDeCodigo(codigo);
+  // Si el detalle ya dice un color, no se repite.
+  const color = NOMBRES_COLOR.test(detalle) ? "" : colorDeCodigo(codigo);
   // El espesor también sale del código ("(0,27)"): va pegado al "CAL 30" del detalle, o después del RAL.
   const espesor = /,(\d+)$/.exec(String(codigo ?? "").trim())?.[1];
   let texto = detalle.trim().toUpperCase();
@@ -123,7 +134,7 @@ export function armarDescripcionTeja(cantidad: string | number, medida: string |
   }
   const partes = [
     numeroTexto(cantidad), n === 1 ? "TEJA" : "TEJAS",
-    numeroTexto(medida) ? `DE ${numeroTexto(medida)} MTS` : "", modelo,
+    numeroTexto(medida) ? `DE ${numeroTexto(medida)} MTS` : "", modelo, color,
     // Si el detalle ya dice el RAL (descripción vieja), no se repite.
     ral && !/\bRAL\b/i.test(detalle) ? `RAL ${ral}` : "", espesorSuelto, texto,
   ];
@@ -141,7 +152,8 @@ export function leerDescripcionTeja(texto: string | null | undefined): { modelo:
   const detalle = /^(super|master)$/i.test(m[1]) ? m[2].replace(/^MIL\b\s*/i, "") : m[2];
   // El RAL lo pone la página con el código: se quita para no repetirlo.
   // El espesor también: si cambian el código, la descripción no queda con el viejo.
-  return { modelo, detalle: detalle.replace(/^RAL\s*\w+\s*/i, "").replace(/\s*\(\s*0\s*[.,]\s*\d+\s*\)/g, "").replace(/\s+/g, " ").trim() };
+  // El color que va antes del RAL también lo pone la página.
+  return { modelo, detalle: detalle.replace(new RegExp(`^${NOMBRES_COLOR.source}\\s+(?=RAL\\b)`, "i"), "").replace(/^RAL\s*\w+\s*/i, "").replace(/\s*\(\s*0\s*[.,]\s*\d+\s*\)/g, "").replace(/\s+/g, " ").trim() };
 }
 
 // El detalle no lleva cantidad ni medida (las pone la página): devuelve lo que sobra, o "".
