@@ -20,6 +20,8 @@ function IconoEtiqueta() {
  * código, con los códigos parecidos que ya existen a un clic. */
 function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo; alGuardar: (codigo: string) => void }) {
   const [codigo, setCodigo] = useState("");
+  // Ya guardado: la lista tarda en recargar y la tarjeta no debe pedir otro clic.
+  const [guardadoCon, setGuardadoCon] = useState("");
   const [descripcion, setDescripcion] = useState("");
   // El código no existe: la descripción la escribe Admin Inventario.
   const [pideDescripcion, setPideDescripcion] = useState(false);
@@ -29,6 +31,7 @@ function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo
 
   async function guardar(evento: { preventDefault: () => void }) {
     evento.preventDefault();
+    if (guardando || guardadoCon) return;
     const limpio = codigo.trim().toUpperCase();
     if (!limpio) { setError("Escribe el código o escoge uno de los sugeridos."); return; }
     if (pideDescripcion && !descripcion.trim()) { setError("Escribe la descripción."); return; }
@@ -37,6 +40,7 @@ function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo
       await api.post("/admin-inventario/productos-sin-codigo/poner-codigo", {
         codigo_provisional: producto.codigo, codigo: limpio, descripcion: pideDescripcion ? descripcion.trim() : "",
       });
+      setGuardadoCon(limpio);
       alGuardar(limpio);
     } catch (e) {
       if (e instanceof ErrorApi && e.status === 409) setPideDescripcion(true);
@@ -75,6 +79,9 @@ function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo
         )}
       </div>
 
+      {guardadoCon ? (
+        <p className="sincodigo-listo" role="status">✓ Guardado con el código {guardadoCon}</p>
+      ) : (
       <form className="sincodigo-form" onSubmit={guardar} noValidate>
         <label htmlFor={idCampo} className="sincodigo-label">Código del producto</label>
         <div className="sincodigo-fila">
@@ -108,6 +115,7 @@ function TarjetaSinCodigo({ producto, alGuardar }: { producto: ProductoSinCodigo
           </div>
         )}
       </form>
+      )}
     </li>
   );
 }
