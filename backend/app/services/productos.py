@@ -8,7 +8,7 @@ resultados distintos para la misma pregunta.
 """
 from __future__ import annotations
 
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.api.deps import coincide_bodega
@@ -16,6 +16,24 @@ from app.models.producto import Producto
 from app.models.unidad_familia import TablaUnidadFamilia
 
 FAMILIA_ROLLOS = "Rollos de acero"
+
+
+def calidad_efectiva(calidad: str | None, codigo: str | None) -> str:
+    """"primera" o "segunda". Lo que deja Producción trae `calidad`; el
+    catálogo del Excel no: ahí es de segunda si el código empieza por "2T"
+    (igual que `esSegundaPorCodigo` en src/Utils/teja.ts)."""
+    if calidad:
+        return calidad
+    return "segunda" if (codigo or "").strip().upper().startswith("2T") else "primera"
+
+
+def filtro_misma_calidad(calidad: str):
+    """Filtro SQL de `calidad_efectiva(...) == calidad`."""
+    sin_calidad = or_(Producto.calidad.is_(None), Producto.calidad == "")
+    es_2t = func.upper(func.trim(Producto.codigo)).like("2T%")
+    if calidad == "segunda":
+        return or_(Producto.calidad == "segunda", and_(sin_calidad, es_2t))
+    return or_(Producto.calidad == "primera", and_(sin_calidad, ~es_2t))
 
 # Todo lo que identifica a un producto (qué es), a diferencia de cuánto hay
 # (stock/entrada) o de dónde salió (produccion_id, fecha_produccion: son

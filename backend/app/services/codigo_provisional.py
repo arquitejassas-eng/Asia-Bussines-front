@@ -26,6 +26,7 @@ from app.models.producto import Producto
 from app.models.solicitud import Solicitud
 from app.models.usuario import Usuario
 from app.services.empresas import EMPRESAS_CONOCIDAS
+from app.services.productos import calidad_efectiva, filtro_misma_calidad
 
 PREFIJO_PROVISIONAL = "PROD-"
 MAX_SUGERENCIAS = 5
@@ -38,10 +39,12 @@ def es_provisional(codigo: str | None) -> bool:
 def _parecidos(db: Session, producto: Producto) -> list[dict]:
     """Productos ya codificados que parecen el mismo: misma familia, medida,
     calidad y empresa (y mismo color y calibre si los tiene). Son la
-    sugerencia de un clic; Admin Inventario decide."""
+    sugerencia de un clic; Admin Inventario decide. Un 2T del catálogo
+    (sin calidad guardada) cuenta como de segunda."""
     consulta = db.query(Producto).filter(
         Producto.familia == producto.familia, ~Producto.codigo.ilike(f"{PREFIJO_PROVISIONAL}%"),
-        Producto.empresa == (producto.empresa or ""), Producto.calidad == producto.calidad,
+        Producto.empresa == (producto.empresa or ""),
+        filtro_misma_calidad(calidad_efectiva(producto.calidad, producto.codigo)),
     )
     if producto.metros_por_unidad:
         consulta = consulta.filter(Producto.metros_por_unidad.between(
@@ -132,13 +135,16 @@ def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuari
         ).with_for_update().first()
         if choca is None:
             continue
-        if (choca.calidad or "primera") != (p.calidad or "primera"):
+        # Un 2T del catálogo no trae calidad guardada: es de segunda por el código.
+        calidad_existente = calidad_efectiva(choca.calidad, choca.codigo)
+        calidad_este = calidad_efectiva(p.calidad, p.codigo)
+        if calidad_existente != calidad_este:
             empresa = EMPRESAS_CONOCIDAS.get(p.empresa or "", p.empresa or "")
             raise HTTPException(
                 status_code=400,
                 detail=f"En {bodegas.get(p.bodega_id, 'esa bodega')} el código {nuevo} de {empresa} es "
-                f"{choca.descripcion}, de {choca.calidad or 'primera'}, y este es de {p.calidad or 'primera'}: usa el código de "
-                f"{'segunda' if (p.calidad or '') == 'segunda' else 'primera'}.",
+                f"{choca.descripcion}, de {calidad_existente}, y este es de {calidad_este}: usa el código de "
+                f"{calidad_este}.",
             )
         existentes[p.id] = choca
 

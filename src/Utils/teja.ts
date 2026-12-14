@@ -43,6 +43,19 @@ export function esSegundaPorCodigo(codigo: string): boolean {
   return (codigo || "").trim().toUpperCase().startsWith("2T");
 }
 
+/** Espesor que trae el código del rollo: "LR30020,43" / "1ABGLR30020,43-12" -> "0,43". null si no lo trae. */
+export function calibreDeCodigoRollo(codigo: string): string | null {
+  const m = (codigo || "").toUpperCase().match(/[A-Z]\d{4}(0[,.]\d{2})/);
+  return m ? m[1].replace(".", ",") : null;
+}
+
+/** "0,43", "0.43" o "43" -> 0.43, para comparar espesores escritos de distinta forma. */
+export function valorCalibre(texto: string): number | null {
+  const n = Number(calibreIdentidad(texto).replace(",", "."));
+  if (!(n > 0)) return null;
+  return Math.round((n >= 1 ? n / 100 : n) * 100) / 100;
+}
+
 /** Toma el texto después del ÚLTIMO "-" del código (ignora cualquier otro
  * guion anterior, ej. el de "2T-..." o el de un prefijo "M-..."). Devuelve
  * el texto tal cual si es un número válido (admite coma o punto decimal,

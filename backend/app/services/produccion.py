@@ -20,7 +20,7 @@ from app.services.apartados import (
 )
 from app.services.modelos_teja import modelo_en_descripcion, normalizar_modelo_teja
 from app.services.prestamos import LAMINA, registrar_prestamo
-from app.services.productos import nuevo_producto_en_bodega
+from app.services.productos import calidad_efectiva, nuevo_producto_en_bodega
 from app.services.seccionados import DESARROLLO_40, FACTOR_COLONIAL, LAMINA_LISA, PIEZAS_POR_CONVERSION, SECCIONES_POR_TIPO_PRODUCTO
 
 # Regla física de los productos "seccionados": el ancho del rollo se divide
@@ -83,18 +83,6 @@ def _calibre_identidad(calibre: str | None) -> str:
     texto = (calibre or "").strip()
     coincidencia = re.search(r"\(([^)]+)\)", texto)
     return coincidencia.group(1).strip() if coincidencia else texto
-
-
-def _calidad_efectiva(calidad: str | None, codigo: str) -> str:
-    """Mismo criterio que ya usa el frontend para la columna Calidad de TEJA
-    (`esSegundaPorCodigo` en src/Utils/teja.ts): si el producto no trae
-    `calidad` explícita — el catálogo cargado por Excel nunca la trae — se
-    deriva de si su código empieza por "2T". El stock que genera Producción
-    siempre trae `calidad` explícita (el schema la exige), así que este
-    respaldo solo entra en juego al comparar contra productos del catálogo."""
-    if calidad:
-        return calidad
-    return "segunda" if (codigo or "").strip().upper().startswith("2T") else "primera"
 
 
 def _longitud_desde_codigo(codigo: str) -> float | None:
@@ -326,7 +314,7 @@ def _buscar_producto_existente(
             if (
                 normalizar_modelo_teja(candidato.referencia) == modelo_nuevo
                 and _calibre_identidad(candidato.calibre) == calibre_nuevo
-                and _calidad_efectiva(candidato.calidad, candidato.codigo) == item_stock.calidad
+                and calidad_efectiva(candidato.calidad, candidato.codigo) == item_stock.calidad
                 and _misma_longitud(_longitud_efectiva(candidato.metros_por_unidad, candidato.codigo), metros)
             ):
                 return candidato

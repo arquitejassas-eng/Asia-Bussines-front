@@ -9,7 +9,7 @@ import {
 } from "../Utils/produccion";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { coincideKilos, kilosBuscados } from "../Utils/kilos";
-import { modeloEnDescripcion, normalizarModeloTeja } from "../Utils/teja";
+import { calibreDeCodigoRollo, modeloEnDescripcion, normalizarModeloTeja, valorCalibre } from "../Utils/teja";
 
 // Refresco automático de solicitudes pendientes / historial de producción.
 // Más espaciado que el resto de pantallas (10 s): el historial completo de
@@ -369,6 +369,9 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     // El modelo sale solo de la línea ("...ARQUITECTONICA..." -> ARQUITECTONICA).
     const modeloDeLinea = modeloEnDescripcion(solicitud.descripcion);
     if (modeloDeLinea) setModelo(modeloDeLinea);
+    // El espesor sale del rollo de la línea (LR30020,43 -> 0,43).
+    const calibreDeLinea = calibreDeCodigoRollo(solicitud.codigoInterno);
+    if (calibreDeLinea) setCalibreLote(calibreDeLinea);
     // Las cotizaciones importadas guardan la línea en METROS (cantidad =
     // metros de "SALE", medida = 1 -- ver importar_cotizaciones.py): copiar
     // esa cantidad la volvía "83.7 tejas" y el backend la rechazaba. Solo se
@@ -672,6 +675,16 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     if (tipoProducto !== "lamina_lisa" && !modelo.trim()) return "Indica el modelo del producto fabricado.";
     if (tipoProducto === "teja" && !calibreLote.trim()) {
       return "Indica el calibre — es obligatorio para identificar y consolidar correctamente el stock de TEJA.";
+    }
+    // El espesor escrito tiene que ser el de los rollos usados.
+    const espesor = valorCalibre(calibreLote);
+    if (espesor != null) {
+      for (const { rollo } of rollosSeleccionados) {
+        const delRollo = calibreDeCodigoRollo(rollo.codigoInterno);
+        if (delRollo && valorCalibre(delRollo) !== espesor) {
+          return `El rollo ${rollo.identificadorRollo} es de ${delRollo}: el espesor no puede ser ${calibreLote.trim()}.`;
+        }
+      }
     }
     // Para caballetes, medidaProducto se deriva sola de la longitud (ver el
     // useEffect que las sincroniza) — la longitud se valida más abajo, con
