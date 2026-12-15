@@ -1968,7 +1968,12 @@ def _partir_linea(item: ApartadoItem, cantidad: float, nueva_id: int) -> Apartad
         descripcion=_cantidad_en_descripcion(item.descripcion, item.cantidad, cantidad),
         cantidad=cantidad, medida=item.medida, producto_id=item.producto_id, stock_descontado=item.stock_descontado,
         tipo_producto=item.tipo_producto, empresa_material=item.empresa_material, hay_fisico=item.hay_fisico,
+        # Lo de Siigo: mismo producto y precio por kilo/unidad; los kilos se reparten.
+        siigo_producto=item.siigo_producto, precio=item.precio, siigo_incluido=item.siigo_incluido, orden=item.orden,
     )
+    if item.siigo_cantidad is not None:
+        copia.siigo_cantidad = round(item.siigo_cantidad * proporcion, 4)
+        item.siigo_cantidad = round(item.siigo_cantidad - copia.siigo_cantidad, 4)
     if item.metros_requeridos is not None:
         copia.metros_requeridos = round(item.metros_requeridos * proporcion, 2)
         item.metros_requeridos = round(item.metros_requeridos - copia.metros_requeridos, 2)

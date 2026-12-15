@@ -1195,6 +1195,13 @@ def separar_apartado(
     encargada de la bodega solo puede con producción terminada. Devuelve la
     cotización nueva."""
     nueva = srv.separar_apartado(db, apartado_id, datos, usuario)
+    # Pasó a una cotización que ya está en Siigo (otra bodega, mismo número):
+    # el cobro se pasa con las líneas, en las dos de Siigo. A un número nuevo
+    # no: solo se dividió el despacho y Siigo sigue cobrando en la original.
+    original = db.get(Apartado, apartado_id)
+    if nueva.siigo_id and original is not None and original.siigo_id and original.siigo_id != nueva.siigo_id:
+        siigo_cotizacion.sincronizar(db, original, usuario)
+        siigo_cotizacion.sincronizar(db, nueva, usuario)
     db.commit(); db.refresh(nueva)
     return _con_faltantes(db, [nueva])[0]
 
