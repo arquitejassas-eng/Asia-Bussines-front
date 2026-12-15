@@ -371,9 +371,10 @@ def _cotizaciones_que_reservan(db: Session, *, bodega_id: int | None, filtro) ->
 
 
 # Quién se queda primero con el material: las que ya se enviaron a producción
-# (por fecha), después las que siguen en "Apartado" (por fecha). Estar creada
-# antes no hace dueña: la que se va primero a producción se lo lleva.
-ORDEN_DE_RESERVA = (case((Apartado.estado == EstadoApartado.APARTADO, 1), else_=0), Apartado.fecha_creacion, Apartado.id)
+# (en el orden en que se enviaron), después las que siguen en "Apartado" (por
+# fecha). Estar creada antes no hace dueña: la que se va primero se lo lleva.
+ORDEN_DE_RESERVA = (case((Apartado.estado == EstadoApartado.APARTADO, 1), else_=0),
+                    func.coalesce(Apartado.fecha_enviado_a_produccion, Apartado.fecha_creacion), Apartado.fecha_creacion, Apartado.id)
 
 
 def _items_activos_en_orden(db: Session, *, bodega_id: int | None, filtro) -> list[ApartadoItem]:
@@ -424,10 +425,26 @@ def _repartir_lamina(items: list[ApartadoItem], fisico: float) -> dict[int, floa
 
 
 def cobertura_producto(db: Session, *, producto: Producto) -> dict[int, float]:
-    """Unidades realmente cubiertas de cada ítem POR_STOCK activo del producto."""
+    """Unidades realmente cubiertas de cada ítem POR_STOCK activo del producto.
+    Las ya enviadas a producción se cubren primero (por fecha); las que siguen
+    en "Apartado" NO se adueñan del material entre ellas: cada una se cubre con
+    lo que dejan las enviadas, sin importar si es vieja o nueva (igual que los
+    cortes de lámina). La que se envía primero a producción se lo lleva."""
     items = _items_activos_en_orden(db, bodega_id=producto.bodega_id,
                                     filtro=(ApartadoItem.producto_id == producto.id) & ApartadoItem.hay_fisico.is_(False))
-    return _repartir_en_orden(items, lambda it: 0 if it.stock_descontado else it.cantidad, float(producto.stock))
+    pendiente = lambda it: 0 if it.stock_descontado else it.cantidad
+    enviadas = [it for it in items if it.apartado.estado != EstadoApartado.APARTADO]
+    cubierto = _repartir_en_orden(enviadas, pendiente, float(producto.stock))
+    libre = max(float(producto.stock) - sum(cubierto.values()), 0.0)
+    usado: dict[int, float] = {}
+    for item in items:
+        if item.id in cubierto:
+            continue
+        # Las líneas de una misma cotización sí suman entre ellas.
+        resta = max(libre - usado.get(item.apartado_id, 0.0), 0.0)
+        cubierto[item.id] = round(min(max(float(pendiente(item)), 0.0), resta), 2)
+        usado[item.apartado_id] = usado.get(item.apartado_id, 0.0) + cubierto[item.id]
+    return cubierto
 
 
 def faltantes_apartado(db: Session, apartado: Apartado) -> list[str]:
@@ -2377,6 +2394,7 @@ def enviar_a_produccion(db: Session, apartado_id: int, usuario: Usuario) -> Apar
     # Se revisa como ya enviada: pasa adelante de las que siguen en "Apartado"
     # aunque sean más antiguas. Si no se puede, no se guarda nada (sin commit).
     apartado.estado = EstadoApartado.ENVIADO_A_PRODUCCION
+    apartado.fecha_enviado_a_produccion = datetime.now(timezone.utc)
     db.flush()
     # Si lo que falta ya viene en camino hacia la bodega, se puede enviar:
     # Planta la produce cuando llegue.
