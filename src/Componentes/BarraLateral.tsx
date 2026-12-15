@@ -5,6 +5,7 @@ import { TrasladosRollosContexto } from "./AvisosTrasladosRollos";
 import { AlertasImportacionContexto, ProductosSinCodigoContexto } from "./AvisosProductosSinCodigo";
 import { PedirMaterialContexto, totalesPorCodigo } from "./AvisosPedirMaterial";
 import SelectorBodega from "./SelectorBodega";
+import { EMPRESAS } from "../Utils/empresas";
 import "../Style/Barralateral.css";
 
 type Sesion = { rol?: string; bodegaNombre?: string; bodegaId?: number | null; bodegas?: { id: number; nombre: string }[]; permisos?: string[] } | null | undefined;
@@ -61,6 +62,11 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
   const rutaPedir = esAdminInventario ? "/admin-inventario" : "/bodegas";
   const formato = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 2 });
   const totales = totalesPorCodigo([...cotizacionesPorPedir, ...yaPedidas]);
+  // En la misma bodega hay de la otra empresa: se puede prestar en vez de pedir traslado.
+  const deLaOtraEmpresa = (l: { otraEmpresa: string; otraEmpresaAqui: number; unidad: "m" | "und" }, bodega: string) =>
+    l.otraEmpresa && l.otraEmpresaAqui > 0.005
+      ? <em className="barra-pedir-otra">En {bodega || "tu bodega"} hay {formato(l.otraEmpresaAqui)}{l.unidad === "m" ? " m" : ""} de {EMPRESAS[l.otraEmpresa] || l.otraEmpresa} (otra empresa)</em>
+      : null;
   const dondeHay = (detalle: string) => {
     const donde = detalle.match(/\(([^)]*)\)/)?.[1];
     return donde ? `Hay en ${donde.replace(/^hay en /, "")}` : "No hay en otra bodega";
@@ -143,6 +149,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                           Faltan {formato(t.falta)}{u} para {t.cotizaciones.join(", ")}
                           {t.yaPedido > 0.005 ? ` · ya pediste ${formato(t.yaPedido)}${u}` : ""} · {dondeHay(t.detalle)}
                         </span>
+                        {deLaOtraEmpresa(t, t.bodegaNombre)}
                       </li>
                     );
                   })}
@@ -164,6 +171,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                           {dondeHay(l.detalle)}
                           {l.porPedir > 0.005 && l.yaPedido > 0 ? ` · ya pediste ${formato(l.yaPedido)}` : ""}
                         </span>
+                        {deLaOtraEmpresa(l, c.bodegaNombre)}
                       </li>
                     ))}
                   </ul>

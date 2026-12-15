@@ -411,3 +411,6 @@
   font-weight: 700;
   color: #F2B8A0;
 }
+
+/* «En maxitejas hay 600 de Arquitejas (otra empresa)»: se puede prestar en vez de pedir traslado. */
+.barra-pedir-otra { display: block; margin-top: 0.15rem; font-style: normal; font-weight: 600; color: #1F5F8B; }

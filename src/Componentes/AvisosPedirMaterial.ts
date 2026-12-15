@@ -5,6 +5,8 @@ import { createContext } from "react";
  * Sale de /apartados/esperando-material. */
 export type LineaPorPedir = {
   codigo: string; empresa: string; unidad: "m" | "und"; falta: number; yaPedido: number; porPedir: number; detalle: string;
+  /** Lo libre de la OTRA empresa en la misma bodega (se puede prestar en vez de pedir traslado). */
+  otraEmpresa: string; otraEmpresaAqui: number;
 };
 export type CotizacionPorPedir = {
   id: number; numeroCotizacion: string; cliente: string; estado: string; lineas: LineaPorPedir[]; porPedir: boolean;
@@ -21,6 +23,7 @@ export function cotizacionPorPedirDesdeApi(c: Record<string, unknown>): Cotizaci
       codigo: String(l.codigo ?? ""), empresa: String(l.empresa ?? ""), unidad: l.unidad === "m" ? "m" : "und",
       falta: Number(l.falta ?? 0), yaPedido: Number(l.ya_pedido ?? 0), porPedir: Number(l.por_pedir ?? 0),
       detalle: String(l.detalle ?? ""),
+      otraEmpresa: String(l.otra_empresa ?? ""), otraEmpresaAqui: Number(l.otra_empresa_aqui ?? 0),
     })),
   };
 }
@@ -33,6 +36,7 @@ export const MARGEN_SUGERIDO = 0.2;
 export type TotalPorPedir = {
   codigo: string; empresa: string; unidad: "m" | "und"; falta: number; yaPedido: number; porPedir: number;
   sugerido: number; cotizaciones: string[]; detalle: string; bodegaId: number; bodegaNombre: string;
+  otraEmpresa: string; otraEmpresaAqui: number;
 };
 
 export function totalesPorCodigo(cotizaciones: CotizacionPorPedir[]): TotalPorPedir[] {
@@ -42,7 +46,8 @@ export function totalesPorCodigo(cotizaciones: CotizacionPorPedir[]): TotalPorPe
       // Por bodega: Admin Inventario ve las de todas, y cada una pide lo suyo.
       const clave = `${c.bodegaId}|${l.codigo}|${l.empresa}|${l.unidad}`;
       const t = porClave.get(clave) ?? { codigo: l.codigo, empresa: l.empresa, unidad: l.unidad, falta: 0, yaPedido: 0,
-        porPedir: 0, sugerido: 0, cotizaciones: [], detalle: l.detalle, bodegaId: c.bodegaId, bodegaNombre: c.bodegaNombre };
+        porPedir: 0, sugerido: 0, cotizaciones: [], detalle: l.detalle, bodegaId: c.bodegaId, bodegaNombre: c.bodegaNombre,
+        otraEmpresa: l.otraEmpresa, otraEmpresaAqui: l.otraEmpresaAqui };
       t.falta += l.falta; t.yaPedido += l.yaPedido; t.porPedir += l.porPedir;
       if (!t.cotizaciones.includes(c.numeroCotizacion)) t.cotizaciones.push(c.numeroCotizacion);
       porClave.set(clave, t);

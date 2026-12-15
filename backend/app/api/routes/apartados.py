@@ -84,6 +84,26 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
     # quedaban "cubiertas" aunque faltaban 57.
     viene_libre: dict[tuple, float] = {}
     pedido_libre: dict[tuple, float] = {}
+    # Lo libre de la OTRA empresa en la misma bodega: no se pide traslado si
+    # se puede usar (préstamo entre empresas); el aviso lo dice.
+    otra_aqui: dict[tuple, tuple[str, float]] = {}
+
+    def de_la_otra_empresa(bodega_id: int, codigo: str, empresa: str, es_rollo: bool) -> tuple[str, float]:
+        clave = (bodega_id, codigo, empresa, es_rollo)
+        if clave not in otra_aqui:
+            otra = {"AR": "ABG", "ABG": "AR"}.get(empresa, "")
+            libre = 0.0
+            if otra and es_rollo:
+                libre = srv._libre_por_bodega_codigos(db, {(codigo, otra)}).get((codigo, otra), {}).get(bodega_id, 0.0)
+            elif otra:
+                producto = db.query(Producto).filter(Producto.bodega_id == bodega_id, Producto.codigo == codigo,
+                                                     Producto.empresa == otra).first()
+                if producto is not None:
+                    libre = float(producto.stock or 0) - srv.cantidad_reservada_producto(
+                        db, bodega_id=bodega_id, producto_id=producto.id)
+            otra_aqui[clave] = (otra, round(libre, 2) if libre > 0.005 else 0.0)
+        return otra_aqui[clave]
+
     resultado = []
     for apartado in apartados:
         por_codigo: dict[tuple, float] = {}
@@ -110,7 +130,9 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
             ya_pedido = round(min(sin_camino, pedido_libre[clave]), 2)
             pedido_libre[clave] = round(pedido_libre[clave] - ya_pedido, 2)
             texto = next((t for t in textos.get(apartado.id, []) if f" de {codigo}" in t), f"faltan {sin_camino:g} de {codigo}")
+            otra, libre_otra = de_la_otra_empresa(apartado.bodega_id, codigo, empresa, es_rollo)
             lineas.append({
+                "otra_empresa": otra if libre_otra > 0 else "", "otra_empresa_aqui": libre_otra,
                 "codigo": codigo, "empresa": empresa, "unidad": "m" if es_rollo else "und", "falta": sin_camino,
                 "ya_pedido": ya_pedido, "por_pedir": round(max(sin_camino - ya_pedido, 0), 2),
                 "pedido_total": pedido[clave],
