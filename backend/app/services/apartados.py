@@ -122,6 +122,30 @@ def linea_del_rollo_para_cotizacion(db: Session, rollo_id: int, numero_cotizacio
     return item
 
 
+def cortes_de_la_cotizacion(db: Session, *, bodega_id: int, codigo_interno: str, numero_cotizacion: str,
+                            empresa: str = "") -> list[ApartadoItem]:
+    """Las líneas de corte (no rollo completo) de esa cotización en esa bodega,
+    de ese código y sin nada producido: si se pide un rollo de aquí para esa
+    misma cotización, es porque se va a fabricar en la otra bodega. Sus metros
+    no frenan el traslado y, al recibir el rollo, las líneas se van con él."""
+    numero = numero_sin_empresa((numero_cotizacion or "").strip())
+    if not numero:
+        return []
+    filtro = ApartadoItem.codigo_interno == codigo_interno
+    if empresa:
+        filtro = filtro & func.coalesce(EMPRESA_DE_LINEA, "").in_((empresa, "", AMBAS_EMPRESAS))
+    items = (
+        db.query(ApartadoItem).join(Apartado, Apartado.id == ApartadoItem.apartado_id)
+        .filter(Apartado.bodega_id == bodega_id, Apartado.estado.in_(ESTADOS_RESERVA_ACTIVA),
+                ApartadoItem.modalidad == ModalidadApartado.POR_ROLLO, ApartadoItem.rollo_id.is_(None), filtro)
+        .all()
+    )
+    return [it for it in items
+            if numero_sin_empresa(it.apartado.numero_cotizacion) == numero
+            and (it.metros_consumidos or 0) <= 0.005 and not it.producciones
+            and (it.metros_requeridos or 0) > 0.005]
+
+
 def mover_linea_a_bodega(db: Session, item: ApartadoItem, bodega_id: int) -> Apartado:
     """El rollo de una línea de rollo completo llegó a otra bodega por un
     traslado para esa misma cotización: la línea pasa a la parte de la

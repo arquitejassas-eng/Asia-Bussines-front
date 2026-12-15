@@ -13,7 +13,7 @@ from app.models.solicitud import ESTADOS_TRASLADO_EN_CURSO, EstadoSolicitud, Sol
 from app.models.usuario import Usuario
 from app.schemas.bodegas import SolicitudCrear
 from app.services.apartados import (
-    bloquear_rollos_codigo, exigir_rollo_libre, linea_del_rollo_para_cotizacion, mover_linea_a_bodega,
+    bloquear_rollos_codigo, cortes_de_la_cotizacion, exigir_rollo_libre, linea_del_rollo_para_cotizacion, mover_linea_a_bodega,
     validar_reserva_producto, validar_reserva_rollos,
 )
 from app.services.productos import nuevo_producto_en_bodega
@@ -38,6 +38,18 @@ def _rollo_bloqueado_con_su_codigo(db: Session, rollo_id: int, numero_cotizacion
     linea = linea_del_rollo_para_cotizacion(db, rollo.id, numero_cotizacion)
     exigir_rollo_libre(db, rollo, item_id=linea.id if linea else None)
     return rollo, rollos_codigo, linea
+
+
+def _reserva_propia(db: Session, rollo: Rollo, linea, numero_cotizacion: str | None) -> float:
+    """Metros apartados aquí para la MISMA cotización para la que se pide el
+    rollo: el rollo completo que ella vendió o sus cortes (se van a fabricar
+    en la bodega que lo pide). Esos no frenan el traslado."""
+    if linea is not None:
+        return rollo.metros_disponibles
+    cortes = cortes_de_la_cotizacion(db, bodega_id=rollo.bodega_id, codigo_interno=rollo.codigo_interno,
+                                     numero_cotizacion=numero_cotizacion or "", empresa=rollo.empresa or "")
+    pendiente = sum((it.metros_requeridos or 0) - (it.metros_consumidos or 0) for it in cortes)
+    return round(min(max(pendiente, 0.0), rollo.metros_disponibles), 2)
 
 
 def crear_solicitud_transferencia(
@@ -68,7 +80,7 @@ def crear_solicitud_transferencia(
                 db, bodega_id=rollo.bodega_id, codigo_interno=rollo.codigo_interno,
                 metros_salen=rollo.metros_disponibles, rollos_codigo=rollos_codigo, empresa=rollo.empresa or "",
                 # El de su misma cotización sale de la reserva de esa cotización.
-                metros_reserva_propia=rollo.metros_disponibles if linea else 0.0, apartado_item_id=linea.id if linea else None,
+                metros_reserva_propia=_reserva_propia(db, rollo, linea, datos.numero_cotizacion), apartado_item_id=linea.id if linea else None,
             )
         if db.query(Solicitud.id).filter(
             Solicitud.rollo_id == rollo.id, Solicitud.estado == EstadoSolicitud.PENDIENTE
@@ -149,7 +161,7 @@ def aceptar_solicitud_transferencia(
             validar_reserva_rollos(
                 db, bodega_id=rollo.bodega_id, codigo_interno=rollo.codigo_interno,
                 metros_salen=rollo.metros_disponibles, rollos_codigo=rollos_codigo, empresa=rollo.empresa or "",
-                metros_reserva_propia=rollo.metros_disponibles if linea else 0.0, apartado_item_id=linea.id if linea else None,
+                metros_reserva_propia=_reserva_propia(db, rollo, linea, solicitud.numero_cotizacion or ""), apartado_item_id=linea.id if linea else None,
             )
         solicitud.cantidad = rollo.metros_disponibles
     else:
@@ -215,11 +227,17 @@ def recibir_solicitud(db: Session, solicitud_id: int, usuario: Usuario) -> Solic
         rollo = db.query(Rollo).filter(Rollo.id == solicitud.rollo_id).with_for_update().first()
         if rollo is None or rollo.bodega_id != solicitud.bodega_propietaria_id:
             raise HTTPException(status_code=400, detail="El rollo ya no está en la bodega de donde salió.")
-        rollo.bodega_id = solicitud.bodega_solicitante_id
         # Trasladado para despachar su cotización desde aquí: la línea viene con el rollo.
+        origen = rollo.bodega_id
+        rollo.bodega_id = solicitud.bodega_solicitante_id
         linea = linea_del_rollo_para_cotizacion(db, rollo.id, solicitud.numero_cotizacion or "")
         if linea is not None:
             mover_linea_a_bodega(db, linea, solicitud.bodega_solicitante_id)
+        else:
+            # Pedido para fabricar allá los cortes de esa cotización: sus líneas se van con el rollo.
+            for corte in cortes_de_la_cotizacion(db, bodega_id=origen, codigo_interno=rollo.codigo_interno,
+                                                 numero_cotizacion=solicitud.numero_cotizacion or "", empresa=rollo.empresa or ""):
+                mover_linea_a_bodega(db, corte, solicitud.bodega_solicitante_id)
         descripcion = f"{rollo.descripcion} (rollo {rollo.identificador_rollo})"
     else:
         producto_origen = _producto_de(db, solicitud, solicitud.bodega_propietaria_id)
