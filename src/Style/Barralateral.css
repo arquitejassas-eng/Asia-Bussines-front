@@ -29,6 +29,10 @@
   top: 0;
   height: 100vh;
   overflow: hidden; /* el scroll vive dentro de .barra-nav */
+  /* Por encima del contenido (buscadores fijos con z-index): si no, tapaban
+     el aviso «Pide material» y su ✕ no recibía el clic. Las ventanas
+     emergentes (z-index 50+) siguen quedando encima. */
+  z-index: 40;
 }
 
 .barra-marca {

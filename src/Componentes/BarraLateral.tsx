@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ApartadosPorEnviarContexto } from "./AvisosApartados";
 import { TrasladosRollosContexto } from "./AvisosTrasladosRollos";
@@ -41,6 +41,18 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
   const alertasImportacion = useContext(AlertasImportacionContexto);
   const pedirMaterial = useContext(PedirMaterialContexto);
   const [verPedir, setVerPedir] = useState(false);
+  const pedirRef = useRef<HTMLDivElement>(null);
+  // El aviso abierto se cierra con Esc o tocando fuera de él.
+  useEffect(() => {
+    if (!verPedir) return;
+    const alTecla = (e: KeyboardEvent) => { if (e.key === "Escape") setVerPedir(false); };
+    const alTocar = (e: PointerEvent) => {
+      if (pedirRef.current && !pedirRef.current.contains(e.target as Node)) setVerPedir(false);
+    };
+    document.addEventListener("keydown", alTecla);
+    document.addEventListener("pointerdown", alTocar);
+    return () => { document.removeEventListener("keydown", alTecla); document.removeEventListener("pointerdown", alTocar); };
+  }, [verPedir]);
   // Solo la encargada de la bodega: cotizaciones a las que les falta material que nadie ha mandado.
   const cotizacionesPorPedir = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => c.porPedir) : [];
   const yaPedidas = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => !c.porPedir) : [];
@@ -91,7 +103,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
         ))}
       </nav>
       {(cotizacionesPorPedir.length > 0 || yaPedidas.length > 0) && (
-        <div className="barra-pedir">
+        <div className="barra-pedir" ref={pedirRef}>
           <button type="button" className={`barra-pedir-boton ${cotizacionesPorPedir.length ? "" : "barra-pedir-boton-ok"}`}
             onClick={() => setVerPedir((v) => !v)} aria-expanded={verPedir}>
             {cotizacionesPorPedir.length
