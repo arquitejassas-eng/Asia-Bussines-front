@@ -605,3 +605,8 @@
 .usuarios-otras-bodegas legend { padding: 0 0.3rem; font-weight: 700; font-size: 0.85rem; }
 .usuarios-otras-bodegas p { flex-basis: 100%; margin: 0; font-size: 0.8rem; color: var(--at-muted, #7C6A56); }
 .usuarios-otras-bodegas label { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 500; }
+
+.bodegas-solicitar-empresa {
+  color: #b3261e;
+  font-weight: 800;
+}

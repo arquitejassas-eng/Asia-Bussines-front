@@ -261,6 +261,9 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
               <div className="bodegas-modal" onClick={(e) => e.stopPropagation()}>
                 <h3>
                   Solicitar {b.productoSeleccionado.codigo}
+                  {(b.productoSeleccionado as { empresa?: string }).empresa
+                    ? <> de <span className="bodegas-solicitar-empresa">{nombreEmpresa((b.productoSeleccionado as { empresa?: string }).empresa)}</span></>
+                    : null}
                   {b.productoSeleccionado.identificadorRollo
                     ? ` — rollo ${b.productoSeleccionado.identificadorRollo}`
                     : ""}
