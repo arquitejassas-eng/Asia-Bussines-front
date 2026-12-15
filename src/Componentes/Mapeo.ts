@@ -133,7 +133,7 @@ export function apartadoItemDesdeApi(i: RegistroApi) {
     productoCodigo: texto(i.producto_codigo), productoDescripcion: texto(i.producto_descripcion),
     // Producto de stock de lámina: largo de cada pieza (para decir los metros) y su tipo.
     productoMetrosPorUnidad: i.producto_metros_por_unidad == null ? null : numero(i.producto_metros_por_unidad),
-    productoTipo: texto(i.producto_tipo), productoCalibre: texto(i.producto_calibre),
+    productoTipo: texto(i.producto_tipo), productoCalibre: texto(i.producto_calibre), productoFamilia: texto(i.producto_familia),
     // Solo por rollo: "" = teja; "caballete" / "flanche" (apartan cortes × medida).
     tipoProducto: texto(i.tipo_producto),
     // Empresa del material de la línea cuando no es la de la cotización ("" = la misma).

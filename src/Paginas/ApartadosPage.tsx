@@ -86,8 +86,18 @@ function claveDeNumero(numero: string) {
 // Con coma decimal, como se escriben en las cotizaciones: 5,3 m.
 const num = (n: number | null | undefined) => (n ?? 0).toLocaleString("es-CO", { maximumFractionDigits: 2 });
 
+// La unidad de la familia del producto (Inventario → unidades): "metros" -> "m".
+function siglaUnidad(unidad: string | undefined) {
+  const u = (unidad || "").trim().toLowerCase();
+  if (!u) return "und";
+  if (u.startsWith("metro") || u === "m" || u === "mts" || u === "mt") return "m";
+  if (u.startsWith("unidad") || u === "und" || u === "un") return "und";
+  return u;
+}
+
 function cantidadLinea(it: { modalidad: string; cantidad: number; medida: number | null; metrosRequeridos: number | null; tipoProducto?: string; convertirEn?: string;
-  productoMetrosPorUnidad?: number | null; productoTipo?: string; descripcion?: string; productoDescripcion?: string }) {
+  productoMetrosPorUnidad?: number | null; productoTipo?: string; descripcion?: string; productoDescripcion?: string; productoFamilia?: string },
+  unidadPorFamilia?: Record<string, string>) {
   if (it.modalidad === "por_stock") {
     // Teja, caballete o flanche de stock: las piezas y los metros que suman
     // (cortadas, con la medida del corte).
@@ -97,7 +107,7 @@ function cantidadLinea(it: { modalidad: string; cantidad: number; medida: number
     const esLamina = /\b0\s*[.,]\s*\d{2}\b/.test(textos) && !/UPVC|PORCELANATO/.test(textos);
     const escrito = esLamina ? /\bDE\s+(\d+(?:[.,]\d+)?)\s*(?:M|MT|MTS|MTR|MTRS|METROS)\b/.exec(textos) : null;
     const largo = it.medida || it.productoMetrosPorUnidad || (escrito ? Number(escrito[1].replace(",", ".")) : 0);
-    if (!largo) return `${num(it.cantidad)} und`;
+    if (!largo) return `${num(it.cantidad)} ${siglaUnidad(unidadPorFamilia?.[it.productoFamilia || ""])}`;
     const tipo = it.productoTipo || (textos.includes("FLANCHE") ? "flanche" : textos.includes("CABALLETE") ? "caballete" : "");
     const pieza = tipo === "caballete" ? "caballete" : tipo === "flanche" ? "flanche" : "und";
     const nombre = pieza === "und" ? "und" : `${pieza}${it.cantidad === 1 ? "" : "s"}`;
@@ -690,7 +700,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       origen: ap.envioEstado === "en_camino" ? ap.bodegaNombre : ap.bodegaNombre,
       destino: destino || ap.envioDestinoNombre || "", transporta: transporta ?? ap.envioTransporta ?? "",
       fecha: formatearFechaColombia(new Date().toISOString(), false),
-      lineas: ap.items.map((it) => ({ descripcion: it.descripcion || it.productoDescripcion || it.codigoInterno || "", cantidad: cantidadLinea(it) })),
+      lineas: ap.items.map((it) => ({ descripcion: it.descripcion || it.productoDescripcion || it.codigoInterno || "", cantidad: cantidadLinea(it, almacen.unidadPorFamilia) })),
     });
   }
   async function confirmarEnvio() {
@@ -777,7 +787,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     // Con material del cliente el código lleva "MAQ<id>-": se muestra el de clasificación.
     const codigo = it.modalidad === "por_stock" ? "" : codigoReal(it.codigoInterno);
     // Solo la descripción (como en el otro aplicativo); sin ella, la cantidad y el código.
-    const texto = it.descripcion || (it.modalidad === "por_stock" ? `${cantidadLinea(it)} ${it.productoDescripcion || `producto #${it.productoId}`}` : `${cantidadLinea(it)} ${codigo || ""}`);
+    const texto = it.descripcion || (it.modalidad === "por_stock" ? `${cantidadLinea(it, almacen.unidadPorFamilia)} ${it.productoDescripcion || `producto #${it.productoId}`}` : `${cantidadLinea(it, almacen.unidadPorFamilia)} ${codigo || ""}`);
     return {
       lista, codigo,
       descripcion: descripcionResaltada(texto, codigo ? colorDeCodigo(codigo) : "otro"),
@@ -839,14 +849,14 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
         const soloCodigo = !it.descripcion || (codigo && it.descripcion.trim().toUpperCase() === codigo.toUpperCase());
         const descripcion = it.modalidad === "por_stock"
           ? (soloCodigo ? `${num(it.cantidad)} ${it.productoDescripcion || codigo}${codigo && it.productoDescripcion ? ` (${codigo})` : ""}` : it.descripcion)
-          : it.descripcion || `${cantidadLinea(it)} ${it.codigoInterno || ""}`;
+          : it.descripcion || `${cantidadLinea(it, almacen.unidadPorFamilia)} ${it.codigoInterno || ""}`;
         const detalle = [
           it.rolloId ? `Rollo completo ${it.rolloReferencia || ""}`.trim() : "",
           variasBodegas ? `Sale de ${parte.bodegaNombre}` : "",
           it.modalidad === "por_stock" && it.medida ? `CORTAR a ${num(it.medida)} m` : "",
         ].filter(Boolean).join(" · ");
         // La cantidad va aparte: muchas descripciones no la dicen (ej. "FIBRA DE VIDRIO ... DE 6").
-        const cantidad = it.rolloId ? "1 rollo" : cantidadLinea(it);
+        const cantidad = it.rolloId ? "1 rollo" : cantidadLinea(it, almacen.unidadPorFamilia);
         return { descripcion, detalle, cantidad };
       });
     let extra = { kilos: 0, lineas_sin_peso: 0, vendedor: "" };
@@ -947,7 +957,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         </>
                       ) : "Stock")}
                     </td>
-                    <td className="apartado-detalle-cantidad">{cantidadLinea(it)}</td>
+                    <td className="apartado-detalle-cantidad">{cantidadLinea(it, almacen.unidadPorFamilia)}</td>
                     <td><div className="apartado-linea-cabeza">{linea.marcas}</div></td>
                   </tr>
                 );

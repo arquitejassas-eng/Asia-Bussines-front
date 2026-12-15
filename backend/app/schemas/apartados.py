@@ -270,6 +270,7 @@ class ApartadoItemResponse(BaseModel):
     producto_metros_por_unidad: float | None = None
     producto_calibre: str = ""
     producto_tipo: str = ""
+    producto_familia: str = ""
     tipo_producto: str = ""
     # "" = material de la empresa de la cotización.
     empresa_material: str = ""

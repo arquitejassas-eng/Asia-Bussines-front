@@ -294,6 +294,11 @@ class ApartadoItem(Base):
         return (self.producto.tipo_producto or "") if self.producto is not None else ""
 
     @property
+    def producto_familia(self) -> str:
+        """Familia del producto de stock: la hoja impresa pone su unidad (metros, unidades...)."""
+        return (self.producto.familia or "") if self.producto is not None else ""
+
+    @property
     def metros_pendientes(self) -> float | None:
         """Solo tiene sentido para POR_ROLLO -- None para POR_STOCK."""
         if self.metros_requeridos is None:
