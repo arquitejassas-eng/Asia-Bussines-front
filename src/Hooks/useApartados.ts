@@ -162,6 +162,12 @@ export function factorIva(porcentaje: number | null | undefined) {
   return 1 + (porcentaje ?? 19) / 100;
 }
 
+/** Lo que trae el valor escrito de la línea: el IVA (1,19), salvo cliente
+ * EXENTO, que no lleva IVA: ahí el valor escrito es lo que paga (1). */
+export function factorDelValor(tipoCliente: string | undefined, porcentaje: number | null | undefined) {
+  return tipoCliente === "exento" ? 1 : factorIva(porcentaje);
+}
+
 export function numeroDe(valor: string | number) {
   const texto = String(valor ?? "").trim().replace(/\s|\$/g, "");
   let normal = texto;
@@ -314,7 +320,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
   function revisionPrecio(item: ItemFormulario) {
     if (!siigo.enSiigo || !item.valorLinea.trim()) return null;
     const valor = numeroDe(item.valorLinea);
-    const pagado = formulario.siigoIva ? valor : valor / factorIva(siigo.impuestos?.iva);
+    const pagado = formulario.siigoIva && formulario.tipoCliente !== "exento" ? valor : valor / factorDelValor(formulario.tipoCliente, siigo.impuestos?.iva);
     return revisarPrecioLinea(siigo.listaPrecios, item, formulario.tipoCliente as TipoCliente, pagado);
   }
   // Bodega y otras partes activas de la cotización que se está editando: si
@@ -420,7 +426,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
         // La que Planta sacó de stock en vez de producir se cobra en la línea original.
         siigoIncluido: it.siigoIncluido || (esStockEnVezDeProducir(it) && it.precio == null),
         valorLinea: it.precio == null || it.siigoCantidad == null ? ""
-          : String(Math.round(it.precio * it.siigoCantidad * factorIva(siigo.impuestos?.iva) * 100) / 100).replace(".", ","),
+          : String(Math.round(it.precio * it.siigoCantidad * factorDelValor(ap.tipoCliente, siigo.impuestos?.iva) * 100) / 100).replace(".", ","),
         siigoCantidad: it.siigoCantidad == null ? "" : String(it.siigoCantidad), siigoCantidadManual: it.siigoCantidad != null,
         };
       }),
@@ -986,7 +992,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
             // entre la cantidad (6 decimales, así el total da exacto). Un 0
             // escrito vale (ej. un traslado sin valor); vacío es que falta.
             precio: i.valorLinea.trim() && numeroDe(i.siigoCantidad) > 0
-              ? Math.round(numeroDe(i.valorLinea) / factorIva(siigo.impuestos?.iva) / numeroDe(i.siigoCantidad) * 1e6) / 1e6 : null,
+              ? Math.round(numeroDe(i.valorLinea) / factorDelValor(formulario.tipoCliente, siigo.impuestos?.iva) / numeroDe(i.siigoCantidad) * 1e6) / 1e6 : null,
             siigo_cantidad: numeroDe(i.siigoCantidad) > 0 ? numeroDe(i.siigoCantidad) : null,
             siigo_incluido: Boolean(i.siigoIncluido),
           };

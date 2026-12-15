@@ -1,5 +1,5 @@
 import { NOMBRE_UNIDAD, type CentroCostoSiigo, type ClienteSiigo, type ProductoSiigo, type VendedorSiigo } from "../Hooks/useSiigoCotizacion";
-import { factorIva, numeroDe } from "../Hooks/useApartados";
+import { factorDelValor, numeroDe } from "../Hooks/useApartados";
 import "../Style/Siigo.css";
 
 // Lo de Siigo dentro del formulario de cotización: el aviso de qué pasa al
@@ -12,6 +12,7 @@ const cantidad = (valor: number) => valor.toLocaleString("es-CO", { maximumFract
 
 type FormularioSiigo = {
   empresa: string; clienteIdentificacion: string; siigoVendedor: string; siigoCentroCosto: string; siigoIva: boolean; siigoRetefuente: boolean;
+  tipoCliente?: string;
   items: { valorLinea: string; siigoCantidad?: string; siigoUnidad?: string; siigoKilos?: number | null; siigoIncluido?: boolean }[];
 };
 
@@ -139,11 +140,11 @@ export function ResumenSiigo({ formulario, porcentajes }: {
   // Lo que escribió el vendedor trae el IVA: el subtotal es sin él (y sin
   // IVA marcado, el cliente paga solo el subtotal).
   const conIva = formulario.items.reduce((suma, i) => suma + (i.siigoIncluido ? 0 : numeroDe(i.valorLinea)), 0);
-  const subtotal = conIva / factorIva(porcentajes?.iva);
+  const subtotal = conIva / factorDelValor(formulario.tipoCliente, porcentajes?.iva);
   const kilos = kilosTotales(formulario.items);
   if (!(subtotal > 0) && !(kilos.total > 0)) return null;
   const pctIva = porcentajes?.iva ?? 19;
-  const iva = formulario.siigoIva ? conIva - subtotal : 0;
+  const iva = formulario.siigoIva ? subtotal * pctIva / 100 : 0;
   const retencion = formulario.siigoRetefuente && porcentajes?.retefuente != null ? subtotal * porcentajes.retefuente / 100 : 0;
   return (
     <dl className="siigo-resumen" aria-label="Valor de la cotización">
@@ -242,13 +243,13 @@ export function CamposSiigoLinea({
         )}
       </div>
       <div className="siigo-linea-campo">
-        <label htmlFor={`siigo-valor-${indice}`}>Valor de la venta con IVA incluido *</label>
+        <label htmlFor={`siigo-valor-${indice}`}>{factor === 1 ? "Valor de la venta (exento, sin IVA) *" : "Valor de la venta con IVA incluido *"}</label>
         <input id={`siigo-valor-${indice}`} inputMode="decimal" placeholder="Ej. 1.114.448" value={item.valorLinea}
           onChange={(e) => actualizar("valorLinea", e.target.value)} />
       </div>
       <p className="siigo-linea-total">
         {valor > 0 && porUnidad > 0
-          ? <>{pesos(valor)} con IVA → <strong>{pesos(sinIva)} sin IVA</strong> ÷ {cantidad(numeroDe(item.siigoCantidad))} {unidad} = {pesos(porUnidad)} por {NOMBRE_UNIDAD[unidad] || unidad} sin IVA (así va a Siigo)</>
+          ? <>{factor === 1 ? <strong>{pesos(valor)} sin IVA</strong> : <>{pesos(valor)} con IVA → <strong>{pesos(sinIva)} sin IVA</strong></>} ÷ {cantidad(numeroDe(item.siigoCantidad))} {unidad} = {pesos(porUnidad)} por {NOMBRE_UNIDAD[unidad] || unidad} sin IVA (así va a Siigo)</>
           : valor === 0 && item.valorLinea.trim() ? "Sin valor: va a Siigo en $ 0." : "—"}
       </p>
     </div>
