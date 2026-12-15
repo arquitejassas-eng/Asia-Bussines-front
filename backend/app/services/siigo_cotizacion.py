@@ -118,6 +118,15 @@ def pieza_de_lamina(producto: Producto | None, descripcion: str = "") -> tuple[f
     return largo, 1 / SECCIONES_POR_TIPO_PRODUCTO.get(tipo, 1)
 
 
+def es_caballete(producto: Producto | None, descripcion: str = "") -> bool:
+    if producto is None:
+        return False
+    if producto.tipo_producto:
+        return producto.tipo_producto == "caballete"
+    todo = " ".join([descripcion or "", producto.descripcion or "", producto.familia or ""]).upper()
+    return "CABALLETE" in todo and "FLANCHE" not in todo
+
+
 def peso_por_metro(db: Session, espesor: float | None) -> float | None:
     """Kilos por metro del espesor, con 3 decimales (como la tabla del negocio)."""
     if espesor is None:
@@ -138,6 +147,10 @@ def cantidad_sugerida(db: Session, empresa: str, *, modalidad: str, codigo_inter
     None si no es lámina o no se sabe su espesor."""
     unidad_lamina = UNIDAD_POR_EMPRESA.get(empresa, "kg")
     metros: float | None = None
+    # Caballete de stock: en Siigo (centímetros) va por los metros del
+    # caballete (70 de 3 m = 210 m), no por la lámina que gasta; los kilos sí
+    # son los reales (la lámina que gasta).
+    metros_siigo: float | None = None
     espesor: float | None = None
     if modalidad == ModalidadApartado.POR_ROLLO.value:
         metros = metros_de_linea(cantidad, medida, tipo_producto)
@@ -155,6 +168,8 @@ def cantidad_sugerida(db: Session, empresa: str, *, modalidad: str, codigo_inter
             # de la lámina que usa (ver pieza_de_lamina).
             largo, fraccion = pieza
             metros = round(cantidad * largo * fraccion, 2)
+            if es_caballete(producto, descripcion):
+                metros_siigo = round(cantidad * largo, 2)
             espesor = _espesor(None, producto.calibre, producto.descripcion, descripcion)
         else:
             return {"cantidad": round(cantidad, 2), "unidad": "und", "aviso": "", "kilos": None}
@@ -170,7 +185,7 @@ def cantidad_sugerida(db: Session, empresa: str, *, modalidad: str, codigo_inter
         rollo = db.get(Rollo, rollo_id)
         kilos = float(kilos_actuales_rollo(db, rollo) or 0) or kilos if rollo is not None else kilos
     if unidad_lamina == "cm":
-        return {"cantidad": round(metros * 100, 2), "unidad": "cm", "aviso": "", "kilos": kilos}
+        return {"cantidad": round((metros_siigo or metros) * 100, 2), "unidad": "cm", "aviso": "", "kilos": kilos}
     if kilos is None:
         aviso = ("No se sabe el espesor de la línea" if espesor is None
                  else f"El espesor {espesor:.2f}".replace(".", ",") + " no está en la tabla de equivalencias")
