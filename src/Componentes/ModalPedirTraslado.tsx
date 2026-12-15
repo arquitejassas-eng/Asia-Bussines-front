@@ -22,7 +22,6 @@ export default function ModalPedirTraslado({ rollo, bodegas, alCerrar, alPedir }
   async function pedir(evento: { preventDefault: () => void }) {
     evento.preventDefault();
     if (!destino) { setError("Escoge para qué bodega es."); return; }
-    if (!cotizacion.trim() && !observaciones.trim()) { setError("Escribe para qué cotización es o el motivo del pedido."); return; }
     setEnviando(true); setError("");
     try {
       await api.post("/bodegas/solicitudes", {
@@ -60,11 +59,11 @@ export default function ModalPedirTraslado({ rollo, bodegas, alCerrar, alPedir }
           </select>
         </label>
         <label>
-          Para la cotización
+          Para la cotización (opcional)
           <input value={cotizacion} onChange={(e) => setCotizacion(e.target.value)} maxLength={32} placeholder="Ej. 4119" />
         </label>
         <label>
-          Motivo (si no es para una cotización)
+          Motivo (opcional)
           <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} />
         </label>
         {error && <p className="rollos-error" role="alert">{error}</p>}

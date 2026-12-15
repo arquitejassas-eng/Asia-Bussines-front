@@ -32,7 +32,6 @@ export default function ModalPedirProducto({ producto, bodegas, alCerrar, alPedi
     if (!destino) { setError("Escoge para qué bodega es."); return; }
     if (!(numero > 0)) { setError("Escribe la cantidad."); return; }
     if (numero > hay) { setError(`${origen} tiene ${hay} de ${EMPRESAS[empresa] || empresa}.`); return; }
-    if (!cotizacion.trim() && !observaciones.trim()) { setError("Escribe para qué cotización es o el motivo del pedido."); return; }
     setEnviando(true); setError("");
     try {
       // El resumen no trae el producto de cada bodega: se busca por código, bodega y empresa.
@@ -81,11 +80,11 @@ export default function ModalPedirProducto({ producto, bodegas, alCerrar, alPedi
           <input value={cantidad} onChange={(e) => setCantidad(e.target.value)} inputMode="decimal" />
         </label>
         <label>
-          Para la cotización
+          Para la cotización (opcional)
           <input value={cotizacion} onChange={(e) => setCotizacion(e.target.value)} maxLength={32} placeholder="Ej. 4119" />
         </label>
         <label>
-          Motivo (si no es para una cotización)
+          Motivo (opcional)
           <textarea value={observaciones} onChange={(e) => setObservaciones(e.target.value)} rows={2} />
         </label>
         {error && <p className="rollos-error" role="alert">{error}</p>}

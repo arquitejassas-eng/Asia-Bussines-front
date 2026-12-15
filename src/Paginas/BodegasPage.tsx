@@ -304,7 +304,7 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                     readOnly={Boolean(b.productoSeleccionado.rolloId)}
                   />
 
-                  <label>Para la cotización</label>
+                  <label>Para la cotización (opcional)</label>
                   <input
                     aria-label="Número de cotización"
                     type="text"
@@ -314,7 +314,7 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                     placeholder="Ej: 3950"
                   />
 
-                  <label>Motivo (si no es para una cotización)</label>
+                  <label>Motivo (opcional)</label>
                   <textarea
                     aria-label="Motivo del pedido"
                     rows={2}

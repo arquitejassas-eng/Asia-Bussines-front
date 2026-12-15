@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ApartadosPorEnviarContexto } from "./AvisosApartados";
 import { TrasladosRollosContexto } from "./AvisosTrasladosRollos";
 import { AlertasImportacionContexto, ProductosSinCodigoContexto } from "./AvisosProductosSinCodigo";
-import { PedirMaterialContexto } from "./AvisosPedirMaterial";
+import { PedirMaterialContexto, totalesPorCodigo } from "./AvisosPedirMaterial";
 import SelectorBodega from "./SelectorBodega";
 import "../Style/Barralateral.css";
 
@@ -45,6 +45,11 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
   const cotizacionesPorPedir = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => c.porPedir) : [];
   const yaPedidas = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => !c.porPedir) : [];
   const formato = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 2 });
+  const totales = totalesPorCodigo([...cotizacionesPorPedir, ...yaPedidas]);
+  const dondeHay = (detalle: string) => {
+    const donde = detalle.match(/\(([^)]*)\)/)?.[1];
+    return donde ? `Hay en ${donde.replace(/^hay en /, "")}` : "No hay en otra bodega";
+  };
   const modulosVisibles = MODULOS.filter((modulo) => (modulo.permiso
     ? (sesion?.permisos || []).includes(modulo.permiso)
     : !modulo.roles || modulo.roles.includes(sesion?.rol ?? "")));
@@ -103,6 +108,28 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                 A estas cotizaciones les falta material en tu bodega y nadie lo ha mandado. Pídelo en
                 <strong> Bodegas</strong> (Solicitar) a la bodega que lo tiene; escribe el número de la cotización al pedirlo.
               </p>
+              <div className="barra-pedir-totales">
+                <strong>Total por código</strong>
+                <ul>
+                  {totales.map((t) => {
+                    const u = t.unidad === "m" ? " m" : "";
+                    return (
+                      <li key={t.codigo + t.empresa + t.unidad} className={t.porPedir > 0.005 ? "" : "barra-pedir-total-ok"}>
+                        <div>
+                          <strong>{t.codigo}</strong>{" · "}
+                          {t.porPedir > 0.005
+                            ? <>pide <strong>{formato(t.porPedir)}{u}</strong> · sugerido <strong>{formato(t.sugerido)}{u}</strong></>
+                            : <>ya pedido todo</>}
+                        </div>
+                        <span>
+                          Faltan {formato(t.falta)}{u} para {t.cotizaciones.join(", ")}
+                          {t.yaPedido > 0.005 ? ` · ya pediste ${formato(t.yaPedido)}${u}` : ""} · {dondeHay(t.detalle)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
               {[...cotizacionesPorPedir, ...yaPedidas].map((c) => (
                 <div key={c.id} className={`barra-pedir-cot ${c.porPedir ? "" : "barra-pedir-cot-ok"}`}>
                   <div><strong>{c.numeroCotizacion}</strong> · {c.cliente || "sin cliente"}</div>
@@ -113,7 +140,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                           ? <>Pide <strong>{formato(l.porPedir)}{l.unidad === "m" ? " m" : ""}</strong> de {l.codigo}</>
                           : <>Ya pediste {formato(l.yaPedido)}{l.unidad === "m" ? " m" : ""} de {l.codigo}: falta que la otra bodega lo despache</>}
                         <span>
-                          {(() => { const donde = l.detalle.match(/\(([^)]*)\)/)?.[1]; return donde ? `Hay en ${donde.replace(/^hay en /, "")}` : "No hay en otra bodega"; })()}
+                          {dondeHay(l.detalle)}
                           {l.porPedir > 0.005 && l.yaPedido > 0 ? ` · ya pediste ${formato(l.yaPedido)}` : ""}
                         </span>
                       </li>

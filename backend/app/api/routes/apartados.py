@@ -78,6 +78,12 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
     textos = srv.faltantes_de_apartados(db, apartados, detalle)
     viene: dict[tuple, float] = {}
     pedido: dict[tuple, float] = {}
+    # Lo que viene y lo ya pedido de un código se reparte UNA vez entre las
+    # cotizaciones (de la más vieja a la más nueva): antes se restaba entero a
+    # cada una y, con 30 pedidos para dos cotizaciones de 30 y 27, las dos
+    # quedaban "cubiertas" aunque faltaban 57.
+    viene_libre: dict[tuple, float] = {}
+    pedido_libre: dict[tuple, float] = {}
     resultado = []
     for apartado in apartados:
         por_codigo: dict[tuple, float] = {}
@@ -95,13 +101,19 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
                 if empresa and empresa != srv.AMBAS_EMPRESAS:
                     pedidas = pedidas.filter(Solicitud.empresa == empresa)
                 pedido[clave] = round(float(pedidas.scalar() or 0), 2)
-            sin_camino = round(falta - viene[clave], 2)
+                viene_libre[clave], pedido_libre[clave] = viene[clave], pedido[clave]
+            cubre = min(falta, viene_libre[clave])
+            viene_libre[clave] = round(viene_libre[clave] - cubre, 2)
+            sin_camino = round(falta - cubre, 2)
             if sin_camino <= 0.005:
                 continue
+            ya_pedido = round(min(sin_camino, pedido_libre[clave]), 2)
+            pedido_libre[clave] = round(pedido_libre[clave] - ya_pedido, 2)
             texto = next((t for t in textos.get(apartado.id, []) if f" de {codigo}" in t), f"faltan {sin_camino:g} de {codigo}")
             lineas.append({
                 "codigo": codigo, "empresa": empresa, "unidad": "m" if es_rollo else "und", "falta": sin_camino,
-                "ya_pedido": pedido[clave], "por_pedir": round(max(sin_camino - pedido[clave], 0), 2),
+                "ya_pedido": ya_pedido, "por_pedir": round(max(sin_camino - ya_pedido, 0), 2),
+                "pedido_total": pedido[clave],
                 "detalle": texto.replace("faltan ", "", 1),
             })
         if lineas:
