@@ -63,9 +63,9 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
   const formato = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 2 });
   const totales = totalesPorCodigo([...cotizacionesPorPedir, ...yaPedidas]);
   // En la misma bodega hay de la otra empresa: se puede prestar en vez de pedir traslado.
-  const deLaOtraEmpresa = (l: { otraEmpresa: string; otraEmpresaAqui: number; unidad: "m" | "und" }, bodega: string) =>
+  const deLaOtraEmpresa = (l: { codigo: string; otraEmpresa: string; otraEmpresaAqui: number; unidad: "m" | "und" }, bodega: string) =>
     l.otraEmpresa && l.otraEmpresaAqui > 0.005
-      ? <em className="barra-pedir-otra">En {bodega || "tu bodega"} hay {formato(l.otraEmpresaAqui)}{l.unidad === "m" ? " m" : ""} de {EMPRESAS[l.otraEmpresa] || l.otraEmpresa} (otra empresa)</em>
+      ? <em className="barra-pedir-otra">En {bodega || "tu bodega"} hay {formato(l.otraEmpresaAqui)}{l.unidad === "m" ? " m" : ""} de {l.codigo} de {EMPRESAS[l.otraEmpresa] || l.otraEmpresa} (otra empresa)</em>
       : null;
   const dondeHay = (detalle: string) => {
     const donde = detalle.match(/\(([^)]*)\)/)?.[1];
