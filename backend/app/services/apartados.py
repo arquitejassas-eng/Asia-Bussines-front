@@ -401,7 +401,7 @@ def _repartir_en_orden(items: list[ApartadoItem], pendiente, fisico: float) -> d
     return cubierto
 
 
-def _repartir_lamina(items: list[ApartadoItem], fisico: float) -> dict[int, float]:
+def _repartir_lamina(items: list[ApartadoItem], fisico: float, por_fecha: bool = False) -> dict[int, float]:
     """Cobertura de las líneas de lámina de un código. Solo los rollos
     vendidos completos se quedan con su material (por orden de creación);
     las cotizaciones de cortes NO se bloquean entre ellas: cada una se cubre
@@ -417,14 +417,16 @@ def _repartir_lamina(items: list[ApartadoItem], fisico: float) -> dict[int, floa
     for item in items:
         if item.rollo_id is not None:
             continue
-        # Las líneas de una misma cotización sí suman entre ellas.
-        resta = max(libre - usado.get(item.apartado_id, 0.0), 0.0)
+        # Las líneas de una misma cotización sí suman entre ellas. Con
+        # por_fecha (lo que hay que pedir) suman todas: lo que falta en total.
+        grupo = 0 if por_fecha else item.apartado_id
+        resta = max(libre - usado.get(grupo, 0.0), 0.0)
         cubierto[item.id] = round(min(pendiente(item), resta), 2)
-        usado[item.apartado_id] = usado.get(item.apartado_id, 0.0) + cubierto[item.id]
+        usado[grupo] = usado.get(grupo, 0.0) + cubierto[item.id]
     return cubierto
 
 
-def cobertura_producto(db: Session, *, producto: Producto) -> dict[int, float]:
+def cobertura_producto(db: Session, *, producto: Producto, por_fecha: bool = False) -> dict[int, float]:
     """Unidades realmente cubiertas de cada ítem POR_STOCK activo del producto.
     Las ya enviadas a producción se cubren primero (por fecha); las que siguen
     en "Apartado" NO se adueñan del material entre ellas: cada una se cubre con
@@ -440,10 +442,12 @@ def cobertura_producto(db: Session, *, producto: Producto) -> dict[int, float]:
     for item in items:
         if item.id in cubierto:
             continue
-        # Las líneas de una misma cotización sí suman entre ellas.
-        resta = max(libre - usado.get(item.apartado_id, 0.0), 0.0)
+        # Las líneas de una misma cotización sí suman entre ellas. Con
+        # por_fecha (lo que hay que pedir) suman todas: lo que falta en total.
+        grupo = 0 if por_fecha else item.apartado_id
+        resta = max(libre - usado.get(grupo, 0.0), 0.0)
         cubierto[item.id] = round(min(max(float(pendiente(item)), 0.0), resta), 2)
-        usado[item.apartado_id] = usado.get(item.apartado_id, 0.0) + cubierto[item.id]
+        usado[grupo] = usado.get(grupo, 0.0) + cubierto[item.id]
     return cubierto
 
 
@@ -454,7 +458,8 @@ def faltantes_apartado(db: Session, apartado: Apartado) -> list[str]:
 
 
 def faltantes_de_apartados(db: Session, apartados: list[Apartado],
-                           detalle: dict[int, list[tuple[str, str, float, bool]]] | None = None) -> dict[int, list[str]]:
+                           detalle: dict[int, list[tuple[str, str, float, bool]]] | None = None,
+                           por_fecha: bool = False) -> dict[int, list[str]]:
     """Lo mismo que faltantes_apartado, pero para una lista entera con pocas
     consultas: la cobertura de cada (bodega, código) se calcula UNA vez (una
     consulta para los metros físicos y otra para las reservas activas), no por
@@ -507,7 +512,7 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
             else:
                 # Cotización sin empresa (antigua): cuenta todo lo del código.
                 lineas, fisico = en_orden.get(clave, []), (fisicos.get(clave, 0.0) if e else fisicos_codigo.get((b, c), 0.0))
-            coberturas[clave] = _repartir_lamina(lineas, fisico)
+            coberturas[clave] = _repartir_lamina(lineas, fisico, por_fecha)
     # Los productos de todas las líneas de stock, de una sola consulta.
     ids_producto = {it.producto_id for a in activos for it in a.items
                     if it.modalidad == ModalidadApartado.POR_STOCK and it.producto_id}
@@ -528,7 +533,7 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
                 if producto is None:
                     continue
                 if producto.id not in coberturas_producto:
-                    coberturas_producto[producto.id] = cobertura_producto(db, producto=producto)
+                    coberturas_producto[producto.id] = cobertura_producto(db, producto=producto, por_fecha=por_fecha)
                 falta = round(item.cantidad - coberturas_producto[producto.id].get(item.id, 0), 2)
                 if falta > 0.005:
                     if detalle is not None:

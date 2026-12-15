@@ -75,7 +75,9 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
         return []
     apartados = consulta.order_by(Apartado.fecha_creacion, Apartado.id).all()
     detalle: dict[int, list[tuple[str, str, float, bool]]] = {}
-    textos = srv.faltantes_de_apartados(db, apartados, detalle)
+    # Lo que hay que pedir es lo que falta en TOTAL (todas las que piden el
+    # código), no lo que le falta a cada una sola.
+    textos = srv.faltantes_de_apartados(db, apartados, detalle, por_fecha=True)
     viene: dict[tuple, float] = {}
     pedido: dict[tuple, float] = {}
     # Lo que viene y lo ya pedido de un código se reparte UNA vez entre las
