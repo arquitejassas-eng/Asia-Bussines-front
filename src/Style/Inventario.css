@@ -789,6 +789,12 @@
 .traslados-datos > strong { color: var(--at-text, #251C14); }
 .traslados-datos > *:not(:last-child)::after { content: "·"; margin: 0 0.5rem; color: var(--at-border, #E1D5C0); font-weight: 400; }
 .traslados-motivo { grid-area: motivo; font-size: 0.85rem; color: var(--at-text, #251C14); font-style: italic; overflow-wrap: anywhere; }
+.traslados-grupo { cursor: default; grid-template-areas: "ref paso" "ruta ruta" "datos datos" "pedidos pedidos"; }
+.traslados-pedidos { grid-area: pedidos; list-style: none; margin: 0.35rem 0 0; padding: 0.45rem 0 0; border-top: 1px dashed var(--at-border, #E1D5C0); display: grid; gap: 0.35rem; }
+.traslados-pedidos li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; font-size: 0.84rem; color: var(--at-muted, #7C6A56); }
+.traslados-pedidos li strong { color: var(--at-text, #251C14); }
+.traslados-pedidos li em { color: var(--at-text, #251C14); overflow-wrap: anywhere; }
+.traslados-pedidos-fecha { margin-left: auto; font-size: 0.78rem; white-space: nowrap; }
 
 /* Paso del traslado: color + texto (nunca solo color). Lo usan la tarjeta,
    el resumen de la cabeza y la etiqueta del rollo en la tabla. */
@@ -814,6 +820,7 @@ td .traslados-rollos-paso { display: flex; margin-top: 0.35rem; white-space: nor
   .traslados-cabeza { flex-direction: column; }
   .traslados-alternar { align-self: stretch; }
   .traslados-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ref" "paso" "ruta" "datos" "motivo" "fecha"; }
+  .traslados-grupo { grid-template-areas: "ref" "paso" "ruta" "datos" "pedidos"; }
   .traslados-item > .traslados-paso, .traslados-fecha { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {

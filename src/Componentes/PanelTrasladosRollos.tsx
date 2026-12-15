@@ -20,6 +20,11 @@ function IconoTraslado() {
   );
 }
 
+// El color de la tarjeta agrupada: el paso más atrasado de sus pedidos.
+function pasoDelGrupo(grupo: TrasladoRollo[]): TrasladoRollo["estado"] {
+  return (["pendiente", "aceptada", "despachada"] as const).find((paso) => grupo.some((t) => t.estado === paso)) ?? "despachada";
+}
+
 /** Aviso de Inventario total: lo que una bodega le pidió a otra (rollos y
  * productos) y todavía no llega, con cuánto y para qué. Tocar un rollo
  * filtra el resumen por su código. */
@@ -32,6 +37,18 @@ export default function PanelTrasladosRollos({ traslados, verCodigo }: {
   const resumen = (["pendiente", "aceptada", "despachada"] as const)
     .filter((estado) => cuantos(estado) > 0)
     .map((estado) => ({ estado, texto: `${cuantos(estado)} ${PASO[estado].toLowerCase()}` }));
+
+  // Los pedidos del mismo producto (misma empresa y ruta) van en una sola
+  // tarjeta con el total; los rollos, uno por uno (cada rollo es único).
+  const grupos: TrasladoRollo[][] = [];
+  const grupoDe = new Map<string, TrasladoRollo[]>();
+  for (const t of traslados) {
+    if (t.rolloId != null) { grupos.push([t]); continue; }
+    const clave = [t.codigo, t.empresa, t.desde, t.hacia].join("|");
+    const grupo = grupoDe.get(clave);
+    if (grupo) grupo.push(t);
+    else { const nuevo = [t]; grupoDe.set(clave, nuevo); grupos.push(nuevo); }
+  }
 
   return (
     <section className="traslados" aria-labelledby="traslados-titulo">
@@ -55,27 +72,55 @@ export default function PanelTrasladosRollos({ traslados, verCodigo }: {
       {abierto && (
         <>
           <ul id="traslados-lista" className="traslados-lista">
-            {traslados.map((t) => (
-              <li key={t.id}>
-                <button type="button" className={`traslados-item paso-${t.estado}`}
-                  onClick={() => { if (t.rolloId != null) verCodigo(t.codigo); }}
-                  aria-label={`${t.rolloId != null ? "Rollo" : "Producto"} ${t.referencia}, ${PASO[t.estado]}, de ${t.desde} a ${t.hacia}`}>
-                  <span className="traslados-item-ref">{t.referencia}</span>
-                  <span className={`traslados-paso paso-${t.estado}`}>{PASO[t.estado]}</span>
+            {grupos.map((g) => g.length === 1 ? (
+              <li key={g[0].id}>
+                <button type="button" className={`traslados-item paso-${g[0].estado}`}
+                  onClick={() => { if (g[0].rolloId != null) verCodigo(g[0].codigo); }}
+                  aria-label={`${g[0].rolloId != null ? "Rollo" : "Producto"} ${g[0].referencia}, ${PASO[g[0].estado]}, de ${g[0].desde} a ${g[0].hacia}`}>
+                  <span className="traslados-item-ref">{g[0].referencia}</span>
+                  <span className={`traslados-paso paso-${g[0].estado}`}>{PASO[g[0].estado]}</span>
                   <span className="traslados-ruta">
-                    {t.desde} <span aria-hidden="true">→</span> <strong>{t.hacia}</strong>
+                    {g[0].desde} <span aria-hidden="true">→</span> <strong>{g[0].hacia}</strong>
                   </span>
                   <span className="traslados-datos">
-                    {t.rolloId != null ? <span>{t.codigo}</span> : t.descripcion && <span>{t.descripcion}</span>}
-                    <span>{EMPRESAS[t.empresa] || t.empresa || "Sin empresa"}</span>
-                    <strong>{t.rolloId != null ? `${numero.format(t.metros)} m` : `${numero.format(t.cantidad)} und`}</strong>
-                    {t.kilos != null && <span>{numero.format(t.kilos)} kg</span>}
-                    {t.tipo === "prestamo" && <span>Préstamo</span>}
-                    {t.cotizacion && <span>Cotización {t.cotizacion}</span>}
+                    {g[0].rolloId != null ? <span>{g[0].codigo}</span> : g[0].descripcion && <span>{g[0].descripcion}</span>}
+                    <span>{EMPRESAS[g[0].empresa] || g[0].empresa || "Sin empresa"}</span>
+                    <strong>{g[0].rolloId != null ? `${numero.format(g[0].metros)} m` : `${numero.format(g[0].cantidad)} und`}</strong>
+                    {g[0].kilos != null && <span>{numero.format(g[0].kilos)} kg</span>}
+                    {g[0].tipo === "prestamo" && <span>Préstamo</span>}
+                    {g[0].cotizacion && <span>Cotización {g[0].cotizacion}</span>}
                   </span>
-                  {t.motivo && <span className="traslados-motivo">{t.motivo}</span>}
-                  <span className="traslados-fecha">Pedido {t.fecha ? formatearFechaColombia(t.fecha) : ""}</span>
+                  {g[0].motivo && <span className="traslados-motivo">{g[0].motivo}</span>}
+                  <span className="traslados-fecha">Pedido {g[0].fecha ? formatearFechaColombia(g[0].fecha) : ""}</span>
                 </button>
+              </li>
+            ) : (
+              <li key={g.map((t) => t.id).join("-")}>
+                <div className={`traslados-item traslados-grupo paso-${pasoDelGrupo(g)}`}>
+                  <span className="traslados-item-ref">{g[0].referencia}</span>
+                  <span className={`traslados-paso paso-${pasoDelGrupo(g)}`}>{PASO[pasoDelGrupo(g)]}</span>
+                  <span className="traslados-ruta">
+                    {g[0].desde} <span aria-hidden="true">→</span> <strong>{g[0].hacia}</strong>
+                  </span>
+                  <span className="traslados-datos">
+                    {g[0].descripcion && <span>{g[0].descripcion}</span>}
+                    <span>{EMPRESAS[g[0].empresa] || g[0].empresa || "Sin empresa"}</span>
+                    <strong>{numero.format(g.reduce((suma, t) => suma + t.cantidad, 0))} und</strong>
+                    <span>{g.length} pedidos</span>
+                  </span>
+                  <ul className="traslados-pedidos">
+                    {g.map((t) => (
+                      <li key={t.id}>
+                        <strong>{numero.format(t.cantidad)} und</strong>
+                        <span className={`traslados-paso paso-${t.estado}`}>{PASO[t.estado]}</span>
+                        {t.tipo === "prestamo" && <span>Préstamo</span>}
+                        {t.cotizacion && <span>Cotización {t.cotizacion}</span>}
+                        {t.motivo && <em>{t.motivo}</em>}
+                        <span className="traslados-pedidos-fecha">Pedido {t.fecha ? formatearFechaColombia(t.fecha) : ""}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </li>
             ))}
           </ul>
