@@ -107,6 +107,9 @@ def pieza_de_lamina(producto: Producto | None, descripcion: str = "") -> tuple[f
                 if encontrado:
                     largo = _numero_texto(encontrado.group(1))
                     break
+            # El caballete de stock siempre es de 3 m aunque no lo diga.
+            if not largo and tipo == "caballete":
+                largo = 3.0
     if not largo:
         return None
     desarrollo = next((_numero_texto(d.group(1)) for d in map(DESARROLLO_EN_TEXTO.search, textos) if d), None)

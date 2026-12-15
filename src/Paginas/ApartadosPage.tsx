@@ -106,7 +106,9 @@ function cantidadLinea(it: { modalidad: string; cantidad: number; medida: number
     const textos = `${it.descripcion || ""} ${it.productoDescripcion || ""}`.toUpperCase();
     const esLamina = /\b0\s*[.,]\s*\d{2}\b/.test(textos) && !/UPVC|PORCELANATO/.test(textos);
     const escrito = esLamina ? /\bDE\s+(\d+(?:[.,]\d+)?)\s*(?:M|MT|MTS|MTR|MTRS|METROS)\b/.exec(textos) : null;
-    const largo = it.medida || it.productoMetrosPorUnidad || (escrito ? Number(escrito[1].replace(",", ".")) : 0);
+    // El caballete de stock siempre es de 3 m aunque la descripción no lo diga.
+    const caballete = esLamina && (it.productoTipo === "caballete" || textos.includes("CABALLETE"));
+    const largo = it.medida || it.productoMetrosPorUnidad || (escrito ? Number(escrito[1].replace(",", ".")) : 0) || (caballete ? 3 : 0);
     if (!largo) return `${num(it.cantidad)} ${siglaUnidad(unidadPorFamilia?.[it.productoFamilia || ""])}`;
     const tipo = it.productoTipo || (textos.includes("FLANCHE") ? "flanche" : textos.includes("CABALLETE") ? "caballete" : "");
     const pieza = tipo === "caballete" ? "caballete" : tipo === "flanche" ? "flanche" : "und";
