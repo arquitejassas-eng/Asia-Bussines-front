@@ -1951,6 +1951,7 @@ def sacar_sin_existencia(
             fecha=ahora, tipo=tipo, motivo=motivo, producto_codigo=producto.codigo,
             producto_descripcion=producto.descripcion, bodega_origen_id=origen_bodega, bodega_destino_id=destino,
             cantidad=item.cantidad, usuario=usuario.correo, observaciones=nota, cotizacion=apartado.numero_cotizacion,
+            empresa=producto.empresa or "",
         ))
     item.stock_descontado = True
     registrar_prestamo(db, apartado=apartado, empresa_material=producto.empresa, tipo=PRODUCTO, codigo=producto.codigo,
@@ -2451,6 +2452,7 @@ def marcar_produccion_terminada(db: Session, apartado_id: int, usuario: Usuario)
             bodega_origen_id=apartado.bodega_id, bodega_destino_id=None,
             cantidad=item.cantidad, usuario=usuario.correo,
             observaciones=f"Apartado {apartado.numero_cotizacion}.", cotizacion=apartado.numero_cotizacion,
+            empresa=producto.empresa or "",  # la que vende (en una venta entre empresas el código está en las dos)
         ))
         registrar_prestamo(db, apartado=apartado, empresa_material=producto.empresa, tipo=PRODUCTO, codigo=producto.codigo,
                            descripcion=producto.descripcion, cantidad=item.cantidad, usuario=usuario,
