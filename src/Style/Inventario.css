@@ -2433,3 +2433,8 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .apartado-mover button:focus-visible { outline: 2px solid var(--at-terra, #B7451F); outline-offset: 2px; }
 .apartado-detalle-mover { width: 1%; white-space: nowrap; }
 .apartado-detalle-mover .apartado-mover { margin-left: 0; }
+.apartado-agarrar { display: inline-flex; align-items: center; padding: 0 0.3rem; font-size: 1.1rem; color: var(--at-muted, #7C6A56); cursor: grab; user-select: none; }
+.apartado-detalle-tabla tr[draggable="true"] { cursor: grab; }
+.apartado-detalle-tabla tr.apartado-fila-arrastrada { opacity: 0.45; }
+.apartado-detalle-tabla tr.apartado-fila-soltar-arriba td { box-shadow: inset 0 3px 0 var(--at-terra, #B7451F); }
+.apartado-detalle-tabla tr.apartado-fila-soltar-abajo td { box-shadow: inset 0 -3px 0 var(--at-terra, #B7451F); }

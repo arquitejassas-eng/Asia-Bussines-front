@@ -879,11 +879,15 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
   // Subir/bajar una línea desde la tabla: guarda el orden de inmediato (no
   // toca cantidades ni stock). Lo hacen quienes pueden editar la cotización.
   const [ordenando, setOrdenando] = useState(false);
-  async function moverLinea(ap: ApartadoDeLista, posicion: number, direccion: -1 | 1) {
-    const destino = posicion + direccion;
-    if (ordenando || destino < 0 || destino >= ap.items.length) return;
+  // Línea que se está arrastrando y la fila sobre la que va (para marcarla).
+  const [arrastrando, setArrastrando] = useState<{ apId: number; desde: number } | null>(null);
+  const [sobreFila, setSobreFila] = useState<number | null>(null);
+  // Lleva la línea de `desde` a `hasta` (flechas: un puesto; arrastrar: a cualquier puesto).
+  async function moverLinea(ap: ApartadoDeLista, desde: number, hasta: number) {
+    if (ordenando || desde === hasta || hasta < 0 || hasta >= ap.items.length) return;
     const ids = ap.items.map((it) => it.id);
-    [ids[posicion], ids[destino]] = [ids[destino], ids[posicion]];
+    const [movida] = ids.splice(desde, 1);
+    ids.splice(hasta, 0, movida);
     setOrdenando(true);
     a.ordenarLineasEnPantalla(ids);  // se mueve ya en pantalla; la tabla sigue abierta
     try {
@@ -913,14 +917,23 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               {ap.items.map((it, posicion) => {
                 const linea = datosDeLinea(it, ap, parteDe);
                 return (
-                  <tr key={it.id} className={claseDeLinea(it, linea.lista)}>
+                  <tr key={it.id}
+                    className={[claseDeLinea(it, linea.lista), arrastrando?.apId === ap.id && arrastrando.desde === posicion && "apartado-fila-arrastrada",
+                      arrastrando?.apId === ap.id && sobreFila === posicion && arrastrando.desde !== posicion
+                        && (arrastrando.desde < posicion ? "apartado-fila-soltar-abajo" : "apartado-fila-soltar-arriba")].filter(Boolean).join(" ") || undefined}
+                    draggable={puedeOrdenar && !ordenando}
+                    onDragStart={puedeOrdenar ? (e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(it.id)); setArrastrando({ apId: ap.id, desde: posicion }); } : undefined}
+                    onDragOver={puedeOrdenar ? (e) => { if (arrastrando?.apId !== ap.id) return; e.preventDefault(); if (sobreFila !== posicion) setSobreFila(posicion); } : undefined}
+                    onDrop={puedeOrdenar ? (e) => { e.preventDefault(); if (arrastrando?.apId === ap.id) void moverLinea(ap, arrastrando.desde, posicion); setArrastrando(null); setSobreFila(null); } : undefined}
+                    onDragEnd={puedeOrdenar ? () => { setArrastrando(null); setSobreFila(null); } : undefined}>
                     {puedeOrdenar && (
                       <td className="apartado-detalle-mover">
                         <span className="apartado-mover">
+                          <span className="apartado-agarrar" title="Arrastra para mover" aria-hidden="true">⠿</span>
                           <button type="button" aria-label={`Subir línea ${posicion + 1}`} title="Subir"
-                            disabled={ordenando || posicion === 0} onClick={() => moverLinea(ap, posicion, -1)}>↑</button>
+                            disabled={ordenando || posicion === 0} onClick={() => moverLinea(ap, posicion, posicion - 1)}>↑</button>
                           <button type="button" aria-label={`Bajar línea ${posicion + 1}`} title="Bajar"
-                            disabled={ordenando || posicion === ap.items.length - 1} onClick={() => moverLinea(ap, posicion, 1)}>↓</button>
+                            disabled={ordenando || posicion === ap.items.length - 1} onClick={() => moverLinea(ap, posicion, posicion + 1)}>↓</button>
                         </span>
                       </td>
                     )}
