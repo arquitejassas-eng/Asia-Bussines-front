@@ -237,6 +237,17 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
   const esBodega = sesion?.rol === "administrativo";
   const miBodega = sesion?.bodegaId ?? null;
   const [cargandoApartados, setCargandoApartados] = useState(true);
+
+  // Nuevo orden de líneas (flechas de la tabla), en la lista que ya está en
+  // pantalla: sin volver a cargar todo (se cerraba la tabla en cada clic).
+  function ordenarLineasEnPantalla(itemIds: number[]) {
+    const posicion = new Map(itemIds.map((id, k) => [id, k] as const));
+    setApartados((actual) => actual.map((ap) => !ap.items.some((it) => posicion.has(it.id)) ? ap : {
+      ...ap,
+      items: ap.items.map((it) => posicion.has(it.id) ? { ...it, orden: posicion.get(it.id)! } : it)
+        .sort((x, y) => ((x.orden ?? x.id) - (y.orden ?? y.id)) || x.id - y.id),
+    }));
+  }
   const [errorApartados, setErrorApartados] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("");
   // Sin búsqueda llegan las activas y las cerradas de los últimos DIAS_RECIENTES
@@ -1188,7 +1199,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
 
   return {
     puedeCrearApartados, puedeCrearOrdenInterna, puedeCrearTraslado, bodegaFija, darSalidaTraslado, conectarSiigoTraslado, puedeEditarApartados, puedeCancelarApartados, puedeEnviarAProduccion, puedeQuitarDeProduccion, puedeMarcarTerminado, puedeMarcarEntregado,
-    apartados, partesDeOtrasBodegas, cargandoApartados, errorApartados, cargarApartados, busqueda, setBusqueda,
+    apartados, partesDeOtrasBodegas, cargandoApartados, errorApartados, cargarApartados, ordenarLineasEnPantalla, busqueda, setBusqueda,
     filtroEstado, setFiltroEstado,
 
     formulario, mostrarFormularioApartado, abrirFormularioApartado, cerrarFormularioApartado,

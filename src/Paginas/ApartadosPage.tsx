@@ -885,11 +885,12 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     const ids = ap.items.map((it) => it.id);
     [ids[posicion], ids[destino]] = [ids[destino], ids[posicion]];
     setOrdenando(true);
+    a.ordenarLineasEnPantalla(ids);  // se mueve ya en pantalla; la tabla sigue abierta
     try {
       await api.put(`/apartados/${ap.id}/orden-lineas`, { item_ids: ids });
-      await a.cargarApartados();
     } catch (error) {
       setMensajeInformativo(error instanceof Error ? error.message : "No se pudo cambiar el orden.");
+      await a.cargarApartados();  // vuelve al orden guardado
     } finally {
       setOrdenando(false);
     }
