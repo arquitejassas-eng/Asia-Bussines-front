@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import exists, func, or_
+from sqlalchemy import case, exists, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.apartado import Apartado, ApartadoItem, EstadoApartado, ModalidadApartado
@@ -370,12 +370,18 @@ def _cotizaciones_que_reservan(db: Session, *, bodega_id: int | None, filtro) ->
     return f" (apartados: {texto}{', ...' if len(nombres) > 5 else ''})"
 
 
+# Quién se queda primero con el material: las que ya se enviaron a producción
+# (por fecha), después las que siguen en "Apartado" (por fecha). Estar creada
+# antes no hace dueña: la que se va primero a producción se lo lleva.
+ORDEN_DE_RESERVA = (case((Apartado.estado == EstadoApartado.APARTADO, 1), else_=0), Apartado.fecha_creacion, Apartado.id)
+
+
 def _items_activos_en_orden(db: Session, *, bodega_id: int | None, filtro) -> list[ApartadoItem]:
     return (
         db.query(ApartadoItem)
         .join(Apartado, Apartado.id == ApartadoItem.apartado_id)
         .filter(Apartado.bodega_id == bodega_id, Apartado.estado.in_(ESTADOS_RESERVA_ACTIVA), filtro)
-        .order_by(Apartado.fecha_creacion, Apartado.id, ApartadoItem.id)
+        .order_by(*ORDEN_DE_RESERVA, ApartadoItem.id)
         .all()
     )
 
@@ -467,7 +473,7 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
             .join(Apartado, Apartado.id == ApartadoItem.apartado_id)
             .filter(Apartado.bodega_id.in_(bodegas), Apartado.estado.in_(ESTADOS_RESERVA_ACTIVA),
                     ApartadoItem.codigo_interno.in_(codigos))
-            .order_by(Apartado.fecha_creacion, Apartado.id, ApartadoItem.id)
+            .order_by(*ORDEN_DE_RESERVA, ApartadoItem.id)
         ):
             empresa = empresa or ""
             en_orden.setdefault((bodega_id, item.codigo_interno, empresa), []).append(item)
@@ -2347,6 +2353,10 @@ def enviar_a_produccion(db: Session, apartado_id: int, usuario: Usuario) -> Apar
     # Un rollo completo también pasa por Planta (alistan el rollo); las
     # creadas antes de esto quedaban "por dar salida" sin poder enviarse.
     apartado.salida_pendiente = False
+    # Se revisa como ya enviada: pasa adelante de las que siguen en "Apartado"
+    # aunque sean más antiguas. Si no se puede, no se guarda nada (sin commit).
+    apartado.estado = EstadoApartado.ENVIADO_A_PRODUCCION
+    db.flush()
     # Si lo que falta ya viene en camino hacia la bodega, se puede enviar:
     # Planta la produce cuando llegue.
     _, sin_camino = faltantes_que_no_vienen(db, [apartado])
