@@ -35,5 +35,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "xlsx": "^0.18.5"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }
