@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import "../Style/Inventario.css";
 import { api, ErrorApi } from "./Api";
 import { formatearFechaColombia } from "../Utils/fechas";
 import { NOMBRE_CORTO_EMPRESA } from "../Utils/empresas";

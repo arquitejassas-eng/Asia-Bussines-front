@@ -5,6 +5,7 @@ import { formatearFechaColombia } from "../Utils/fechas";
 import { useControladorReportes } from "../Componentes/Reportes";
 import Paginacion from "../Componentes/Paginacion";
 import CampanaAlertas from "../Componentes/CampanaAlertas";
+import PanelRevisarCodigo from "../Componentes/PanelRevisarCodigo";
 import ModalConfirmacion from "../Componentes/ModalConfirmacion";
 import { exportarArregloAExcel } from "../Utils/exportarExcel";
 import { cerrarImpresion, imprimirTrasladosFiltrados, imprimirTrasladosPorSalir, ventanaParaImprimirEnLaPagina, type FilaTraslado } from "../Utils/imprimirTraslados";
@@ -65,7 +66,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
     }
   }
   // Inventario por tipo e importaciones: solo quien ve todas las bodegas.
-  const [vista, setVista] = useState<"movimientos" | "inventario" | "importaciones">("movimientos");
+  const [vista, setVista] = useState<"movimientos" | "inventario" | "importaciones" | "revisar">("movimientos");
   const enMovimientos = vista === "movimientos";
   const traslados = r.filtros.grupo === "traslados";
 
@@ -177,10 +178,18 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                 </button>
               </>
             )}
+            {sesion?.rol === "admin_inventario" && (
+              <button type="button" role="tab" aria-selected={vista === "revisar"}
+                className={`reportes-pestana ${vista === "revisar" ? "reportes-pestana-activa" : ""}`}
+                onClick={() => setVista("revisar")}>
+                Revisar código
+              </button>
+            )}
           </div>
 
           {vista === "inventario" && <ReporteInventarioPorTipo />}
           {vista === "importaciones" && <ReporteImportaciones />}
+          {vista === "revisar" && <PanelRevisarCodigo bodegas={almacen.bodegas} />}
           {enMovimientos && (<>
 
           {/* ================== RESUMEN ================== */}
