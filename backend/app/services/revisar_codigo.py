@@ -16,6 +16,7 @@ from app.models.apartado import Apartado
 from app.models.bodega import Bodega
 from app.models.movimiento import Movimiento
 from app.models.producto import Producto
+from app.models.rollo import Rollo
 from app.services.saldos_movimientos import _efectos
 from app.services.venta_entre_empresas import MOTIVO_COMPRA_OTRA_EMPRESA
 
@@ -59,6 +60,16 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
     for p in productos:
         stock_hoy[p.empresa or SIN_EMPRESA] += float(p.stock or 0)
         descripcion = descripcion or p.descripcion or ""
+    # Lámina (código de rollo): lo de hoy son los metros de sus rollos en la
+    # bodega. Antes solo se miraban productos y un código como LA50170,29
+    # arrancaba en 0 aunque hubiera un rollo con 625 m.
+    rollos = (
+        db.query(Rollo.empresa, func.sum(Rollo.metros_disponibles))
+        .filter(Rollo.bodega_id == bodega_id, func.upper(func.trim(Rollo.codigo_interno)) == codigo)
+        .group_by(Rollo.empresa).all()
+    )
+    for empresa, metros in rollos:
+        stock_hoy[empresa or SIN_EMPRESA] += float(metros or 0)
     empresas = set(stock_hoy)
 
     movimientos = (
@@ -68,7 +79,7 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
         .order_by(Movimiento.fecha.asc(), Movimiento.id.asc())
         .all()
     )
-    if not productos and not movimientos:
+    if not productos and not rollos and not movimientos:
         raise HTTPException(status_code=404, detail=f"{codigo} no está en {bodega.nombre}.")
 
     # Empresa de cada movimiento: la única que tiene el código en la bodega, la
