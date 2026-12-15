@@ -380,23 +380,29 @@ def rollos_por_codigo(
 
 @router.get("/traslados-rollos", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
 def traslados_de_rollos_en_curso(db: Session = Depends(get_db)) -> list[dict]:
-    """Rollos que una bodega le pidió a otra y todavía no llegan (pedido sin
-    responder, aceptado o en camino): Admin Inventario no participa en el
-    traslado, pero debe saber que ese rollo ya está comprometido."""
+    """Lo que una bodega le pidió a otra y todavía no llega (pedido sin
+    responder, aceptado o en camino), rollos y productos: Admin Inventario no
+    participa en el traslado, pero ve qué se pidió, cuánto y para qué."""
     bodegas = {b.id: b.nombre for b in db.query(Bodega).all()}
     solicitudes = (
         db.query(Solicitud, Rollo)
-        .join(Rollo, Rollo.id == Solicitud.rollo_id)
+        .outerjoin(Rollo, Rollo.id == Solicitud.rollo_id)
         .filter(Solicitud.estado.in_((EstadoSolicitud.PENDIENTE, *ESTADOS_TRASLADO_EN_CURSO)))
         .order_by(Solicitud.fecha.desc())
         .all()
     )
     return [
         {
-            "id": s.id, "estado": s.estado.value, "rollo_id": r.id, "referencia": r.identificador_rollo,
-            "codigo": r.codigo_interno, "empresa": r.empresa or "", "metros": round(float(r.metros_disponibles or 0), 2),
-            "kilos": r.peso_neto, "desde": bodegas.get(s.bodega_propietaria_id, ""), "hacia": bodegas.get(s.bodega_solicitante_id, ""),
-            "cotizacion": s.numero_cotizacion or "", "fecha": s.fecha, "solicitado_por": s.solicitado_por or "",
+            "id": s.id, "estado": s.estado.value, "rollo_id": r.id if r else None,
+            "referencia": r.identificador_rollo if r else s.producto_codigo,
+            "codigo": r.codigo_interno if r else s.producto_codigo, "descripcion": s.producto_descripcion or "",
+            "empresa": (r.empresa if r else s.empresa) or "",
+            "metros": round(float(r.metros_disponibles or 0), 2) if r else None,
+            "cantidad": round(float(s.cantidad or 0), 2),
+            "kilos": r.peso_neto if r else None, "desde": bodegas.get(s.bodega_propietaria_id, ""),
+            "hacia": bodegas.get(s.bodega_solicitante_id, ""), "tipo": s.tipo_operacion.value,
+            "cotizacion": s.numero_cotizacion or "", "motivo": s.observaciones or "",
+            "fecha": s.fecha, "solicitado_por": s.solicitado_por or "",
         }
         for s, r in solicitudes
     ]

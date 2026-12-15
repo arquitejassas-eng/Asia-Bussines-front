@@ -72,7 +72,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                 </span>
               )}
               {modulo.clave === "admin_inventario" && sesion?.rol === "admin_inventario" && trasladosRollos > 0 && (
-                <span className="barra-notificacion" title="Rollos pedidos entre bodegas que todavía no llegan">{trasladosRollos}</span>
+                <span className="barra-notificacion" title="Pedidos entre bodegas que todavía no llegan">{trasladosRollos}</span>
               )}
               {modulo.clave === "admin_inventario" && sesion?.rol === "admin_inventario" && productosSinCodigo > 0 && (
                 <span className="barra-notificacion barra-notificacion-aviso" title="Productos de producción a los que les falta el código"

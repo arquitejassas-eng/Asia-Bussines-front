@@ -59,6 +59,9 @@ def crear_solicitud_transferencia(
     # La bodega que lo pide: la del usuario, o la que escoge Admin Inventario
     # (no tiene bodega: pide en nombre de una, ej. a Santander para Ricaurte).
     # Después sigue igual: la dueña acepta y despacha, y esa bodega lo recibe.
+    # Admin Inventario ve cada pedido con su motivo: sin cotización ni motivo no se pide.
+    if not (datos.numero_cotizacion or "").strip() and not (datos.observaciones or "").strip():
+        raise HTTPException(status_code=400, detail="Escribe para qué cotización es o el motivo del pedido.")
     solicitante = usuario.bodega_id
     if solicitante is None:
         if datos.bodega_destino_id is None or db.get(Bodega, datos.bodega_destino_id) is None:

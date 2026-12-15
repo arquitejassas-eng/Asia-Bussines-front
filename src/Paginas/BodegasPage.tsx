@@ -304,7 +304,7 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                     readOnly={Boolean(b.productoSeleccionado.rolloId)}
                   />
 
-                  <label>Para la cotización (opcional)</label>
+                  <label>Para la cotización</label>
                   <input
                     aria-label="Número de cotización"
                     type="text"
@@ -314,13 +314,13 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                     placeholder="Ej: 3950"
                   />
 
-                  <label>Observaciones (opcional)</label>
+                  <label>Motivo (si no es para una cotización)</label>
                   <textarea
-                    aria-label="Observaciones opcionales"
+                    aria-label="Motivo del pedido"
                     rows={2}
                     value={b.formularioSolicitud.observaciones}
                     onChange={(e) => b.actualizarCampoSolicitud("observaciones", e.target.value)}
-                    placeholder="Ej: lo necesito para un pedido urgente"
+                    placeholder="Ej: stock para la bodega"
                   />
 
                   {b.errorSolicitud && <p className="bodegas-error">{b.errorSolicitud}</p>}

@@ -762,7 +762,7 @@
 .traslados-item {
   display: grid; width: 100%; min-width: 0;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "ref paso" "ruta fecha" "datos datos";
+  grid-template-areas: "ref paso" "ruta fecha" "datos datos" "motivo motivo";
   align-items: center; gap: 0.3rem 1rem;
   padding: 0.7rem 0.9rem; text-align: left;
   background: var(--at-surface, #FFFFFF);
@@ -786,7 +786,9 @@
 .traslados-ruta strong { color: var(--at-text, #251C14); }
 .traslados-fecha { grid-area: fecha; justify-self: end; font-size: 0.78rem; color: var(--at-muted, #7C6A56); white-space: nowrap; }
 .traslados-datos { grid-area: datos; display: flex; flex-wrap: wrap; gap: 0.25rem 0; color: var(--at-muted, #7C6A56); font-size: 0.82rem; }
-.traslados-datos > span:not(:last-child)::after { content: "·"; margin: 0 0.5rem; color: var(--at-border, #E1D5C0); }
+.traslados-datos > strong { color: var(--at-text, #251C14); }
+.traslados-datos > *:not(:last-child)::after { content: "·"; margin: 0 0.5rem; color: var(--at-border, #E1D5C0); font-weight: 400; }
+.traslados-motivo { grid-area: motivo; font-size: 0.85rem; color: var(--at-text, #251C14); font-style: italic; overflow-wrap: anywhere; }
 
 /* Paso del traslado: color + texto (nunca solo color). Lo usan la tarjeta,
    el resumen de la cabeza y la etiqueta del rollo en la tabla. */
@@ -811,7 +813,7 @@ td .traslados-rollos-paso { display: flex; margin-top: 0.35rem; white-space: nor
 @media (max-width: 640px) {
   .traslados-cabeza { flex-direction: column; }
   .traslados-alternar { align-self: stretch; }
-  .traslados-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ref" "paso" "ruta" "datos" "fecha"; }
+  .traslados-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ref" "paso" "ruta" "datos" "motivo" "fecha"; }
   .traslados-item > .traslados-paso, .traslados-fecha { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {

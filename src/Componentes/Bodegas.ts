@@ -147,6 +147,10 @@ export function useControladorBodegas(sesion: Sesion | null | undefined, almacen
       return;
     }
 
+    if (!formularioSolicitud.numeroCotizacion.trim() && !formularioSolicitud.observaciones.trim()) {
+      setErrorSolicitud("Escribe para qué cotización es o el motivo del pedido.");
+      return;
+    }
     setEnviandoSolicitud(true);
     setErrorSolicitud("");
     try {

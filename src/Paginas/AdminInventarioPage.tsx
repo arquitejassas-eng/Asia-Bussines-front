@@ -58,10 +58,12 @@ function CeldaEmpresa({ metros }: { metros?: { fisico: number; reservado: number
 
 function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCerrarSesion: () => void; almacen: AlmacenGlobal }) {
   const c = useControladorAdminInventario(sesion, almacen);
-  // Rollos pedidos entre bodegas (solo llegan para Admin Inventario).
+  // Pedidos entre bodegas (rollos y productos; solo llegan para Admin Inventario).
   const trasladosRollos = almacen?.trasladosRollos || [];
-  const trasladoDelRollo = new Map(trasladosRollos.map((t) => [t.rolloId, t]));
-  const enTrasladoPorCodigo = trasladosRollos.reduce<Record<string, number>>((cuenta, t) => {
+  // Los productos pedidos solo van en el aviso; el resumen de rollos usa los rollos.
+  const soloRollos = trasladosRollos.filter((t) => t.rolloId != null);
+  const trasladoDelRollo = new Map(soloRollos.map((t) => [t.rolloId as number, t]));
+  const enTrasladoPorCodigo = soloRollos.reduce<Record<string, number>>((cuenta, t) => {
     cuenta[t.codigo] = (cuenta[t.codigo] || 0) + 1;
     return cuenta;
   }, {});

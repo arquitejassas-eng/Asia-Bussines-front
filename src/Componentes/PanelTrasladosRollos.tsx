@@ -20,8 +20,9 @@ function IconoTraslado() {
   );
 }
 
-/** Aviso de Inventario total: los rollos que una bodega le pidió a otra y
- * todavía no llegan. Tocar uno filtra el resumen por su código. */
+/** Aviso de Inventario total: lo que una bodega le pidió a otra (rollos y
+ * productos) y todavía no llega, con cuánto y para qué. Tocar un rollo
+ * filtra el resumen por su código. */
 export default function PanelTrasladosRollos({ traslados, verCodigo }: {
   traslados: TrasladoRollo[]; verCodigo: (codigo: string) => void;
 }) {
@@ -38,8 +39,8 @@ export default function PanelTrasladosRollos({ traslados, verCodigo }: {
         <div className="traslados-cabeza-texto">
           <h2 id="traslados-titulo" className="traslados-titulo">
             <IconoTraslado />
-            Rollos pedidos entre bodegas
-            <span className="traslados-cuenta" role="status" aria-label={`${traslados.length} rollos en traslado`}>{traslados.length}</span>
+            Pedidos entre bodegas
+            <span className="traslados-cuenta" role="status" aria-label={`${traslados.length} pedidos en traslado`}>{traslados.length}</span>
           </h2>
           <ul className="traslados-resumen" aria-label="Por paso">
             {resumen.map((r) => <li key={r.estado} className={`traslados-paso paso-${r.estado}`}>{r.texto}</li>)}
@@ -47,33 +48,32 @@ export default function PanelTrasladosRollos({ traslados, verCodigo }: {
         </div>
         <button type="button" className="traslados-alternar" aria-expanded={abierto} aria-controls="traslados-lista"
           onClick={() => setAbierto((a) => !a)}>
-          {abierto ? "Ocultar" : "Ver rollos"}
+          {abierto ? "Ocultar" : "Ver pedidos"}
         </button>
       </header>
 
       {abierto && (
         <>
-          <p className="traslados-ayuda">
-            Ya están comprometidos: las bodegas los aceptan, despachan y reciben desde <strong>Bodegas</strong>.
-            Toca un rollo para verlo en el resumen.
-          </p>
           <ul id="traslados-lista" className="traslados-lista">
             {traslados.map((t) => (
               <li key={t.id}>
-                <button type="button" className={`traslados-item paso-${t.estado}`} onClick={() => verCodigo(t.codigo)}
-                  aria-label={`Rollo ${t.referencia}, ${PASO[t.estado]}, de ${t.desde} a ${t.hacia}. Ver en el resumen`}>
+                <button type="button" className={`traslados-item paso-${t.estado}`}
+                  onClick={() => { if (t.rolloId != null) verCodigo(t.codigo); }}
+                  aria-label={`${t.rolloId != null ? "Rollo" : "Producto"} ${t.referencia}, ${PASO[t.estado]}, de ${t.desde} a ${t.hacia}`}>
                   <span className="traslados-item-ref">{t.referencia}</span>
                   <span className={`traslados-paso paso-${t.estado}`}>{PASO[t.estado]}</span>
                   <span className="traslados-ruta">
                     {t.desde} <span aria-hidden="true">→</span> <strong>{t.hacia}</strong>
                   </span>
                   <span className="traslados-datos">
-                    <span>{t.codigo}</span>
+                    {t.rolloId != null ? <span>{t.codigo}</span> : t.descripcion && <span>{t.descripcion}</span>}
                     <span>{EMPRESAS[t.empresa] || t.empresa || "Sin empresa"}</span>
-                    <span>{numero.format(t.metros)} m</span>
+                    <strong>{t.rolloId != null ? `${numero.format(t.metros)} m` : `${numero.format(t.cantidad)} und`}</strong>
                     {t.kilos != null && <span>{numero.format(t.kilos)} kg</span>}
+                    {t.tipo === "prestamo" && <span>Préstamo</span>}
                     {t.cotizacion && <span>Cotización {t.cotizacion}</span>}
                   </span>
+                  {t.motivo && <span className="traslados-motivo">{t.motivo}</span>}
                   <span className="traslados-fecha">Pedido {t.fecha ? formatearFechaColombia(t.fecha) : ""}</span>
                 </button>
               </li>
