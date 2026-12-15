@@ -2055,6 +2055,20 @@ def separar_apartado(db: Session, apartado_id: int, datos: SepararApartadoReques
         stock_separado_por=original.stock_separado_por if hay_stock else "",
         stock_separado_en=original.stock_separado_en if hay_stock else None,
     )
+    # El número ya es una cotización de otra bodega (misma empresa): la parte
+    # nueva es de ESA cotización, con su enlace a Siigo y sus datos de Siigo.
+    hermana = (
+        db.query(Apartado)
+        .filter(Apartado.numero_cotizacion == numero, Apartado.empresa == original.empresa,
+                Apartado.bodega_id != original.bodega_id, Apartado.estado.in_(ESTADOS_RESERVA_ACTIVA))
+        .order_by(Apartado.siigo_id.desc(), Apartado.id).first()
+    )
+    if hermana is not None:
+        for campo in ("cliente_identificacion", "siigo_id", "siigo_numero", "siigo_iva", "siigo_retefuente",
+                      "siigo_vendedor", "siigo_centro_costo", "fecha_siigo", "tipo_cliente"):
+            setattr(nueva, campo, getattr(hermana, campo))
+        if datos.cliente is None:
+            nueva.cliente = hermana.cliente
     db.add(nueva)
     db.flush()
     for item_id, cantidad in pedido.items():
