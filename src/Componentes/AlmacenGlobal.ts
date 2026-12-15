@@ -189,7 +189,8 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
   const [pedirMaterial, setPedirMaterial] = useState<CotizacionPorPedir[]>([]);
 
   const refrescarPedirMaterial = useCallback(async () => {
-    if (sesion?.rol !== "administrativo") return setPedirMaterial([]);
+    // La encargada ve lo de su bodega; Admin Inventario, lo de todas (ella también pide traslados).
+    if (sesion?.rol !== "administrativo" && sesion?.rol !== "admin_inventario") return setPedirMaterial([]);
     try {
       const datos = await api.get<Record<string, unknown>[]>("/apartados/esperando-material") || [];
       setPedirMaterial(datos.map(cotizacionPorPedirDesdeApi));

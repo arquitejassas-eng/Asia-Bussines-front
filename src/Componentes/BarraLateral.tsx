@@ -53,9 +53,12 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
     document.addEventListener("pointerdown", alTocar);
     return () => { document.removeEventListener("keydown", alTecla); document.removeEventListener("pointerdown", alTocar); };
   }, [verPedir]);
-  // Solo la encargada de la bodega: cotizaciones a las que les falta material que nadie ha mandado.
-  const cotizacionesPorPedir = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => c.porPedir) : [];
-  const yaPedidas = sesion?.rol === "administrativo" ? pedirMaterial.filter((c) => !c.porPedir) : [];
+  // La encargada (su bodega) y Admin Inventario (todas): cotizaciones a las que les falta material que nadie ha mandado.
+  const esAdminInventario = sesion?.rol === "admin_inventario";
+  const veAviso = sesion?.rol === "administrativo" || esAdminInventario;
+  const cotizacionesPorPedir = veAviso ? pedirMaterial.filter((c) => c.porPedir) : [];
+  const yaPedidas = veAviso ? pedirMaterial.filter((c) => !c.porPedir) : [];
+  const rutaPedir = esAdminInventario ? "/admin-inventario" : "/bodegas";
   const formato = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 2 });
   const totales = totalesPorCodigo([...cotizacionesPorPedir, ...yaPedidas]);
   const dondeHay = (detalle: string) => {
@@ -117,8 +120,11 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                 <button type="button" onClick={() => setVerPedir(false)} aria-label="Cerrar">✕</button>
               </div>
               <p className="barra-pedir-ayuda">
-                A estas cotizaciones les falta material en tu bodega y nadie lo ha mandado. Pídelo en
-                <strong> Bodegas</strong> (Solicitar) a la bodega que lo tiene; escribe el número de la cotización al pedirlo.
+                {esAdminInventario
+                  ? <>A estas cotizaciones les falta material en su bodega y nadie lo ha mandado. Pídelo en
+                    <strong> Inventario total</strong> (Pedir) a la bodega que lo tiene.</>
+                  : <>A estas cotizaciones les falta material en tu bodega y nadie lo ha mandado. Pídelo en
+                    <strong> Bodegas</strong> (Solicitar) a la bodega que lo tiene; escribe el número de la cotización al pedirlo.</>}
               </p>
               <div className="barra-pedir-totales">
                 <strong>Total por código</strong>
@@ -128,7 +134,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                     return (
                       <li key={t.codigo + t.empresa + t.unidad} className={t.porPedir > 0.005 ? "" : "barra-pedir-total-ok"}>
                         <div>
-                          <strong>{t.codigo}</strong>{" · "}
+                          <strong>{t.codigo}</strong>{esAdminInventario && t.bodegaNombre ? <> para <strong>{t.bodegaNombre}</strong></> : null}{" · "}
                           {t.porPedir > 0.005
                             ? <>pide <strong>{formato(t.porPedir)}{u}</strong> · sugerido <strong>{formato(t.sugerido)}{u}</strong></>
                             : <>ya pedido todo</>}
@@ -144,7 +150,10 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
               </div>
               {[...cotizacionesPorPedir, ...yaPedidas].map((c) => (
                 <div key={c.id} className={`barra-pedir-cot ${c.porPedir ? "" : "barra-pedir-cot-ok"}`}>
-                  <div><strong>{c.numeroCotizacion}</strong> · {c.cliente || "sin cliente"}</div>
+                  <div>
+                    <strong>{c.numeroCotizacion}</strong> · {c.cliente || "sin cliente"}
+                    {esAdminInventario && c.bodegaNombre ? <> · {c.bodegaNombre}</> : null}
+                  </div>
                   <ul>
                     {c.lineas.map((l) => (
                       <li key={l.codigo + l.empresa}>
@@ -161,7 +170,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                 </div>
               ))}
               <div className="barra-pedir-acciones">
-                <Link to="/bodegas" onClick={() => setVerPedir(false)}>Ir a Bodegas a pedirlo</Link>
+                <Link to={rutaPedir} onClick={() => setVerPedir(false)}>{esAdminInventario ? "Ir a Inventario total a pedirlo" : "Ir a Bodegas a pedirlo"}</Link>
                 <Link to="/apartados" onClick={() => setVerPedir(false)}>Ver en Apartados</Link>
               </div>
             </div>

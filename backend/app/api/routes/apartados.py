@@ -119,7 +119,8 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
         if lineas:
             resultado.append({
                 "id": apartado.id, "numero_cotizacion": apartado.numero_cotizacion, "cliente": apartado.cliente or "",
-                "bodega_id": apartado.bodega_id, "estado": apartado.estado.value, "lineas": lineas,
+                "bodega_id": apartado.bodega_id, "bodega_nombre": apartado.bodega.nombre if apartado.bodega else "",
+                "estado": apartado.estado.value, "lineas": lineas,
                 "por_pedir": any(l["por_pedir"] > 0.005 for l in lineas),
             })
     return resultado

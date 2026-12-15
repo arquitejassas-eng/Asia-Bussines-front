@@ -8,6 +8,7 @@ export type LineaPorPedir = {
 };
 export type CotizacionPorPedir = {
   id: number; numeroCotizacion: string; cliente: string; estado: string; lineas: LineaPorPedir[]; porPedir: boolean;
+  bodegaId: number; bodegaNombre: string;
 };
 
 export function cotizacionPorPedirDesdeApi(c: Record<string, unknown>): CotizacionPorPedir {
@@ -15,6 +16,7 @@ export function cotizacionPorPedirDesdeApi(c: Record<string, unknown>): Cotizaci
   return {
     id: Number(c.id), numeroCotizacion: String(c.numero_cotizacion ?? ""), cliente: String(c.cliente ?? ""),
     estado: String(c.estado ?? ""), porPedir: Boolean(c.por_pedir),
+    bodegaId: Number(c.bodega_id ?? 0), bodegaNombre: String(c.bodega_nombre ?? ""),
     lineas: lineas.map((l) => ({
       codigo: String(l.codigo ?? ""), empresa: String(l.empresa ?? ""), unidad: l.unidad === "m" ? "m" : "und",
       falta: Number(l.falta ?? 0), yaPedido: Number(l.ya_pedido ?? 0), porPedir: Number(l.por_pedir ?? 0),
@@ -30,16 +32,17 @@ export const MARGEN_SUGERIDO = 0.2;
  * ya pedido y lo que queda por pedir (más la sugerencia con margen). */
 export type TotalPorPedir = {
   codigo: string; empresa: string; unidad: "m" | "und"; falta: number; yaPedido: number; porPedir: number;
-  sugerido: number; cotizaciones: string[]; detalle: string;
+  sugerido: number; cotizaciones: string[]; detalle: string; bodegaId: number; bodegaNombre: string;
 };
 
 export function totalesPorCodigo(cotizaciones: CotizacionPorPedir[]): TotalPorPedir[] {
   const porClave = new Map<string, TotalPorPedir>();
   for (const c of cotizaciones) {
     for (const l of c.lineas) {
-      const clave = `${l.codigo}|${l.empresa}|${l.unidad}`;
+      // Por bodega: Admin Inventario ve las de todas, y cada una pide lo suyo.
+      const clave = `${c.bodegaId}|${l.codigo}|${l.empresa}|${l.unidad}`;
       const t = porClave.get(clave) ?? { codigo: l.codigo, empresa: l.empresa, unidad: l.unidad, falta: 0, yaPedido: 0,
-        porPedir: 0, sugerido: 0, cotizaciones: [], detalle: l.detalle };
+        porPedir: 0, sugerido: 0, cotizaciones: [], detalle: l.detalle, bodegaId: c.bodegaId, bodegaNombre: c.bodegaNombre };
       t.falta += l.falta; t.yaPedido += l.yaPedido; t.porPedir += l.porPedir;
       if (!t.cotizaciones.includes(c.numeroCotizacion)) t.cotizaciones.push(c.numeroCotizacion);
       porClave.set(clave, t);
