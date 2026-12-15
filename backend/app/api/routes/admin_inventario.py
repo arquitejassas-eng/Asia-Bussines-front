@@ -340,8 +340,11 @@ def buscar_rollos_todas_las_bodegas(
     Inventario total: por código, referencia o kilos se filtra en pantalla.
     Sin estado = los que están en bodega (cerrados y abiertos); los agotados
     solo si se piden (estado=agotado), para que no hagan bulto."""
-    consulta = db.query(Rollo).filter(Rollo.bodega_id.isnot(None))
-    if estado:
+    # estado=todos: todo lo que ha habido (en bodega, agotados, vendidos y sin bodega).
+    consulta = db.query(Rollo) if estado == "todos" else db.query(Rollo).filter(Rollo.bodega_id.isnot(None))
+    if estado == "todos":
+        pass
+    elif estado:
         try:
             consulta = consulta.filter(Rollo.estado == EstadoRollo(estado))
         except ValueError:

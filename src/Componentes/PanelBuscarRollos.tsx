@@ -15,7 +15,7 @@ type Rollo = ReturnType<typeof rolloDesdeApi>;
 type Bodega = { id: number; nombre: string };
 
 const POR_PAGINA = 25;
-const ESTADOS: [string, string][] = [["", "En bodega (cerrados y abiertos)"], ["cerrado", "Cerrados"], ["abierto", "Abiertos"], ["agotado", "Agotados y vendidos"]];
+const ESTADOS: [string, string][] = [["", "En bodega (cerrados y abiertos)"], ["cerrado", "Cerrados"], ["abierto", "Abiertos"], ["agotado", "Agotados y vendidos"], ["todos", "Todos (también agotados y vendidos)"]];
 
 function normalizar(texto: unknown) {
   return String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
