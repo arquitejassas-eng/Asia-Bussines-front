@@ -1,7 +1,7 @@
 import logging
 import re
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
@@ -596,6 +596,12 @@ def listar_apartados(
     # cotizaciones que salen de OTRAS bodegas, para verlas completas (solo
     # mirar: imprime y envía a producción solo lo suyo).
     con_otras_partes: bool = False,
+    # Entregadas y canceladas solo de los últimos N días (las activas siempre):
+    # el historial completo pesaba cada vez más al abrir Apartados.
+    recientes_dias: int | None = Query(default=None, ge=1),
+    # Búsqueda en TODO el historial: número / cliente / número de Siigo, o un
+    # código de la línea (código interno o del producto; basta una parte).
+    buscar: str = "", codigos: list[str] = Query(default=[]),
     db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
 ) -> list[Apartado]:
     def consulta_base():
@@ -618,6 +624,21 @@ def listar_apartados(
     if estado: consulta = consulta.filter(Apartado.estado == estado)
     if estados: consulta = consulta.filter(Apartado.estado.in_(estados))
     if numero_cotizacion: consulta = consulta.filter(Apartado.numero_cotizacion.ilike(f"%{numero_cotizacion}%"))
+    if recientes_dias:
+        desde = datetime.now(timezone.utc) - timedelta(days=recientes_dias)
+        cerradas = (EstadoApartado.ENTREGADO, EstadoApartado.CANCELADO)
+        consulta = consulta.filter(or_(
+            Apartado.estado.notin_(cerradas),
+            func.coalesce(Apartado.fecha_entregado, Apartado.fecha_cancelado, Apartado.fecha_creacion) >= desde))
+    if buscar.strip():
+        termino = f"%{buscar.strip()}%"
+        consulta = consulta.filter(or_(Apartado.numero_cotizacion.ilike(termino), Apartado.cliente.ilike(termino),
+                                       Apartado.siigo_numero.ilike(termino)))
+    codigos = [c.strip() for c in codigos if c.strip()]
+    if codigos:
+        consulta = consulta.filter(Apartado.items.any(or_(*[
+            or_(ApartadoItem.codigo_interno.ilike(f"%{c}%"), ApartadoItem.producto.has(Producto.codigo.ilike(f"%{c}%")))
+            for c in codigos])))
     propios = consulta.order_by(Apartado.fecha_creacion.desc()).all()
     if con_otras_partes and usuario.rol == RolUsuario.ADMINISTRATIVO and propios:
         numeros = {srv.numero_sin_empresa(a.numero_cotizacion).upper() for a in propios if not a.orden_interna and not a.traslado_a}

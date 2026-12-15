@@ -3,6 +3,8 @@ import { api, ErrorApi } from "../Componentes/Api";
 import { useActualizacionAutomatica } from "./useActualizacionAutomatica";
 import { apartadoDesdeApi, disponibilidadCodigoDesdeApi, disponibilidadProductoDesdeApi, productoDesdeApi, type MaterialCliente } from "../Componentes/Mapeo";
 import { codigoReal } from "../Utils/maquila";
+
+export const DIAS_RECIENTES = 60;
 import { armarDescripcionTeja, cantidadEnDetalle, leerDescripcionTeja, modeloQueNoCuadra } from "../Utils/teja";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
@@ -228,6 +230,9 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
   const [cargandoApartados, setCargandoApartados] = useState(true);
   const [errorApartados, setErrorApartados] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("");
+  // Sin búsqueda llegan las activas y las cerradas de los últimos DIAS_RECIENTES
+  // días; con búsqueda (número, cliente, Siigo o código) se busca en todo el historial.
+  const [busqueda, setBusqueda] = useState<{ texto: string; codigos: string[] }>({ texto: "", codigos: [] });
 
   // `silenciosa` (actualización automática): sin "Cargando..." ni mensaje de
   // error, y sin tocar el formulario de nuevo apartado. `ultimaConsulta`
@@ -244,6 +249,9 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       const parametros = new URLSearchParams();
       if (filtroEstado) parametros.set("estado", filtroEstado);
       if (esBodega) parametros.set("con_otras_partes", "true");
+      if (busqueda.texto) parametros.set("buscar", busqueda.texto);
+      busqueda.codigos.forEach((c) => parametros.append("codigos", c));
+      if (!busqueda.texto && !busqueda.codigos.length) parametros.set("recientes_dias", String(DIAS_RECIENTES));
       const cadena = parametros.toString();
       const datos = await api.get(`/apartados${cadena ? `?${cadena}` : ""}`);
       if (consulta !== ultimaConsulta.current) return;
@@ -259,7 +267,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     } finally {
       if (consulta === ultimaConsulta.current) setCargandoApartados(false);
     }
-  }, [filtroEstado, esBodega, miBodega]);
+  }, [filtroEstado, esBodega, miBodega, busqueda]);
 
   // Tras un cambio también se avisa a App (alCambiarApartados) para que el
   // contador de "Apartados" en la barra lateral se actualice de una vez.
@@ -1153,7 +1161,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
 
   return {
     puedeCrearApartados, puedeCrearOrdenInterna, puedeCrearTraslado, bodegaFija, darSalidaTraslado, conectarSiigoTraslado, puedeEditarApartados, puedeCancelarApartados, puedeEnviarAProduccion, puedeQuitarDeProduccion, puedeMarcarTerminado, puedeMarcarEntregado,
-    apartados, partesDeOtrasBodegas, cargandoApartados, errorApartados, cargarApartados,
+    apartados, partesDeOtrasBodegas, cargandoApartados, errorApartados, cargarApartados, busqueda, setBusqueda,
     filtroEstado, setFiltroEstado,
 
     formulario, mostrarFormularioApartado, abrirFormularioApartado, cerrarFormularioApartado,

@@ -406,7 +406,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     });
   }
 
-  // Filtros de la lista (en el navegador: la lista ya viene completa).
+  // Filtros de la lista (en el navegador, sobre lo que llegó del servidor).
   const [filtroTexto, setFiltroTexto] = useState("");
   const [filtroCodigo, setFiltroCodigo] = useState("");
   const codigosBuscados = useMemo(() => codigosDelFiltro(filtroCodigo), [filtroCodigo]);
@@ -421,6 +421,16 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     setSoloPendientesSalida(false);
     a.setFiltroEstado("");
   }
+  // La búsqueda va al servidor (todo el historial), un momento después de escribir.
+  const { setBusqueda } = a;
+  useEffect(() => {
+    const espera = setTimeout(() => {
+      const texto = filtroTexto.trim();
+      setBusqueda((actual) => (actual.texto === texto && actual.codigos.join(" ") === codigosBuscados.join(" ")
+        ? actual : { texto, codigos: codigosBuscados }));
+    }, 400);
+    return () => clearTimeout(espera);
+  }, [filtroTexto, codigosBuscados, setBusqueda]);
   const apartadosFiltrados = useMemo(() => {
     const texto = filtroTexto.trim().toLowerCase();
     // Por número, de mayor a menor (4002, 4001, 4000…), sin importar cuándo
@@ -448,13 +458,10 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
   async function descargarExcel() {
     setDescargando(true);
     try {
-      // Con el filtro de Estado la lista en pantalla no trae todo: se piden todas.
-      let todas = a.apartados;
-      if (a.filtroEstado) {
-        const datos = await api.get<Record<string, unknown>[]>("/apartados");
-        todas = (datos || []).map(apartadoDesdeApi)
-          .filter((ap) => sesion.rol !== "administrativo" || ap.bodegaId === sesion.bodegaId);
-      }
+      // La lista en pantalla trae solo lo reciente (o lo buscado): se piden todas.
+      const datos = await api.get<Record<string, unknown>[]>("/apartados");
+      const todas = (datos || []).map(apartadoDesdeApi)
+        .filter((ap) => sesion.rol !== "administrativo" || ap.bodegaId === sesion.bodegaId);
       const texto = filtroTexto.trim().toLowerCase();
       const pasaFiltros = (ap: (typeof a.apartados)[number]) =>
         (!texto || ap.numeroCotizacion.toLowerCase().includes(texto) || ap.cliente.toLowerCase().includes(texto)
