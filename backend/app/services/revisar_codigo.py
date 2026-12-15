@@ -17,6 +17,9 @@ from app.models.bodega import Bodega
 from app.models.movimiento import Movimiento
 from app.models.producto import Producto
 from app.services.saldos_movimientos import _efectos
+from app.services.venta_entre_empresas import MOTIVO_COMPRA_OTRA_EMPRESA
+
+OTRA_EMPRESA = {"AR": "ABG", "ABG": "AR"}
 
 SIN_EMPRESA = ""
 _MOTIVOS_AJUSTE = {"ajuste", "ajuste_inventario", "correccion_empresa", "conteo_fisico"}
@@ -80,7 +83,14 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
     def empresa_de(m: Movimiento) -> str:
         if len(empresas) == 1:
             return next(iter(empresas))
-        return (m.empresa or "").strip() or empresa_cotizacion.get(m.cotizacion or "", "") or SIN_EMPRESA
+        if (m.empresa or "").strip():
+            return m.empresa.strip()
+        de_la_cotizacion = empresa_cotizacion.get(m.cotizacion or "", "")
+        # Venta a la otra empresa: la entrada es de la que compra, no de la
+        # que hizo la cotización (antes de 2026-12-15 no guardaba la empresa).
+        if m.motivo == MOTIVO_COMPRA_OTRA_EMPRESA and de_la_cotizacion in OTRA_EMPRESA:
+            return OTRA_EMPRESA[de_la_cotizacion]
+        return de_la_cotizacion or SIN_EMPRESA
 
     efectos = []
     for m in movimientos:

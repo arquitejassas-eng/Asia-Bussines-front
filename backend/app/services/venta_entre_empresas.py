@@ -90,7 +90,7 @@ def pasar_producto_a_compradora(
         bodega_origen_id=None, bodega_destino_id=apartado.bodega_id, cantidad=cantidad, usuario=usuario.correo,
         observaciones=(f"{EMPRESAS_CONOCIDAS.get(compra, compra)} se lo compró a "
                        f"{EMPRESAS_CONOCIDAS.get(producto.empresa, producto.empresa)} con la cotización {apartado.numero_cotizacion}."),
-        cotizacion=apartado.numero_cotizacion,
+        cotizacion=apartado.numero_cotizacion, empresa=compra,
     ))
     return destino
 
@@ -114,6 +114,6 @@ def pasar_rollo_a_compradora(
         usuario=usuario.correo,
         observaciones=(f"Rollo vendido: ahora es de {EMPRESAS_CONOCIDAS.get(compra, compra)} "
                        f"(era de {EMPRESAS_CONOCIDAS.get(vende, vende)}). Cotización {apartado.numero_cotizacion}."),
-        cotizacion=apartado.numero_cotizacion,
+        cotizacion=apartado.numero_cotizacion, empresa=compra,
     ))
     return True
