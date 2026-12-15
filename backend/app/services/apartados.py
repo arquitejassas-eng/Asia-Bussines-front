@@ -520,7 +520,8 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
                     if clave_p not in donde_producto:
                         donde_producto[clave_p] = disponible_empresa_producto(db, producto=producto, bodega_despacho=apartado.bodega_id)[1]
                     donde = donde_producto[clave_p]
-                    resultado[apartado.id].append(f"faltan {falta:g} de {producto.codigo}" + (f" (hay en {_texto_donde(donde)})" if donde else ""))
+                    resultado[apartado.id].append(f"faltan {falta:g} de {producto.codigo}" + (f" (hay en {_texto_donde(donde)})" if donde else "")
+                                                  + _de_la_otra_empresa_producto(db, producto, apartado.bodega_id))
             else:
                 pendiente = (item.metros_requeridos or 0) - (item.metros_consumidos or 0)
                 clave = (apartado.bodega_id, item.codigo_interno, item.empresa_de_linea)
@@ -532,7 +533,9 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
                     resultado[apartado.id].append("")
                     pendientes.append((apartado.id, item.codigo_interno, falta, item.empresa_de_linea or "", apartado.bodega_id))
     if pendientes:
-        libres = _libre_por_bodega_codigos(db, {(c, "" if e == AMBAS_EMPRESAS else e) for _, c, _, e, _ in pendientes})
+        libres = _libre_por_bodega_codigos(db, {(c, "" if e == AMBAS_EMPRESAS else e) for _, c, _, e, _ in pendientes}
+                                           | {(c, o) for _, c, _, e, _ in pendientes for o in EMPRESAS_CONOCIDAS
+                                              if e in EMPRESAS_CONOCIDAS and o != e})
         bodegas = _bodegas_por_id(db)
         # Los rollos de cada bodega, para que el aviso diga cuáles buscar (lo
         # libre es la suma de todos menos lo apartado: no es un rollo de esos metros).
@@ -560,7 +563,11 @@ def faltantes_de_apartados(db: Session, apartados: list[Apartado],
                 partes.append(f"quedan {_metros(libre)} libres")
                 textos.append(f"{nombre}: " + ", ".join(p for p in partes if p))
             lista = resultado[apartado_id]
-            lista[lista.index("")] = f"faltan {falta:g} m de {codigo}" + (f" (hay en {'; '.join(textos)})" if textos else "")
+            otra_aqui = sum(libre for o in EMPRESAS_CONOCIDAS if empresa in EMPRESAS_CONOCIDAS and o != empresa
+                            for b, libre in libres.get((codigo, o), {}).items() if b == bodega_despacho and libre > 0.005)
+            otra = next((o for o in EMPRESAS_CONOCIDAS if empresa in EMPRESAS_CONOCIDAS and o != empresa), "")
+            lista[lista.index("")] = (f"faltan {falta:g} m de {codigo}" + (f" (hay en {'; '.join(textos)})" if textos else "")
+                                      + (f" · aquí hay {_metros(otra_aqui)} libres de {EMPRESAS_CONOCIDAS[otra]}" if otra_aqui > 0.005 else ""))
     return resultado
 
 
@@ -1060,6 +1067,20 @@ def _metros(valor: float) -> str:
     """1078.6 -> "1.078,6 m" (como se escribe aquí)."""
     texto = f"{valor:,.2f}".rstrip("0").rstrip(".")
     return texto.replace(",", "_").replace(".", ",").replace("_", ".") + " m"
+
+
+def _de_la_otra_empresa_producto(db: Session, producto: Producto, bodega_id: int) -> str:
+    """Lo libre del mismo código de la OTRA empresa en la misma bodega: el
+    material está, pero es de la otra (se pasa con una venta entre empresas)."""
+    if producto.empresa not in EMPRESAS_CONOCIDAS:
+        return ""
+    textos = []
+    for otro in db.query(Producto).filter(Producto.bodega_id == bodega_id, Producto.codigo == producto.codigo,
+                                          Producto.empresa.in_([e for e in EMPRESAS_CONOCIDAS if e != producto.empresa])):
+        libre = round(float(otro.stock or 0) - cantidad_reservada_producto(db, bodega_id=bodega_id, producto_id=otro.id), 2)
+        if libre > 0.005:
+            textos.append(f"{libre:g} de {EMPRESAS_CONOCIDAS[otro.empresa]}")
+    return f" · aquí hay {', '.join(textos)}" if textos else ""
 
 
 def _texto_donde(donde: list[tuple[str, float]], unidad: str = "") -> str:
