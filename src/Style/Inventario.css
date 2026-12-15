@@ -2420,3 +2420,14 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 }
 .resumen-productos-pedir:hover { background: #FBEDE6; }
 .resumen-productos-pedir:focus-visible { outline: 2px solid var(--at-terra, #B7451F); outline-offset: 2px; }
+
+/* Subir / bajar una línea de la cotización (así sale en la hoja impresa y en Siigo). */
+.apartado-mover { display: inline-flex; gap: 0.25rem; margin-left: 0.5rem; }
+.apartado-mover button {
+  min-width: 32px; min-height: 32px; padding: 0 0.4rem; font-size: 1rem; line-height: 1; cursor: pointer;
+  color: var(--at-terra, #B7451F); background: transparent;
+  border: 1px solid var(--at-border, #E1D5C0); border-radius: var(--at-r-sm, 8px);
+}
+.apartado-mover button:hover:not(:disabled) { background: #FBEDE6; border-color: var(--at-terra-light, #D9642F); }
+.apartado-mover button:disabled { opacity: 0.35; cursor: default; }
+.apartado-mover button:focus-visible { outline: 2px solid var(--at-terra, #B7451F); outline-offset: 2px; }

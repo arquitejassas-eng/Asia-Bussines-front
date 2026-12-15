@@ -832,7 +832,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     const ap = grupo[0];
     const variasBodegas = grupo.length > 1;
     const lineas = grupo.flatMap((parte) => parte.items.map((it) => ({ parte, it })))
-      .sort((x, y) => x.it.id - y.it.id)
+      // En el orden guardado de la cotización (el que se acomodó con ↑ ↓); sin orden, por id.
+      .sort((x, y) => ((x.it.orden ?? x.it.id) - (y.it.orden ?? y.it.id)) || x.it.id - y.it.id)
       .map(({ parte, it }) => {
         const codigo = it.productoCodigo || "";
         const soloCodigo = !it.descripcion || (codigo && it.descripcion.trim().toUpperCase() === codigo.toUpperCase());
@@ -1503,6 +1504,18 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                 <div className="apartado-item">
                   <div className="apartado-item-cabecera">
                   <span className="apartado-item-numero">Producto {a.formulario.items.slice(0, indice + 1).filter((i) => !esStockEnVezDeProducir(i)).length}</span>
+                  {a.formulario.items.filter((i) => !esStockEnVezDeProducir(i)).length > 1 && (() => {
+                    const numero = a.formulario.items.slice(0, indice + 1).filter((i) => !esStockEnVezDeProducir(i)).length;
+                    const total = a.formulario.items.filter((i) => !esStockEnVezDeProducir(i)).length;
+                    return (
+                      <span className="apartado-mover">
+                        <button type="button" aria-label={`Subir producto ${numero}`} title="Subir"
+                          disabled={numero === 1} onClick={() => a.moverItemApartado(indice, -1)}>↑</button>
+                        <button type="button" aria-label={`Bajar producto ${numero}`} title="Bajar"
+                          disabled={numero === total} onClick={() => a.moverItemApartado(indice, 1)}>↓</button>
+                      </span>
+                    );
+                  })()}
                   {item.id && (item.metrosConsumidos || item.stockDescontado) ? (
                     <p className="apartado-linea-con-salida">
                       ✓ Esta línea ya tiene salida{item.stockDescontado ? " (stock descontado)" : `: ${item.metrosConsumidos} m`}.

@@ -188,6 +188,15 @@ function insertarPosicion<T>(porPosicion: Record<number, T>, indice: number): Re
   return resultado;
 }
 
+/** Intercambia lo guardado en dos posiciones (al mover una línea arriba o abajo). */
+function cambiarPosiciones<T>(porPosicion: Record<number, T>, x: number, y: number): Record<number, T> {
+  const resultado: Record<number, T> = { ...porPosicion };
+  delete resultado[x]; delete resultado[y];
+  if (x in porPosicion) resultado[y] = porPosicion[x];
+  if (y in porPosicion) resultado[x] = porPosicion[y];
+  return resultado;
+}
+
 function quitarPosicion<T>(porPosicion: Record<number, T>, indice: number): Record<number, T> {
   const resultado: Record<number, T> = {};
   for (const [clave, valor] of Object.entries(porPosicion)) {
@@ -558,6 +567,24 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     setDisponibilidadItems((actual) => insertarPosicion(actual, indice));
     setResultadosBusquedaProducto((actual) => insertarPosicion(actual, indice));
     consultasDisponibilidad.current = insertarPosicion(consultasDisponibilidad.current, indice);
+  }
+
+  // Sube (-1) o baja (+1) una línea: cambia de puesto con el producto visible
+  // de al lado (las líneas «(de stock)» van ocultas y no cuentan). Así queda
+  // en la cotización, en la hoja impresa y en Siigo.
+  function moverItemApartado(indice: number, direccion: -1 | 1) {
+    const items = formulario.items;
+    let destino = indice + direccion;
+    while (destino >= 0 && destino < items.length && esStockEnVezDeProducir(items[destino])) destino += direccion;
+    if (destino < 0 || destino >= items.length) return;
+    setFormulario((actual) => {
+      const nuevos = [...actual.items];
+      [nuevos[indice], nuevos[destino]] = [nuevos[destino], nuevos[indice]];
+      return { ...actual, items: nuevos };
+    });
+    setDisponibilidadItems((actual) => cambiarPosiciones(actual, indice, destino));
+    setResultadosBusquedaProducto((actual) => cambiarPosiciones(actual, indice, destino));
+    consultasDisponibilidad.current = cambiarPosiciones(consultasDisponibilidad.current, indice, destino);
   }
 
   function quitarItemApartado(indice: number) {
@@ -1166,7 +1193,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
 
     formulario, mostrarFormularioApartado, abrirFormularioApartado, cerrarFormularioApartado,
     editandoId, abrirEdicionApartado, abrirVentaRolloCompleto, parteEditada, otrasPartesIds,
-    actualizarCampoApartado, actualizarCampoSiigo, cambiarBodegaItem, cambiarEmpresaItem, marcarMaterialEnCamino, agregarItemApartado, insertarItemApartado, quitarItemApartado, actualizarItemApartado,
+    actualizarCampoApartado, actualizarCampoSiigo, cambiarBodegaItem, cambiarEmpresaItem, marcarMaterialEnCamino, agregarItemApartado, insertarItemApartado, moverItemApartado, quitarItemApartado, actualizarItemApartado,
     cambiarModalidadItem, stockHecho, usarStockHecho, rollosParaApartar, cargarRollosParaApartar, seleccionarRolloCompleto,
     guardandoApartado, errorFormularioApartado, crearApartado,
     disponibilidadItems, consultarDisponibilidadItem,
