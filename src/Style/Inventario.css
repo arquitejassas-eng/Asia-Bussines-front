@@ -2403,3 +2403,13 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .revisar-codigo-tabla td.revisar-codigo-obs { white-space: normal; min-width: 16rem; font-size: 0.85rem; }
 .revisar-codigo-fila-aviso > td { background: #FDF1EC; }
 .revisar-codigo-aviso { color: var(--at-red, #C23B2C); font-weight: 600; white-space: normal !important; }
+
+/* Admin Inventario: pedir un producto de esa bodega para otra (Productos en toda la empresa). */
+.resumen-productos-pedir {
+  display: block; margin-top: 0.3rem; padding: 0.15rem 0.55rem; min-height: 28px;
+  font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  color: var(--at-terra, #B7451F); background: transparent;
+  border: 1px solid var(--at-terra-light, #D9642F); border-radius: var(--at-r-sm, 8px);
+}
+.resumen-productos-pedir:hover { background: #FBEDE6; }
+.resumen-productos-pedir:focus-visible { outline: 2px solid var(--at-terra, #B7451F); outline-offset: 2px; }

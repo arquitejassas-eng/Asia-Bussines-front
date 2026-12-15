@@ -21,6 +21,7 @@ import PanelTrasladosRollos from "../Componentes/PanelTrasladosRollos";
 import PanelProductosSinCodigo from "../Componentes/PanelProductosSinCodigo";
 import PanelRollosPrestados from "../Componentes/PanelRollosPrestados";
 import ModalPedirTraslado from "../Componentes/ModalPedirTraslado";
+import ModalPedirProducto, { type ProductoParaPedir } from "../Componentes/ModalPedirProducto";
 import ModalCorregirRollo from "../Componentes/ModalCorregirRollo";
 import { IconoDescargar } from "../Componentes/Iconos";
 import { pasoDelTraslado } from "../Componentes/AvisosTrasladosRollos";
@@ -84,6 +85,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
   const bodegas = c.comparativo.bodegas;
   const [mostrarAdminUnidades, setMostrarAdminUnidades] = useState(false);
   // Rollo que Admin Inventario pide de una bodega para otra (y el aviso de que quedó pedido).
+  const [productoAPedir, setProductoAPedir] = useState<ProductoParaPedir | null>(null);
   const [rolloAPedir, setRolloAPedir] = useState<{ id: number; identificadorRollo: string; bodegaId: number | null; metrosDisponibles: number } | null>(null);
   const [avisoPedido, setAvisoPedido] = useState("");
   const [rolloACorregir, setRolloACorregir] = useState<{ id: number; identificadorRollo: string; metrosDisponibles: number } | null>(null);
@@ -374,6 +376,13 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
               {avisoPedido && <p className="sincodigo-listo" role="status" style={{ margin: "0 0 1rem" }}>{avisoPedido}</p>}
               {salida.avisoSalidaExterna && (
                 <p className="sincodigo-listo" role="status" style={{ margin: "0 0 1rem" }}>{salida.avisoSalidaExterna}</p>
+              )}
+              {productoAPedir && (
+                <ModalPedirProducto producto={productoAPedir} bodegas={bodegas} alCerrar={() => setProductoAPedir(null)}
+                  alPedir={(mensaje) => {
+                    setProductoAPedir(null); setAvisoPedido(mensaje); void almacen?.refrescarTrasladosRollos();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }} />
               )}
               {rolloAPedir && (
                 <ModalPedirTraslado rollo={rolloAPedir} bodegas={bodegas} alCerrar={() => setRolloAPedir(null)}
@@ -695,6 +704,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                     unidadPorFamilia={almacen?.unidadPorFamilia}
                     busqueda={c.busquedaResumenProductos}
                     alGuardarNota={c.soloLectura ? undefined : c.guardarNotaProducto}
+                    alPedir={c.soloLectura ? undefined : (p) => { setAvisoPedido(""); setProductoAPedir(p); }}
                   />
                 </>
               )}

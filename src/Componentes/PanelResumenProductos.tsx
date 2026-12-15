@@ -4,6 +4,7 @@ import NotaEditable from "./NotaEditable";
 import { FAMILIA_TEJA, normalizarFamilia, type GrupoFamilia } from "../Utils/agrupacionProductos";
 import { calibrePantalla, longitudDesdeCodigo } from "../Utils/teja";
 import type { ProductoResumen } from "./AdminInventario";
+import type { ProductoParaPedir } from "./ModalPedirProducto";
 import { DetalleEmpresaCelda, TotalesEmpresaTarjeta } from "./CantidadesPorEmpresa";
 import { NOMBRE_CORTO_EMPRESA, siglasEnOrden } from "../Utils/empresas";
 
@@ -13,11 +14,13 @@ type Bodega = { id: number; nombre: string };
  * el inventario de cada bodega (PanelProductosInventario: por familia, las
  * tejas por modelo, caballetes/flanches por medida). Al abrir una tarjeta se
  * ve cada código con lo que hay en cada bodega y el total de la empresa. */
-export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamilia, busqueda, alGuardarNota }: {
+export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamilia, busqueda, alGuardarNota, alPedir }: {
   grupos: GrupoFamilia<ProductoResumen>[]; bodegas: Bodega[];
   unidadPorFamilia?: Record<string, string>; busqueda: string;
   // Solo Admin Inventario: nota de un código en una bodega (ej. "2 dañadas").
   alGuardarNota?: (bodegaId: number, codigo: string, nota: string) => Promise<void>;
+  // Admin Inventario: pedir este producto de esa bodega para otra.
+  alPedir?: (producto: ProductoParaPedir) => void;
 }) {
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
 
@@ -113,6 +116,14 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                             <CeldaApartado reservado={f.reservadoPorBodega[b.id]} libre={f.librePorBodega[b.id]} unidad="" />
                             <NotaEditable nota={f.notaPorBodega[b.id] || ""} etiqueta={`${f.codigo} en ${b.nombre}`}
                               alGuardar={alGuardarNota && ((nota) => alGuardarNota(b.id, f.codigo, nota))} />
+                            {alPedir && (f.porBodega[b.id] ?? 0) > 0 && (
+                              <button type="button" className="resumen-productos-pedir"
+                                aria-label={`Pedir ${f.codigo} de ${b.nombre} para otra bodega`}
+                                onClick={() => alPedir({ codigo: f.codigo, descripcion: f.descripcion, bodegaId: b.id,
+                                  porEmpresa: f.porBodegaEmpresa[b.id] || { "": Number(f.porBodega[b.id]) || 0 } })}>
+                                Pedir
+                              </button>
+                            )}
                           </td>
                         ))}
                         {siglas.map((sigla) => {
