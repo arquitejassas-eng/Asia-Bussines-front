@@ -876,7 +876,27 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
 
   // Todas las líneas de la cotización, de lado a lado debajo de su fila, en el
   // orden en que se escribieron: número, descripción, código, cantidad y avisos.
+  // Subir/bajar una línea desde la tabla: guarda el orden de inmediato (no
+  // toca cantidades ni stock). Lo hacen quienes pueden editar la cotización.
+  const [ordenando, setOrdenando] = useState(false);
+  async function moverLinea(ap: ApartadoDeLista, posicion: number, direccion: -1 | 1) {
+    const destino = posicion + direccion;
+    if (ordenando || destino < 0 || destino >= ap.items.length) return;
+    const ids = ap.items.map((it) => it.id);
+    [ids[posicion], ids[destino]] = [ids[destino], ids[posicion]];
+    setOrdenando(true);
+    try {
+      await api.put(`/apartados/${ap.id}/orden-lineas`, { item_ids: ids });
+      await a.cargarApartados();
+    } catch (error) {
+      setMensajeInformativo(error instanceof Error ? error.message : "No se pudo cambiar el orden.");
+    } finally {
+      setOrdenando(false);
+    }
+  }
+
   function detalleDeLineas(ap: ApartadoDeLista, parteDe?: Map<number, ApartadoDeLista>) {
+    const puedeOrdenar = a.puedeEditarApartados && !ap.trasladoA && ap.items.length > 1 && ESTADOS_CANCELABLES.includes(ap.estado);
     return (
       <div className="apartado-detalle">
         <div className="apartado-detalle-titulo">
@@ -886,13 +906,23 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
         <div className="apartado-detalle-contenedor">
           <table className="apartado-detalle-tabla">
             <thead>
-              <tr><th>#</th><th>Descripción</th><th>Código</th><th>Cantidad</th><th>Avisos</th></tr>
+              <tr>{puedeOrdenar && <th aria-label="Mover"></th>}<th>#</th><th>Descripción</th><th>Código</th><th>Cantidad</th><th>Avisos</th></tr>
             </thead>
             <tbody>
               {ap.items.map((it, posicion) => {
                 const linea = datosDeLinea(it, ap, parteDe);
                 return (
                   <tr key={it.id} className={claseDeLinea(it, linea.lista)}>
+                    {puedeOrdenar && (
+                      <td className="apartado-detalle-mover">
+                        <span className="apartado-mover">
+                          <button type="button" aria-label={`Subir línea ${posicion + 1}`} title="Subir"
+                            disabled={ordenando || posicion === 0} onClick={() => moverLinea(ap, posicion, -1)}>↑</button>
+                          <button type="button" aria-label={`Bajar línea ${posicion + 1}`} title="Bajar"
+                            disabled={ordenando || posicion === ap.items.length - 1} onClick={() => moverLinea(ap, posicion, 1)}>↓</button>
+                        </span>
+                      </td>
+                    )}
                     <td className="apartado-detalle-num">{posicion + 1}</td>
                     <td className="apartado-detalle-desc">{linea.descripcion}</td>
                     <td className="apartado-detalle-codigo">
@@ -2223,8 +2253,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                           const parteDeLinea = new Map(grupo.flatMap((parte) => parte.items.map((it) => [it.id, parte] as const)));
                           const unida: ApartadoDeLista = {
                             ...ap,
-                            // En el orden en que se escribieron (id), no parte por parte.
-                            items: grupo.flatMap((parte) => parte.items).sort((x, y) => x.id - y.id),
+                            // En el orden guardado de la cotización (sin orden, por id), no parte por parte.
+                            items: grupo.flatMap((parte) => parte.items).sort((x, y) => ((x.orden ?? x.id) - (y.orden ?? y.id)) || x.id - y.id),
                             faltantes: grupo.flatMap((parte) => parte.faltantes.map((f) => `${parte.bodegaNombre}: ${f.replace(/^faltan /, "")}`)),
                             stockSeparadoConfirmado: grupo.every((parte) => parte.stockSeparadoConfirmado || !parte.items.some((it) => it.modalidad === "por_stock")),
                           };

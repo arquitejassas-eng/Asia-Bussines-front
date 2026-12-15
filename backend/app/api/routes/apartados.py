@@ -822,6 +822,34 @@ def _editar_traslado_completo(db: Session, original: Apartado, datos: ApartadoEd
     return _con_faltantes(db, [restante])[0]
 
 
+class OrdenDeLineas(BaseModel):
+    item_ids: list[int] = Field(min_length=1)
+
+
+@router.put("/{apartado_id}/orden-lineas",
+            dependencies=[Depends(requiere_rol(RolUsuario.VENDEDOR, RolUsuario.ADMIN_INVENTARIO))])
+def ordenar_lineas(
+    apartado_id: int, datos: OrdenDeLineas, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
+) -> dict:
+    """Solo acomoda el orden de las líneas (así sale en la hoja impresa y en
+    Siigo): no cambia cantidades, apartados ni stock. Las líneas pueden ser de
+    cualquier parte (bodega) de la misma cotización."""
+    apartado = srv.apartado_de_mi_bodega(db, apartado_id, usuario)
+    numero = srv.numero_sin_empresa(apartado.numero_cotizacion).upper()
+    items = db.query(ApartadoItem).filter(ApartadoItem.id.in_(datos.item_ids)).all()
+    if len(items) != len(set(datos.item_ids)):
+        raise HTTPException(status_code=404, detail="Alguna línea ya no existe. Recarga la página.")
+    for item in items:
+        parte = srv.apartado_de_mi_bodega(db, item.apartado_id, usuario) if item.apartado_id != apartado.id else apartado
+        if srv.numero_sin_empresa(parte.numero_cotizacion).upper() != numero:
+            raise HTTPException(status_code=400, detail="Esa línea es de otra cotización.")
+    posicion = {item_id: k for k, item_id in enumerate(datos.item_ids)}
+    for item in items:
+        item.orden = posicion[item.id]
+    db.commit()
+    return {"ok": True}
+
+
 @router.put("/{apartado_id}", response_model=ApartadoResponse,
             dependencies=[Depends(requiere_rol(RolUsuario.VENDEDOR, RolUsuario.ADMIN_INVENTARIO, RolUsuario.ADMINISTRATIVO))])
 def editar_apartado(

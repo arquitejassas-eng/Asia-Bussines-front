@@ -2431,3 +2431,5 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .apartado-mover button:hover:not(:disabled) { background: #FBEDE6; border-color: var(--at-terra-light, #D9642F); }
 .apartado-mover button:disabled { opacity: 0.35; cursor: default; }
 .apartado-mover button:focus-visible { outline: 2px solid var(--at-terra, #B7451F); outline-offset: 2px; }
+.apartado-detalle-mover { width: 1%; white-space: nowrap; }
+.apartado-detalle-mover .apartado-mover { margin-left: 0; }
