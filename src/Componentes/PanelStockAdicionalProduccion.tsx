@@ -32,7 +32,20 @@ function PanelStockAdicionalProduccion({
               onChange={(e) => actualizarLineaStock(indice, "cantidad", e.target.value)}
             />
           </div>
-          {!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && (
+          {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && (
+            <div>
+              <label className="produccion-label">¿Qué es?</label>
+              <select
+                className="produccion-input"
+                value={linea.lisa ? "lisa" : "pieza"}
+                onChange={(e) => actualizarLineaStock(indice, "lisa", e.target.value === "lisa")}
+              >
+                <option value="pieza">{NOMBRE_POR_TIPO_PRODUCTO[tipoProducto] === "flanche" ? "Flanches" : "Caballetes"}</option>
+                <option value="lisa">Lámina lisa</option>
+              </select>
+            </div>
+          )}
+          {(!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] || linea.lisa) && (
             <div>
               <label className="produccion-label">Medida (m por unidad)</label>
               <input

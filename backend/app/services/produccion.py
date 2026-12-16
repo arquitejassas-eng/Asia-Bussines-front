@@ -367,6 +367,10 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
     linea_cotizacion = db.get(ApartadoItem, datos.apartado_item_id)
     descripcion_linea = linea_cotizacion.descripcion if linea_cotizacion is not None else ""
     caballete_60 = es_caballete_60(datos.tipo_producto, descripcion_linea)
+    # Láminas lisas que salieron junto con los caballetes/flanches: solo ahí.
+    if datos.tipo_producto not in SECCIONES_POR_TIPO_PRODUCTO:
+        datos.stock_adicional = [i.model_copy(update={"lamina_lisa": False}) if i.lamina_lisa else i for i in datos.stock_adicional]
+    metros_lisas = round(sum(i.cantidad * (i.metros_por_unidad or 0) for i in datos.stock_adicional if i.lamina_lisa), 2)
     if datos.tipo_producto == LAMINA_LISA:
         datos.stock_adicional = [item.model_copy(update={"lamina_lisa_para": ""}) for item in datos.stock_adicional]
     if datos.tipo_producto == "teja":
@@ -415,7 +419,8 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
         rollo_de_linea[indice] = por_id.get(rollo_id) if rollo_id is not None else None
         if rollo_id is not None:
             # Caballete/flanche: cada corte de esa longitud da N unidades.
-            metros_unidad = (metros_de_linea_stock(datos, item_stock) or 0) / (secciones_de(datos.tipo_producto, descripcion_linea) or 1)
+            metros_unidad = (item_stock.metros_por_unidad or 0) if item_stock.lamina_lisa else (
+                (metros_de_linea_stock(datos, item_stock) or 0) / (secciones_de(datos.tipo_producto, descripcion_linea) or 1))
             stock_por_rollo[rollo_id] = stock_por_rollo.get(rollo_id, 0) + item_stock.cantidad * metros_unidad
     for rollo_id, metros_stock in stock_por_rollo.items():
         if round(metros_stock, 2) > round(metros_de_rollo[rollo_id], 2) + 0.01:
@@ -523,15 +528,15 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
         producido_fisico = cortes * secciones
         metros_necesarios = round(cortes * longitud, 2)
         total = round(sum(item.metros for item in datos.rollos), 2)
-        if abs(total - metros_necesarios) > 0.01:
+        if abs(total - (metros_necesarios + metros_lisas)) > 0.01:
+            lisas = f" + {metros_lisas:g} m de láminas lisas = {metros_necesarios + metros_lisas:g} m" if metros_lisas else ""
             raise HTTPException(
                 status_code=400,
                 detail=(
                     f"Para fabricar {datos.cantidad_productos} {nombre}(s) de {longitud} m se necesitan "
-                    f"exactamente {cortes} corte(s) de rollo = {metros_necesarios} m (cada corte de {longitud} m "
-                    f"de largo produce {secciones} {nombre}s, porque el ancho del rollo se divide siempre en "
-                    f"{secciones} — sin importar cuántos se necesiten). Ajusta los metros seleccionados de los "
-                    f"rollos para que sumen exactamente {metros_necesarios} m."
+                    f"exactamente {cortes} corte(s) de rollo = {metros_necesarios} m{lisas} (cada corte de {longitud} m "
+                    f"de largo produce {secciones} {nombre}s). Ajusta los metros seleccionados de los "
+                    f"rollos para que sumen exactamente {round(metros_necesarios + metros_lisas, 2):g} m."
                 ),
             )
         sobrante_seccionado = producido_fisico - datos.cantidad_productos
@@ -617,7 +622,7 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
         # declarado, ni más ni menos — a diferencia de tejas, aquí no basta
         # con que "alcance el material": tiene que coincidir EXACTO.
         sobrante_seccionado += unidades_excedentes_apartado
-        stock_declarado = sum(item.cantidad for item in datos.stock_adicional)
+        stock_declarado = sum(item.cantidad for item in datos.stock_adicional if not item.lamina_lisa)
         if stock_declarado != sobrante_seccionado:
             raise HTTPException(
                 status_code=400,
@@ -768,7 +773,13 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
         # o el primero si no se dijo).
         empresa_linea = ((rollo_de_linea.get(indice - 1) or bloqueados[0]).empresa or "")
         datos_linea, familia_linea, tipo_linea, ancho_linea = datos, familia_stock, tipo_producto_stock, ancho_rollo_stock
-        if item_stock.lamina_lisa_para:
+        if item_stock.lamina_lisa:
+            # Láminas lisas que salieron con los caballetes/flanches: quedan como lámina lisa.
+            tipo_linea, familia_linea = LAMINA_LISA, FAMILIA_LAMINA_LISA
+            ancho_linea = bloqueados[0].ancho_material
+            metros_linea = item_stock.metros_por_unidad
+            datos_linea = datos.model_copy(update={"tipo_producto": LAMINA_LISA, "metros_por_unidad": metros_linea})
+        elif item_stock.lamina_lisa_para:
             # Lámina lisa: entra como los caballetes/flanches que salen de ella,
             # con la medida y la calidad que dijo Planta.
             tipo_linea = item_stock.lamina_lisa_para
@@ -786,7 +797,7 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
             if datos.tipo_producto == "teja" and item_stock.modelo.strip():
                 datos_linea = datos.model_copy(update={"modelo": normalizar_modelo_teja(item_stock.modelo)})
         descripcion = _descripcion_stock(datos_linea, codigo_rollo_origen_stock, metros_linea) + (
-            " (de lámina lisa)" if tipo_linea != tipo_producto_stock else "") + (
+            " (de lámina lisa)" if tipo_linea != tipo_producto_stock and not item_stock.lamina_lisa else "") + (
             " (Segunda)" if item_stock.calidad == "segunda" else "")
         # Caballete de desarrollo 60: es otro producto (no se junta con los normales).
         de_60 = caballete_60 and tipo_linea == "caballete" and tipo_linea == tipo_producto_stock

@@ -39,11 +39,16 @@ class StockAdicionalItemCrear(BaseModel):
     piezas: int | None = Field(default=None, gt=0)
     metros_pieza: float | None = Field(default=None, gt=0)
     calidad_piezas: Literal["primera", "segunda"] = "segunda"
+    # Producción de caballetes/flanches: láminas lisas que también salieron
+    # del rollo (cantidad × metros_por_unidad) y quedan en stock como lámina lisa.
+    lamina_lisa: bool = False
 
     @model_validator(mode="after")
     def _exigir_motivo_si_segunda(self) -> "StockAdicionalItemCrear":
         if self.calidad == "segunda" and not self.motivo_segunda.strip():
             raise ValueError("Indica el motivo/descripción del defecto para una unidad de Segunda.")
+        if self.lamina_lisa and not self.metros_por_unidad:
+            raise ValueError("Indica cuánto mide cada lámina lisa.")
         if self.lamina_lisa_para:
             if self.calidad != "segunda":
                 raise ValueError("Solo una línea de Segunda puede marcarse como lámina lisa.")

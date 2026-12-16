@@ -231,6 +231,11 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
   // de las que ese apartado todavía necesitaba (sección 11: eso NO se
   // bloquea), esas también se suman al sobrante — igual que valida el
   // backend.
+  // Láminas lisas declaradas en una producción de caballetes/flanches: sus metros se suman a los cortes.
+  const metrosLaminasLisas = SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]
+    ? Math.round(stockAdicional.filter((l) => l.lisa)
+      .reduce((s, l) => s + (Number(l.cantidad) || 0) * (Number(String(l.metros ?? "").replace(",", ".")) || 0), 0) * 100) / 100
+    : 0;
   const infoCorte = useMemo(() => {
     const solicitud = apartadoItemId ? solicitudesPendientes.find((s) => s.itemId === apartadoItemId) : null;
     // Caballete de desarrollo 60: 2 por corte (lo dice la línea de la cotización).
@@ -495,7 +500,7 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
       // a mano, igual que siempre.
       if (SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]) {
         if (infoCorte) {
-          return calcularAsignacionRollos(infoCorte.metrosNecesarios, [rollo], actual).seleccion;
+          return calcularAsignacionRollos(infoCorte.metrosNecesarios + metrosLaminasLisas, [rollo], actual).seleccion;
         }
       } else {
         if (solicitudesElegidas.length) {
@@ -632,7 +637,7 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     const nuevo = infoCorte && infoCorte.sobrante > 0 ? String(infoCorte.sobrante) : "";
     const linea = stockAdicional[0];
     const sembradaSinTocar = stockAdicional.length === 1 && linea.calidad === "primera" && !linea.motivoSegunda
-      && !linea.lisaPara && linea.cantidad === sobranteSembrado.current;
+      && !linea.lisaPara && !linea.lisa && linea.cantidad === sobranteSembrado.current;
     if (stockAdicional.length > 0 && !sembradaSinTocar) return;
     if (stockAdicional.length === 0 ? !nuevo : linea.cantidad === nuevo) return;
     sobranteSembrado.current = nuevo;
@@ -715,8 +720,13 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
         return `Indica la longitud del ${nombre} (metros por unidad) para calcular los cortes.`;
       }
       if (!infoCorte) return "No se pudo calcular el número de cortes.";
-      if (Math.abs(totalMetrosAConsumir - infoCorte.metrosNecesarios) > 0.01) {
-        return `Para fabricar ${cantidadProductos} ${nombre}(s) de ${metrosPorUnidad} m se necesitan exactamente ${infoCorte.cortes} corte(s) = ${infoCorte.metrosNecesarios} m (cada corte produce ${infoCorte.secciones} ${nombre}s). Ajusta los metros seleccionados de los rollos para que sumen exactamente eso.`;
+      if (stockAdicional.some((linea) => linea.lisa && !(Number(String(linea.metros ?? "").replace(",", ".")) > 0))) {
+        return "Indica cuánto mide cada lámina lisa.";
+      }
+      const metrosEsperados = Math.round((infoCorte.metrosNecesarios + metrosLaminasLisas) * 100) / 100;
+      if (Math.abs(totalMetrosAConsumir - metrosEsperados) > 0.01) {
+        const lisas = metrosLaminasLisas ? ` + ${metrosLaminasLisas} m de láminas lisas = ${metrosEsperados} m` : "";
+        return `Para fabricar ${cantidadProductos} ${nombre}(s) de ${metrosPorUnidad} m se necesitan exactamente ${infoCorte.cortes} corte(s) = ${infoCorte.metrosNecesarios} m${lisas} (cada corte produce ${infoCorte.secciones} ${nombre}s). Ajusta los metros seleccionados de los rollos para que sumen exactamente eso.`;
       }
       let stockDeclarado = 0;
       for (const linea of stockAdicional) {
@@ -726,7 +736,7 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
         if (linea.calidad === "segunda" && !linea.motivoSegunda.trim()) {
           return "Indica el motivo/descripción del defecto para cada unidad de Segunda.";
         }
-        stockDeclarado += Number(linea.cantidad);
+        if (!linea.lisa) stockDeclarado += Number(linea.cantidad);
       }
       if (stockDeclarado !== infoCorte.sobrante) {
         return `Este corte produce físicamente ${infoCorte.producidoFisico} ${nombre}s; ${infoCorte.producidoFisico - infoCorte.sobrante} van para la cotización y ${infoCorte.sobrante} deben quedar declarados como stock adicional (ahora declaraste ${stockDeclarado}). Ningún ${nombre} cortado se pierde.`;
@@ -872,7 +882,9 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
           calidad: linea.calidad,
           cantidad: Number(linea.cantidad),
           motivo_segunda: linea.calidad === "segunda" ? linea.motivoSegunda.trim() : "",
-          metros_por_unidad: SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] ? null : Number(linea.metros) || null,
+          metros_por_unidad: SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && !linea.lisa ? null : Number(String(linea.metros ?? "").replace(",", ".")) || null,
+          // Caballetes/flanches: láminas lisas que salieron del mismo rollo.
+          lamina_lisa: Boolean(SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && linea.lisa),
           rollo_id: rollosSeleccionados.length === 1 ? rollosSeleccionados[0].rollo.id : Number(linea.rolloId) || null,
           modelo: tipoProducto === "teja" && !linea.lisaPara ? normalizarModeloTeja(String(linea.modelo ?? modelo)) : "",
           // Segunda que es lámina lisa: entra como caballetes o flanches.
