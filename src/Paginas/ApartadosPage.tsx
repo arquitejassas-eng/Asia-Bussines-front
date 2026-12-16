@@ -1212,9 +1212,10 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       {/* Ya entregada o terminada (no se puede editar): Admin Inventario vuelve a
           mandar a Siigo lo que tiene el programa, ej. después de corregir una
           línea. No toca el inventario. */}
-      {esAdminInventario && ap.siigoId && !ap.siigoPendiente && !ap.trasladoA && !ap.ordenInterna
+      {esAdminInventario && ap.siigoId && !ap.trasladoA && !ap.ordenInterna
         && (ap.estado === "entregado" || ap.estado === "produccion_terminada") && (
-        <button title="Manda otra vez a Siigo las cantidades y valores que tiene el programa" disabled={a.subiendoASiigo === ap.id}
+        <button title={ap.siigoPendiente && ap.siigoError ? ap.siigoError : "Manda otra vez a Siigo las cantidades y valores que tiene el programa"}
+          disabled={a.subiendoASiigo === ap.id}
           onClick={() => setConfirmacion({
             titulo: `¿Actualizar ${ap.numeroCotizacion} en Siigo?`,
             mensaje: "Siigo queda con las cantidades (kilos, centímetros o unidades) y valores que tiene el programa para esta cotización. No cambia nada del inventario.",
