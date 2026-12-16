@@ -22,7 +22,7 @@ const MOTIVOS: Record<string, string> = {
   ajuste: "Ajuste", ajuste_inventario: "Ajuste de inventario", correccion_empresa: "Corrección de empresa",
   produccion_excedente: "Producción a stock", venta: "Venta", merma: "Merma", uso_interno: "Uso interno",
   produccion: "Uso en producción", compra_proveedor: "Compra a proveedor", devolucion: "Devolución",
-  codigo_asignado: "Código asignado", traslado_sin_inventario: "Traslado a San Gil",
+  codigo_asignado: "Código asignado", traslado_sin_inventario: "Traslado a San Gil", tumbilo: "Tumbilo de rollo terminado",
 };
 function nombreMovimiento(f: FilaRevision) {
   if (f.motivo === "solicitud") return /despachado/i.test(f.observaciones) ? "Traslado despachado" : "Traslado recibido";

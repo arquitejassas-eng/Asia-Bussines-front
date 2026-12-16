@@ -21,6 +21,7 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.models.movimiento import Movimiento, TipoMovimiento
+from app.models.producto import Producto
 from app.models.rollo import HistorialConsumoRollo, Rollo
 from app.models.usuario import RolUsuario, Usuario
 from app.services.envios import envio_pendiente_del_rollo
@@ -90,7 +91,45 @@ def terminar_rollo(db: Session, rollo_id: int, observaciones: str, usuario: Usua
     merma = round(rollo.metros_disponibles, 2)
     if merma <= 0:
         raise HTTPException(status_code=400, detail=f"El rollo {rollo.identificador_rollo} ya está agotado: no le quedan metros.")
-    return _sacar_merma(db, rollo, merma, f"Merma al terminar el rollo ({merma:g} m).", observaciones, usuario), merma
+    rollo = _sacar_merma(db, rollo, merma, f"Merma al terminar el rollo ({merma:g} m).", observaciones, usuario)
+    _entrada_tumbilo(db, rollo, usuario)
+    return rollo, merma
+
+
+CODIGO_TUMBILO = "TBD"
+DESCRIPCION_TUMBILO = "TUMBILO DELGADO"
+FAMILIA_TUMBILO = "TUMBILOS"
+
+
+def _entrada_tumbilo(db: Session, rollo: Rollo, usuario: Usuario) -> None:
+    """El rollo terminado deja su tumbilo (el tubo de adentro): entra 1 TBD a
+    la bodega del rollo, de la empresa del rollo. Si esa fila no existe, se
+    crea."""
+    if rollo.bodega_id is None:
+        return
+    empresa = rollo.empresa or ""
+    producto = (
+        db.query(Producto)
+        .filter(Producto.codigo == CODIGO_TUMBILO, Producto.bodega_id == rollo.bodega_id, Producto.empresa == empresa)
+        .with_for_update().populate_existing().first()
+    )
+    if producto is None:
+        modelo = db.query(Producto).filter(Producto.codigo == CODIGO_TUMBILO).first()
+        producto = Producto(
+            codigo=CODIGO_TUMBILO, descripcion=modelo.descripcion if modelo else DESCRIPCION_TUMBILO,
+            familia=modelo.familia if modelo else FAMILIA_TUMBILO, bodega_id=rollo.bodega_id, empresa=empresa,
+            entrada=0, stock=0,
+        )
+        db.add(producto)
+    producto.entrada = float(producto.entrada or 0) + 1
+    producto.stock = float(producto.stock or 0) + 1
+    nota = f"Tumbilo del rollo {rollo.identificador_rollo} (terminado)."
+    db.add(Movimiento(
+        fecha=datetime.now(timezone.utc), tipo=TipoMovimiento.ENTRADA, motivo="tumbilo", producto_codigo=CODIGO_TUMBILO,
+        producto_descripcion=producto.descripcion, rollo_id=None, identificador_rollo=rollo.identificador_rollo,
+        bodega_origen_id=None, bodega_destino_id=rollo.bodega_id, cantidad=1, usuario=usuario.correo,
+        observaciones=nota, empresa=empresa,
+    ))
 
 
 def registrar_merma(db: Session, rollo_id: int, metros: float, observaciones: str, usuario: Usuario) -> tuple[Rollo, float]:
