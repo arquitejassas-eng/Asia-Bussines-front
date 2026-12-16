@@ -764,10 +764,10 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
         if (linea.calidad === "segunda" && !linea.motivoSegunda.trim()) {
           return "Indica el motivo/descripción del defecto para cada unidad de Segunda.";
         }
-        if (tipoProducto === "teja" && !linea.lisaPara && !String(linea.modelo ?? modelo).trim()) {
+        if (tipoProducto === "teja" && !linea.lisaPara && !linea.lisa && !String(linea.modelo ?? modelo).trim()) {
           return "Indica el modelo de la teja en cada línea de stock adicional.";
         }
-        if (linea.calidad === "segunda" && linea.lisaPara) {
+        if (linea.lisaPara) {
           if (!Number.isInteger(Number(linea.piezas)) || Number(linea.piezas) <= 0) {
             return "Para la lámina lisa indica cuántos pedazos salen (un número entero).";
           }
@@ -776,7 +776,7 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
           }
         }
         // Teja COLONIAL: gasta 6 % más de lámina que su medida.
-        const factor = tipoProducto === "teja" && !linea.lisaPara
+        const factor = tipoProducto === "teja" && !linea.lisaPara && !linea.lisa
           && normalizarModeloTeja(String(linea.modelo ?? modelo)) === "COLONIAL" ? FACTOR_COLONIAL : 1;
         metrosNecesarios += Number(linea.cantidad) * Number(linea.metros) * factor;
       }
@@ -884,11 +884,11 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
           motivo_segunda: linea.calidad === "segunda" ? linea.motivoSegunda.trim() : "",
           metros_por_unidad: SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && !linea.lisa ? null : Number(String(linea.metros ?? "").replace(",", ".")) || null,
           // Caballetes/flanches: láminas lisas que salieron del mismo rollo.
-          lamina_lisa: Boolean(SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && linea.lisa),
+          lamina_lisa: Boolean(tipoProducto !== "lamina_lisa" && linea.lisa && !linea.lisaPara),
           rollo_id: rollosSeleccionados.length === 1 ? rollosSeleccionados[0].rollo.id : Number(linea.rolloId) || null,
-          modelo: tipoProducto === "teja" && !linea.lisaPara ? normalizarModeloTeja(String(linea.modelo ?? modelo)) : "",
+          modelo: tipoProducto === "teja" && !linea.lisaPara && !linea.lisa ? normalizarModeloTeja(String(linea.modelo ?? modelo)) : "",
           // Segunda que es lámina lisa: entra como caballetes o flanches.
-          ...(!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && tipoProducto !== "lamina_lisa" && linea.calidad === "segunda" && linea.lisaPara ? {
+          ...(!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && tipoProducto !== "lamina_lisa" && linea.lisaPara ? {
             lamina_lisa_para: linea.lisaPara,
             piezas: Number(linea.piezas),
             metros_pieza: Number(String(linea.metrosPieza).replace(",", ".")),

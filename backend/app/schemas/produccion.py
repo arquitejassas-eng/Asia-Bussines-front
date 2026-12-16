@@ -50,8 +50,8 @@ class StockAdicionalItemCrear(BaseModel):
         if self.lamina_lisa and not self.metros_por_unidad:
             raise ValueError("Indica cuánto mide cada lámina lisa.")
         if self.lamina_lisa_para:
-            if self.calidad != "segunda":
-                raise ValueError("Solo una línea de Segunda puede marcarse como lámina lisa.")
+            if self.lamina_lisa:
+                raise ValueError("Una lámina lisa se deja como lámina o se convierte, no las dos.")
             if not self.piezas or not self.metros_pieza:
                 raise ValueError("Para la lámina lisa indica cuántos pedazos salen y cuánto mide cada uno.")
         return self

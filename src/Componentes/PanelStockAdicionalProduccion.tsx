@@ -60,7 +60,7 @@ function PanelStockAdicionalProduccion({
               />
             </div>
           )}
-          {tipoProducto === "teja" && !linea.lisaPara && (
+          {tipoProducto === "teja" && !linea.lisaPara && !linea.lisa && (
             <div>
               <label className="produccion-label" htmlFor={`stock-modelo-${indice}`}>Modelo de la teja</label>
               <input
@@ -117,32 +117,41 @@ function PanelStockAdicionalProduccion({
           )}
           {/* Una teja de Segunda puede ser lámina lisa (sin el perfil de la teja):
               se usa para caballetes o flanches y entra como esos pedazos. */}
-          {!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && tipoProducto !== "lamina_lisa" && linea.calidad === "segunda" && (
+          {!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && tipoProducto !== "lamina_lisa" && (
             <div>
               <label className="produccion-label">¿Qué es?</label>
               <select
                 className="produccion-input"
-                value={linea.lisaPara ? "lisa" : "teja"}
-                onChange={(e) => actualizarLineaStock(indice, "lisaPara", e.target.value === "lisa" ? "caballete" : "")}
+                value={linea.lisa || linea.lisaPara ? "lisa" : "teja"}
+                onChange={(e) => {
+                  actualizarLineaStock(indice, "lisa", e.target.value === "lisa");
+                  actualizarLineaStock(indice, "lisaPara", "");
+                }}
               >
                 <option value="teja">Teja (como la producción)</option>
                 <option value="lisa">Lámina lisa</option>
               </select>
             </div>
           )}
-          {!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && tipoProducto !== "lamina_lisa" && linea.calidad === "segunda" && linea.lisaPara && (
+          {!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && tipoProducto !== "lamina_lisa" && (linea.lisa || linea.lisaPara) && (
+            <div>
+              <label className="produccion-label">¿Qué se hace?</label>
+              <select
+                className="produccion-input"
+                value={linea.lisaPara || "dejar"}
+                onChange={(e) => {
+                  actualizarLineaStock(indice, "lisa", e.target.value === "dejar");
+                  actualizarLineaStock(indice, "lisaPara", e.target.value === "dejar" ? "" : e.target.value);
+                }}
+              >
+                <option value="dejar">Dejar como lámina lisa</option>
+                <option value="caballete">Convertir en caballetes</option>
+                <option value="flanche">Convertir en flanches</option>
+              </select>
+            </div>
+          )}
+          {!SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && tipoProducto !== "lamina_lisa" && linea.lisaPara && (
             <>
-              <div>
-                <label className="produccion-label">¿Para qué se va a usar?</label>
-                <select
-                  className="produccion-input"
-                  value={linea.lisaPara}
-                  onChange={(e) => actualizarLineaStock(indice, "lisaPara", e.target.value)}
-                >
-                  <option value="caballete">Caballetes</option>
-                  <option value="flanche">Flanches</option>
-                </select>
-              </div>
               <div>
                 <label className="produccion-label">¿Cuántos pedazos salen?</label>
                 <input

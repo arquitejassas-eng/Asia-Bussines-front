@@ -367,8 +367,8 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
     linea_cotizacion = db.get(ApartadoItem, datos.apartado_item_id)
     descripcion_linea = linea_cotizacion.descripcion if linea_cotizacion is not None else ""
     caballete_60 = es_caballete_60(datos.tipo_producto, descripcion_linea)
-    # Láminas lisas que salieron junto con los caballetes/flanches: solo ahí.
-    if datos.tipo_producto not in SECCIONES_POR_TIPO_PRODUCTO:
+    # Láminas lisas que salieron junto con tejas o caballetes/flanches (no en una producción de lámina lisa).
+    if datos.tipo_producto == LAMINA_LISA:
         datos.stock_adicional = [i.model_copy(update={"lamina_lisa": False}) if i.lamina_lisa else i for i in datos.stock_adicional]
     metros_lisas = round(sum(i.cantidad * (i.metros_por_unidad or 0) for i in datos.stock_adicional if i.lamina_lisa), 2)
     if datos.tipo_producto == LAMINA_LISA:
@@ -647,7 +647,7 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
         metros_necesarios = round(sum(
             item.cantidad * metros_de_linea_stock(datos, item)
             # Teja COLONIAL: gasta 6 % más de lámina que su medida.
-            * (FACTOR_COLONIAL if not item.lamina_lisa_para
+            * (FACTOR_COLONIAL if not item.lamina_lisa_para and not item.lamina_lisa
                and normalizar_modelo_teja(item.modelo or datos.modelo) == "COLONIAL" else 1)
             for item in datos.stock_adicional), 2)
         if metros_excedente + 0.01 < metros_necesarios:
