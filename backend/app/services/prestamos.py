@@ -16,6 +16,7 @@ from fastapi import HTTPException
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
+from app.services.piezas_en_metros import en_metros
 from app.models.apartado import Apartado
 from app.models.movimiento import Movimiento, TipoMovimiento
 from app.models.prestamo import PrestamoEmpresa
@@ -26,6 +27,12 @@ from app.services.empresas import EMPRESAS_CONOCIDAS, sigla_empresa_desde_nombre
 
 LAMINA = "lamina"
 PRODUCTO = "producto"
+
+
+def _codigo_en_metros(db: Session, codigo: str) -> bool:
+    """Caballetes y flanches de lámina de stock van en metros (ver piezas_en_metros)."""
+    producto = db.query(Producto).filter(Producto.codigo == codigo).first()
+    return en_metros(producto)
 
 
 def registrar_prestamo(
@@ -43,7 +50,7 @@ def registrar_prestamo(
         fecha=fecha or datetime.now(timezone.utc), empresa_presta=presta, empresa_recibe=recibe,
         bodega_id=apartado.bodega_id, apartado_id=apartado.id, numero_cotizacion=apartado.numero_cotizacion,
         tipo=tipo, codigo=codigo, descripcion=(descripcion or "")[:255], cantidad=round(float(cantidad), 2),
-        unidad="m" if tipo == LAMINA else "und", referencia_rollo=(referencia_rollo or "")[:60],
+        unidad="m" if tipo == LAMINA or _codigo_en_metros(db, codigo) else "und", referencia_rollo=(referencia_rollo or "")[:60],
         origen=origen, usuario=usuario.correo,
     )
     db.add(prestamo)
@@ -129,7 +136,8 @@ def prestar_a_tercero(
     prestamo = PrestamoEmpresa(
         fecha=ahora, empresa_presta=(producto.empresa or "").strip().upper(), empresa_recibe=PRESTADOR_EXTERNO,
         prestador=nombre[:150], bodega_id=producto.bodega_id, apartado_id=None, numero_cotizacion="", tipo=PRODUCTO,
-        codigo=producto.codigo, descripcion=(producto.descripcion or "")[:255], cantidad=cantidad, unidad="und",
+        codigo=producto.codigo, descripcion=(producto.descripcion or "")[:255], cantidad=cantidad,
+        unidad="m" if en_metros(producto) else "und",
         referencia_rollo="", origen=PRESTADO_A_TERCERO, usuario=usuario.correo,
     )
     db.add(prestamo)
@@ -287,7 +295,8 @@ def prestar_desde_cotizacion(db: Session, *, numero: str, tercero: str, usuario:
             apartado_id=apartado.id, numero_cotizacion=apartado.numero_cotizacion, tipo=PRODUCTO,
             codigo=producto.codigo if producto else (linea.codigo_interno or ""),
             descripcion=((producto.descripcion if producto else "") or linea.descripcion or "")[:255],
-            cantidad=round(float(linea.cantidad), 2), unidad="und", referencia_rollo="", origen=PRESTADO_A_TERCERO,
+            cantidad=round(float(linea.cantidad), 2), unidad="m" if en_metros(producto) else "und",
+            referencia_rollo="", origen=PRESTADO_A_TERCERO,
             usuario=usuario.correo,
         )
         db.add(prestamo)
