@@ -165,6 +165,7 @@ def _detalle(texto: str) -> str:
 
 
 _CANAL = re.compile(r"^CN(40|60)")
+DESARROLLO_EN_TEXTO = re.compile(r"\bDES(?:ARROLLO)?\.?\s*(\d+(?:[.,]\d+)?)", re.IGNORECASE)
 _FIBRA = re.compile(r"^FV[A-Z]*?(\d+(?:,\d+)?)")
 _PERFIL = re.compile(r"^PER(\d+(?:[.,]\d+)?)\.(\d+X\d+)-(\d+)$")
 _TORNILLO = re.compile(r"^T(\d)(?:-(1/2))?-12$")
@@ -315,8 +316,11 @@ def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict
             if rollo is not None and (q := que_es_rollo(rollo, kilos_actuales_rollo(db, rollo))):
                 que = (q[0], q[1], "", q[2])
         elif (linea.tipo_producto or "") == "flanche":
-            metros = cantidad * (linea.medida or LARGO_FLANCHE)
-            que = (["FLANCHE DESARROLLO 24"], espesor_de_codigo(linea.codigo_interno), "", metros / LARGO_FLANCHE)
+            # La lista es de flanche desarrollo 24: otro desarrollo no se revisa.
+            desarrollo = DESARROLLO_EN_TEXTO.search(linea.descripcion or "")
+            if desarrollo is None or abs(float(desarrollo.group(1).replace(",", ".")) - 24) < 0.001:
+                metros = cantidad * (linea.medida or LARGO_FLANCHE)
+                que = (["FLANCHE DESARROLLO 24"], espesor_de_codigo(linea.codigo_interno), "", metros / LARGO_FLANCHE)
         else:
             categoria = categoria_de_linea(linea.modalidad, linea.codigo_interno, linea.descripcion,
                                            linea.tipo_producto, linea.rollo_id)

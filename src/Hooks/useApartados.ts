@@ -8,6 +8,7 @@ export const DIAS_RECIENTES = 60;
 import { armarDescripcionTeja, cantidadEnDetalle, leerDescripcionTeja, modeloQueNoCuadra } from "../Utils/teja";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
+import { problemaDesarrollo } from "../Utils/flanche";
 import { NOMBRE_UNIDAD_PRECIO, type RevisionPrecio } from "../Utils/precios";
 
 // Cada línea del formulario declara su propia modalidad -- un mismo apartado
@@ -930,6 +931,11 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     }
     if (!formulario.empresa) {
       setErrorFormularioApartado(esTraslado ? "Elige de qué empresa es el material." : "Elige de qué empresa es la cotización: Arquitejas o Asia Business.");
+      return;
+    }
+    const flancheMal = formulario.items.findIndex((i) => problemaDesarrollo(i));
+    if (flancheMal >= 0) {
+      setErrorFormularioApartado(`Producto ${flancheMal + 1}: ${problemaDesarrollo(formulario.items[flancheMal])}`);
       return;
     }
     const sinModelo = formulario.items.findIndex((i) => esTejaGuiada(i, formulario) && !i.modeloTeja);

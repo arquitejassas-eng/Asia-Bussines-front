@@ -2445,3 +2445,25 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
   font-weight: 700;
   color: #7a4b1c;
 }
+
+.apartado-desarrollo {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.apartado-desarrollo button {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #d8c9b4;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.apartado-desarrollo button.apartado-desarrollo-activo {
+  background: #b5471b;
+  border-color: #b5471b;
+  color: #fff;
+}
+.apartado-desarrollo input {
+  width: 5.5rem;
+}
