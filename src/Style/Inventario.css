@@ -2438,3 +2438,10 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .apartado-detalle-tabla tr.apartado-fila-arrastrada { opacity: 0.45; }
 .apartado-detalle-tabla tr.apartado-fila-soltar-arriba td { box-shadow: inset 0 3px 0 var(--at-terra, #B7451F); }
 .apartado-detalle-tabla tr.apartado-fila-soltar-abajo td { box-shadow: inset 0 -3px 0 var(--at-terra, #B7451F); }
+
+.apartado-equivalencia {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 700;
+  color: #7a4b1c;
+}

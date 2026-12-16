@@ -95,6 +95,11 @@ function siglaUnidad(unidad: string | undefined) {
   return u;
 }
 
+// Caballetes y flanches de lámina de stock se cotizan en metros.
+function enMetros(item: { modalidad: string; productoFamilia?: string }) {
+  return item.modalidad === "por_stock" && ["CABALLETES", "FLANCHES"].includes((item.productoFamilia || "").trim().toUpperCase());
+}
+
 function cantidadLinea(it: { modalidad: string; cantidad: number; medida: number | null; metrosRequeridos: number | null; tipoProducto?: string; convertirEn?: string;
   productoMetrosPorUnidad?: number | null; productoTipo?: string; descripcion?: string; productoDescripcion?: string; productoFamilia?: string },
   unidadPorFamilia?: Record<string, string>) {
@@ -1831,13 +1836,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       )}
                       {disponibilidadItems[indice]?.datos && item.modalidad === "por_stock" && (
                         <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>
-                          Esta bodega tiene <strong>{num(Math.max(disponibilidadItems[indice].datos.cantidadDisponible ?? 0, 0))} disponibles</strong>
-                          {" "}de este producto (hay {num(disponibilidadItems[indice].datos.stock)} y {num(disponibilidadItems[indice].datos.cantidadReservada)} ya
+                          Esta bodega tiene <strong>{num(Math.max(disponibilidadItems[indice].datos.cantidadDisponible ?? 0, 0))}{enMetros(item) ? " m" : ""} disponibles</strong>
+                          {" "}de este producto (hay {num(disponibilidadItems[indice].datos.stock)}{enMetros(item) ? " m" : ""} y {num(disponibilidadItems[indice].datos.cantidadReservada)}{enMetros(item) ? " m" : ""} ya
                           están reservados para otras cotizaciones).
                           {disponibilidadItems[indice].datos.disponibleEmpresa != null && (
                             <>
                               <br />
-                              Sumando todas las bodegas de la empresa hay <strong>{num(disponibilidadItems[indice].datos.disponibleEmpresa)}</strong> disponibles
+                              Sumando todas las bodegas de la empresa hay <strong>{num(disponibilidadItems[indice].datos.disponibleEmpresa)}{enMetros(item) ? " m" : ""}</strong> disponibles
                               {disponibilidadItems[indice].datos.enOtrasBodegas && <> (también en {disponibilidadItems[indice].datos.enOtrasBodegas})</>}.
                             </>
                           )}
@@ -1868,12 +1873,17 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
 
                   {item.modalidad !== "rollo_completo" && (
                     <div>
-                      <label>Cantidad *</label>
+                      <label>{enMetros(item) ? "Metros *" : "Cantidad *"}</label>
                       <input
-                        type="number" min="0" step="1"
+                        type="number" min="0" step={enMetros(item) ? "any" : "1"}
                         value={item.cantidad}
                         onChange={(e) => a.actualizarItemApartado(indice, "cantidad", e.target.value)}
                       />
+                      {enMetros(item) && Number(item.cantidad) > 0 && (
+                        <small className="apartado-equivalencia">
+                          = {num(Math.round((Number(item.cantidad) / 3) * 100) / 100)} {(item.productoFamilia || "").toUpperCase().includes("FLANCHE") ? "flanches" : "caballetes"} de 3 m
+                        </small>
+                      )}
                     </div>
                   )}
                   {item.modalidad === "por_rollo" && (

@@ -66,7 +66,7 @@ type ItemFormulario = {
   rolloId: number | null; rolloResumen: string; busquedaRollo: string;
   productoId: number | null; productoCodigo: string; productoDescripcion: string; busquedaProducto: string;
   // Del producto de stock elegido (UPVC: calibre en mm y largo), para la lista de precios.
-  productoCalibre?: string; productoMetrosPorUnidad?: number | null;
+  productoCalibre?: string; productoMetrosPorUnidad?: number | null; productoFamilia?: string;
   descripcion: string; cantidad: string | number;
   tipoProducto: string;
   modeloTeja?: string; detalleTeja?: string;
@@ -415,6 +415,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
         codigoInterno: codigoReal(it.codigoInterno), medida: it.medida == null ? "" : String(it.medida), tipoProducto: it.tipoProducto || "",
         productoId: it.productoId, productoDescripcion: it.modalidad === "por_stock" ? it.descripcion : "",
         productoCodigo: it.productoCodigo || "", productoCalibre: it.productoCalibre || "", productoMetrosPorUnidad: it.productoMetrosPorUnidad ?? null,
+        productoFamilia: it.productoFamilia || "",
         metrosConsumidos: it.metrosConsumidos, stockDescontado: it.stockDescontado,
         bodegaId: String(parte.bodegaId),
         empresa: empresaMaterial && empresaMaterial !== empresaCotizacion ? empresaMaterial : "",
@@ -854,7 +855,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       ...actual,
       items: actual.items.map((item, i) => (i === indice ? {
         ...item, productoId: producto.id, productoCodigo: producto.codigo, productoDescripcion: producto.descripcion,
-        productoCalibre: producto.calibre, productoMetrosPorUnidad: producto.metrosPorUnidad,
+        productoCalibre: producto.calibre, productoMetrosPorUnidad: producto.metrosPorUnidad, productoFamilia: producto.familia,
         busquedaProducto: "", hayFisico: false,
         // Si no escribió una descripción propia, se autocompleta con el
         // nombre del producto (o su código si no tiene) -- así la lista de
