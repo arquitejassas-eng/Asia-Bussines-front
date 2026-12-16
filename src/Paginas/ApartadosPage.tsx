@@ -98,6 +98,9 @@ function siglaUnidad(unidad: string | undefined) {
 function cantidadLinea(it: { modalidad: string; cantidad: number; medida: number | null; metrosRequeridos: number | null; tipoProducto?: string; convertirEn?: string;
   productoMetrosPorUnidad?: number | null; productoTipo?: string; descripcion?: string; productoDescripcion?: string; productoFamilia?: string },
   unidadPorFamilia?: Record<string, string>) {
+  if (it.modalidad === "por_stock" && ["CABALLETES", "FLANCHES"].includes((it.productoFamilia || "").trim().toUpperCase())) {
+    return `${num(it.cantidad)} m`;  // caballetes y flanches de stock van en metros
+  }
   if (it.modalidad === "por_stock") {
     // Teja, caballete o flanche de stock: las piezas y los metros que suman
     // (cortadas, con la medida del corte).

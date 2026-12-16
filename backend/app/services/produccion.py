@@ -14,6 +14,7 @@ from app.models.producto import Producto
 from app.models.rollo import Rollo
 from app.models.usuario import Usuario
 from app.schemas.produccion import ConvertirLaminaLisa, ProduccionCrear, StockAdicionalItemCrear
+from app.services.piezas_en_metros import en_metros, familia_en_metros, metros_de_piezas
 from app.services.apartados import (
     bloquear_rollos_codigo, cerrar_orden_interna_si_terminó, disponibles_productos_bodega,
     exigir_rollo_de_la_empresa_de_linea, exigir_rollo_libre, validar_reserva_rollos,
@@ -170,7 +171,9 @@ def corregir_metros_produccion(db: Session, produccion_id: int, rollos: dict[int
                                           Movimiento.observaciones == nota_stock_de_produccion(produccion.codigo_unico)):
         producto = (db.query(Producto).filter(Producto.codigo == mov.producto_codigo, Producto.bodega_id == mov.bodega_destino_id)
                     .first())
-        stock_metros += float(mov.cantidad) * float(producto.metros_por_unidad or 0) if producto else 0.0
+        # Caballetes/flanches: su stock ya está en metros.
+        stock_metros += (float(mov.cantidad) * (1.0 if en_metros(producto) else float(producto.metros_por_unidad or 0))
+                         if producto else 0.0)
     libres = round(max(0.0, (produccion.metros_excedente or 0) - stock_metros), 2)
     quitar = round(sum(diferencia for _, diferencia in cambios), 2)
     if quitar > libres + 0.01:
@@ -781,6 +784,9 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
             empresa_linea,
         )
 
+        # Caballetes y flanches: el stock va en metros (piezas × largo).
+        if familia_en_metros(familia_linea):
+            item_stock = item_stock.model_copy(update={"cantidad": metros_de_piezas(item_stock.cantidad, metros_linea)})
         if producto_existente is not None:
             producto_existente.stock = round(producto_existente.stock + item_stock.cantidad, 2)
             producto_existente.entrada = round(producto_existente.entrada + item_stock.cantidad, 2)
@@ -969,6 +975,9 @@ def _sumar_conversion(db: Session, tipo: str, lamina: Producto, cantidad: float,
                       usuario: Usuario, ahora: datetime, nota: str, orden: str) -> Producto:
     """Entran `cantidad` caballetes/flanches (o tiras de desarrollo 40) de esa calidad que salieron de la lámina."""
     familia = FAMILIA_DESARROLLO_40 if tipo == DESARROLLO_40 else FAMILIA_POR_TIPO_PRODUCTO[tipo]
+    # Caballetes y flanches van en metros: cada pieza mide lo que la lámina lisa.
+    if familia_en_metros(familia):
+        cantidad = metros_de_piezas(cantidad, float(lamina.metros_por_unidad or 0) or None)
     # Los caballetes/flanches entran con el código de siempre (el del rollo con
     # "C" o "FC24" en vez de "L": LA50170,25 -> CA50170,25) y se suman al
     # producto que ya existe con ese código: misma tarjeta que los demás.

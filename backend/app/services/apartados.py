@@ -1895,7 +1895,11 @@ def stock_para_completar(db: Session, item_id: int, usuario: Usuario, busqueda: 
         consulta = consulta.filter((Producto.codigo_rollo_origen == codigo) | Producto.codigo.ilike(f"%{codigo[1:]}%"))
     encontrados = consulta.order_by(Producto.codigo).limit(30).all()
     libres = disponibles_productos_bodega(db, encontrados, bodega_id=apartado.bodega_id)
-    productos = [{"id": p.id, "codigo": p.codigo, "descripcion": p.descripcion, "disponible": libres[p.id]} for p in encontrados]
+    # Caballetes/flanches en metros: lo libre se dice en piezas del largo de la línea (Planta cuenta piezas).
+    from app.services.piezas_en_metros import en_metros, metros_de_piezas
+    productos = [{"id": p.id, "codigo": p.codigo, "descripcion": p.descripcion,
+                  "disponible": round(libres[p.id] / metros_de_piezas(1, item.medida), 2) if en_metros(p) else libres[p.id]}
+                 for p in encontrados]
     # Primero los que tienen libre, y entre ellos los de la misma medida de la
     # línea (ej. "-5" para tejas de 5 m).
     medida = f"-{item.medida:g}".replace(".", ",") if item.medida else ""
@@ -1933,10 +1937,13 @@ def completar_con_stock(
     )
     if producto is None:
         raise HTTPException(status_code=404, detail="Ese producto no está en la bodega de la cotización.")
+    # Caballetes/flanches de stock van en metros: las piezas por su largo.
+    from app.services.piezas_en_metros import en_metros, metros_de_piezas
+    de_stock = metros_de_piezas(cantidad, item.medida) if en_metros(producto) else cantidad
     libre = disponibilidad_producto(db, bodega_id=apartado.bodega_id, producto_id=producto.id)["cantidad_disponible"]
-    sin_existencia = cantidad > libre + 0.005
+    sin_existencia = de_stock > libre + 0.005
     if sin_existencia and not hay_fisico:
-        validar_reserva_producto(db, producto=producto, cantidad=cantidad)
+        validar_reserva_producto(db, producto=producto, cantidad=de_stock)
         raise HTTPException(
             status_code=400,
             detail=f"El sistema dice que hay {max(libre, 0):g} libres de {producto.codigo}. Si las tienes físicamente, "
@@ -1965,8 +1972,9 @@ def completar_con_stock(
         apartado.items.remove(item)
         db.delete(item)
     linea_stock = ApartadoItem(
-        modalidad=ModalidadApartado.POR_STOCK, producto_id=producto.id, cantidad=cantidad,
-        descripcion=f"{cantidad} {producto.descripcion} (de stock)",
+        modalidad=ModalidadApartado.POR_STOCK, producto_id=producto.id, cantidad=de_stock,
+        descripcion=(f"{cantidad:g} ({de_stock:g} m) {producto.descripcion} (de stock)" if de_stock != cantidad
+                     else f"{cantidad} {producto.descripcion} (de stock)"),
         empresa_material=empresa_material_de(producto.empresa, apartado.empresa),
         # Se cobra en Siigo con la línea original (que conserva su cantidad y valor).
         siigo_incluido=True,

@@ -667,6 +667,14 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       items: actual.items.map((item, i) => (i === indice ? { ...item, id: undefined, metrosConsumidos: undefined, tipoProducto: "" } : item)),
     }));
     seleccionarProductoParaItem(indice, opcion.producto);
+    // Caballetes y flanches de stock van en metros: las piezas por su largo (3 m si no dice).
+    const largoPieza = numeroDe(original?.medida ?? "") || 3;
+    const metros = Math.round(numeroDe(original?.cantidad ?? "") * largoPieza * 100) / 100;
+    if (metros > 0) {
+      setFormulario((actual) => ({
+        ...actual, items: actual.items.map((item, i) => (i === indice ? { ...item, cantidad: String(metros) } : item)),
+      }));
+    }
     // Siigo cobra el caballete/flanche de stock por kilo con el largo que dice la
     // descripción ("DE 3 MTS"): si no lo dice, se le pone el de la línea.
     const medida = numeroDe(original?.medida ?? "");

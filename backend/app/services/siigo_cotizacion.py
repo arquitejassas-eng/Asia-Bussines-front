@@ -94,11 +94,13 @@ def pieza_de_lamina(producto: Producto | None, descripcion: str = "") -> tuple[f
         return None
     textos = [descripcion or "", producto.descripcion or ""]
     todo = " ".join([*textos, producto.familia or ""]).upper()
+    from app.services.piezas_en_metros import en_metros
     if "UPVC" in todo or "PORCELANATO" in todo:
         return None
     tipo = producto.tipo_producto if producto.tipo_producto in SECCIONES_POR_TIPO_PRODUCTO else (
         "flanche" if "FLANCHE" in todo else "caballete" if "CABALLETE" in todo else "")
-    largo = float(producto.metros_por_unidad or 0)
+    # Caballetes/flanches en metros: cada "unidad" es 1 m (el largo no importa).
+    largo = 1.0 if en_metros(producto) else float(producto.metros_por_unidad or 0)
     if not largo and (tipo or "TEJA" in todo or "LAMINA" in todo or "LÁMINA" in todo):
         # Solo si es lámina: que tenga espesor (0,27 / 0,33 ...), para no tomar "DE 6" de una fibra.
         if _espesor(None, producto.calibre, *textos) is not None:
@@ -168,8 +170,10 @@ def cantidad_sugerida(db: Session, empresa: str, *, modalidad: str, codigo_inter
             # de la lámina que usa (ver pieza_de_lamina).
             largo, fraccion = pieza
             metros = round(cantidad * largo * fraccion, 2)
-            if es_caballete(producto, descripcion):
-                metros_siigo = round(cantidad * largo, 2)
+            # Caballetes y flanches (en metros): Siigo va por sus metros.
+            from app.services.piezas_en_metros import en_metros
+            if en_metros(producto):
+                metros_siigo = round(cantidad, 2)
             espesor = _espesor(None, producto.calibre, producto.descripcion, descripcion)
         else:
             return {"cantidad": round(cantidad, 2), "unidad": "und", "aviso": "", "kilos": None}

@@ -308,6 +308,10 @@ def stock_hecho_en_vez_de_fabricar(
         if medida and producto.metros_por_unidad and abs(float(producto.metros_por_unidad) - medida) > 0.005:
             continue  # otro largo
         libre = srv.disponibilidad_producto(db, bodega_id=bodega, producto_id=producto.id)["cantidad_disponible"]
+        # En metros: se dice en piezas del largo de la línea (la línea cuenta piezas).
+        from app.services.piezas_en_metros import en_metros, metros_de_piezas
+        if en_metros(producto):
+            libre = round(libre / metros_de_piezas(1, medida), 2)
         if libre > 0.005:
             resultado.append({"producto": ProductoResponse.model_validate(producto).model_dump(), "disponible": libre})
     return resultado
