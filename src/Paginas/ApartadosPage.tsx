@@ -24,7 +24,7 @@ import { contarNotificacionesBarraLateral } from "../Utils/notificaciones";
 import { calcularSolicitudesPendientes, calcularStockParaAlistar, esColonial, metrosDeLinea, pideCorte } from "../Utils/produccion";
 import "../Style/Inventario.css";
 import { AvisoSiigoCotizacion, CampoSiigoCliente, CamposSiigoLinea, ImpuestosSiigo, ResumenSiigo } from "../Componentes/SiigoCotizacion";
-import { TIPOS_CLIENTE } from "../Utils/precios";
+import { NOMBRE_UNIDAD_PRECIO, TIPOS_CLIENTE } from "../Utils/precios";
 
 const pesosEnteros = (valor: number) => `$ ${Math.round(valor).toLocaleString("es-CO")}`;
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
@@ -2011,12 +2011,22 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       actualizar={(campo, valor) => a.actualizarItemApartado(indice, campo, valor)}
                     />
                     {(() => {
-                      const r = a.revisionPrecio(item);
-                      return r?.bajo ? (
-                        <p className="siigo-estado siigo-mal">
-                          Por debajo de la lista: va en {pesosEnteros(r.porMetro)} el metro; la lista es {pesosEnteros(r.minimo)}.
-                        </p>
-                      ) : null;
+                      const r = a.revisionPrecio(indice);
+                      const total = a.valorDeLista(r);
+                      return (
+                        <>
+                          {r && total != null && (
+                            <p className="siigo-estado">
+                              Lista: {pesosEnteros(r.minimo)} {NOMBRE_UNIDAD_PRECIO[r.unidad] || ""} × {num(r.cantidadLista)} {r.unidad === "m" ? "m" : r.unidad === "kg" ? "kg" : "und"} = <strong>{pesosEnteros(total)}</strong>
+                            </p>
+                          )}
+                          {r?.bajo && r.porUnidad != null && (
+                            <p className="siigo-estado siigo-mal">
+                              Por debajo de la lista: va en {pesosEnteros(r.porUnidad)} {NOMBRE_UNIDAD_PRECIO[r.unidad] || ""}; la lista es {pesosEnteros(r.minimo)}.
+                            </p>
+                          )}
+                        </>
+                      );
                     })()}
                   </>)}
                   {esTejaGuiada(item, a.formulario) ? (

@@ -8,7 +8,7 @@ export const DIAS_RECIENTES = 60;
 import { armarDescripcionTeja, cantidadEnDetalle, leerDescripcionTeja, modeloQueNoCuadra } from "../Utils/teja";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
-import { revisarPrecioLinea, type TipoCliente } from "../Utils/precios";
+import { NOMBRE_UNIDAD_PRECIO, type RevisionPrecio } from "../Utils/precios";
 
 // Cada línea del formulario declara su propia modalidad -- un mismo apartado
 // puede mezclar líneas POR_ROLLO y POR_STOCK (ver backend/app/models/apartado.py::ModalidadApartado).
@@ -81,6 +81,8 @@ type ItemFormulario = {
   // Solo al editar: la línea que ya existe y lo que ya tuvo salida.
   id?: number; metrosConsumidos?: number; stockDescontado?: boolean;
   siigoProducto: string; siigoCantidad: string; siigoCantidadManual?: boolean; siigoUnidad?: string; siigoAviso?: string; valorLinea: string;
+  // Último valor que puso la lista de precios: mientras no lo cambien a mano, se recalcula.
+  valorDeLista?: string;
   siigoKilos?: number | null; siigoIncluido?: boolean;
 };
 type FormularioApartado = {
@@ -315,14 +317,64 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
   const editadoEnSiigo = editandoId ? apartados.find((ap) => ap.id === editandoId) : undefined;
   const siigo = useSiigoCotizacion(puedeCrearApartados, formulario, setFormulario,
     Boolean(editadoEnSiigo?.siigoId && editadoEnSiigo?.siigoVendedor));
-  // Lo que paga el cliente por metro en esa línea contra la lista de precios
-  // (null si la línea no está en la lista, no tiene valor o falta el tipo de cliente).
-  function revisionPrecio(item: ItemFormulario) {
-    if (!siigo.enSiigo || !item.valorLinea.trim()) return null;
-    const valor = numeroDe(item.valorLinea);
-    const pagado = formulario.siigoIva && formulario.tipoCliente !== "exento" ? valor : valor / factorDelValor(formulario.tipoCliente, siigo.impuestos?.iva);
-    return revisarPrecioLinea(siigo.listaPrecios, item, formulario.tipoCliente as TipoCliente, pagado);
+  // Cada línea contra la lista de precios: lo pregunta al servidor (una sola
+  // regla, backend services/precios.py) poco después de cada cambio.
+  const [revisiones, setRevisiones] = useState<(RevisionPrecio | null)[]>([]);
+  const lineasParaRevisar = siigo.enSiigo && formulario.tipoCliente ? formulario.items.map((i) => {
+    const cantidadSiigo = numeroDe(i.siigoCantidad);
+    return {
+      modalidad: i.modalidad === "rollo_completo" ? "por_rollo" : i.modalidad, codigo_interno: i.codigoInterno || null,
+      descripcion: i.descripcion, cantidad: numeroDe(i.cantidad) || 0, medida: numeroDe(i.medida) || null,
+      tipo_producto: i.tipoProducto || "", producto_id: i.productoId, rollo_id: i.modalidad === "rollo_completo" ? i.rolloId ?? null : null,
+      precio: i.valorLinea.trim() && cantidadSiigo > 0 ? numeroDe(i.valorLinea) / factorDelValor(formulario.tipoCliente, siigo.impuestos?.iva) / cantidadSiigo : null,
+      siigo_cantidad: cantidadSiigo > 0 ? cantidadSiigo : null, siigo_incluido: Boolean(i.siigoIncluido),
+    };
+  }) : null;
+  const claveRevision = lineasParaRevisar ? JSON.stringify([formulario.tipoCliente, formulario.siigoIva, lineasParaRevisar]) : "";
+  useEffect(() => {
+    if (!claveRevision) { setRevisiones([]); return; }
+    const espera = setTimeout(async () => {
+      try {
+        const [tipo_cliente, siigo_iva, lineas] = JSON.parse(claveRevision);
+        const datos = await api.post<(Record<string, unknown> | null)[]>("/precios/revisar", { tipo_cliente, siigo_iva, lineas });
+        setRevisiones((datos || []).map((r) => (r ? {
+          minimo: Number(r.minimo), cantidadLista: Number(r.cantidad_lista) || 0,
+          porUnidad: r.por_unidad == null ? null : Number(r.por_unidad), unidad: String(r.unidad), bajo: Boolean(r.bajo),
+        } : null)));
+      } catch {
+        setRevisiones([]);  // si no responde, al guardar lo revisa el servidor
+      }
+    }, 500);
+    return () => clearTimeout(espera);
+  }, [claveRevision]);
+  function revisionPrecio(indice: number): RevisionPrecio | null {
+    return claveRevision ? revisiones[indice] ?? null : null;
   }
+  // Valor de la línea según la lista (lo que se escribe en «Valor de la venta»).
+  function valorDeLista(r: RevisionPrecio | null): number | null {
+    if (!r || !(r.cantidadLista > 0)) return null;
+    const pagado = r.minimo * r.cantidadLista;
+    const iva = factorIva(siigo.impuestos?.iva);
+    return Math.round(pagado * factorDelValor(formulario.tipoCliente, siigo.impuestos?.iva) / (formulario.siigoIva ? iva : 1));
+  }
+  // La lista llena el valor de la línea vacía, y lo sigue calculando mientras no lo escriban a mano.
+  useEffect(() => {
+    if (!claveRevision || !revisiones.length) return;
+    setFormulario((actual) => {
+      let cambio = false;
+      const items = actual.items.map((item, i) => {
+        const sugerido = valorDeLista(revisiones[i] ?? null);
+        if (sugerido == null) return item;
+        const texto = String(sugerido);
+        const automatico = !item.valorLinea.trim() || item.valorLinea === item.valorDeLista;
+        if (!automatico || item.valorLinea === texto) return item;
+        cambio = true;
+        return { ...item, valorLinea: texto, valorDeLista: texto };
+      });
+      return cambio ? { ...actual, items } : actual;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revisiones]);
   // Bodega y otras partes activas de la cotización que se está editando: si
   // tiene otras partes, se le pueden quitar todas las líneas (se borra solo
   // esta parte; ver backend quitar_parte).
@@ -935,9 +987,9 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       }
       // Los dueños (permiso de precios) pueden dejar un precio por debajo de la lista.
       const puedeBajarPrecio = (sesion?.permisos || []).includes("precios");
-      const bajo = puedeBajarPrecio ? undefined : formulario.items.map((item, i) => ({ i, r: revisionPrecio(item) })).find((x) => x.r?.bajo);
+      const bajo = puedeBajarPrecio ? undefined : formulario.items.map((_, i) => ({ i, r: revisionPrecio(i) })).find((x) => x.r?.bajo);
       if (bajo?.r) {
-        setErrorFormularioApartado(`Producto ${bajo.i + 1}: va en ${pesosPorMetro(bajo.r.porMetro)} el metro y la lista es ${pesosPorMetro(bajo.r.minimo)}. Súbele el precio.`);
+        setErrorFormularioApartado(`Producto ${bajo.i + 1}: va en ${pesosPorMetro(bajo.r.porUnidad ?? 0)} ${NOMBRE_UNIDAD_PRECIO[bajo.r.unidad] || ""} y la lista es ${pesosPorMetro(bajo.r.minimo)}. Súbele el precio.`);
         return;
       }
     }
@@ -1225,7 +1277,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     disponibilidadItems, consultarDisponibilidadItem,
     resultadosBusquedaProducto, buscarProductoParaItem, seleccionarProductoParaItem,
 
-    siigo, revisionPrecio, subirApartadoASiigo, enlazarApartadoConSiigo, copiarConOtroNit, subiendoASiigo, avisoSiigo, setAvisoSiigo,
+    siigo, revisionPrecio, valorDeLista, subirApartadoASiigo, enlazarApartadoConSiigo, copiarConOtroNit, subiendoASiigo, avisoSiigo, setAvisoSiigo,
     errorAccionApartado, cancelarApartado, eliminarApartado, enviarApartadoAProduccion, devolverLineaABodega,
     cancelarVarios, enviarVariosAProduccion, quitarVariosDeProduccion, eliminarVarios,
     marcarApartadoProduccionTerminada, marcarApartadoEntregado,

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ErrorApi } from "../Componentes/Api";
-import type { PrecioLista } from "../Utils/precios";
 
 // Lo de Siigo en el formulario de cotización: qué empresas están conectadas,
 // vendedores, buscar el cliente por cédula/NIT, buscar el producto de Siigo
@@ -38,13 +37,6 @@ export function useSiigoCotizacion<F extends FormularioParaSiigo>(
   }, [activo]);
   const empresaConectada = Boolean(conectadas[formulario.empresa]);
   const usaSiigo = activo && empresaConectada && !formulario.ordenInterna && !formulario.trasladoA;
-  // Lista de precios (para no dejar guardar una línea por debajo).
-  const [listaPrecios, setListaPrecios] = useState<PrecioLista[]>([]);
-  useEffect(() => {
-    if (!activo) return;
-    api.get<{ precios: PrecioLista[] }>("/precios").then((datos) => setListaPrecios(datos?.precios || [])).catch(() => setListaPrecios([]));
-  }, [activo]);
-
   // Toda cotización nueva de una empresa conectada va a Siigo; al editar, la que ya es de Siigo.
   const enSiigo = usaSiigo && formulario.deSiigo;
 
@@ -210,6 +202,6 @@ export function useSiigoCotizacion<F extends FormularioParaSiigo>(
   return {
     conectadas, empresaConectada, usaSiigo, enSiigo, impuestos: impuestos[formulario.empresa], unidadDe,
     vendedores: vendedores[formulario.empresa], centrosCosto: centrosCosto[formulario.empresa], cliente, consultarCliente,
-    productos, buscarProducto, cerrarBusquedaProducto, listaPrecios,
+    productos, buscarProducto, cerrarBusquedaProducto,
   };
 }

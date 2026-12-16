@@ -1,26 +1,31 @@
 """Lista de precios y revisión de la cotización contra ella.
 
-La lista dice cuánto paga el cliente por METRO de teja según la categoría,
-el espesor y el tipo de cliente (cliente final, mayorista, exento). Al
-guardar una cotización con tipo de cliente, cada línea de lámina por
-producir que cae en una categoría de la lista no puede quedar por debajo.
-Misma regla en src/Utils/precios.ts (el formulario avisa antes de guardar).
+Cada fila de la lista es lo mínimo que paga el cliente (IVA incluido para
+cliente final y mayorista; exento sin IVA) por METRO, UNIDAD o KILO según la
+categoría (UNIDAD_POR_CATEGORIA). Al guardar una cotización con tipo de
+cliente, una línea que cae en la lista no puede quedar por debajo. La
+pantalla pregunta lo mismo a POST /precios/revisar (una sola regla).
 
-Qué categoría es una línea (solo POR_ROLLO, tipo teja, no rollo completo):
-- código MD... -> METALDECK (MANCHADA / AZUL Y NEGRO si la descripción lo dice);
-- modelo COLONIAL -> COLONIAL, o COLONIAL TERRACOTA TEXTURIZADO si el
-  código es de color T o la descripción dice terracota/texturizado;
-- lo demás (ARQUITECTONICA, SUPERMIL, MASTERMIL o sin modelo escrito) -> TEJA ARQUI-SUPER-MASTER.
-UPVC (producto de stock): por el código, UT = teja / UC = caballete y la
-letra que sigue es el modelo (A arquitectónica, S supermil, C colonial, L
-limatesa); el espesor en mm sale del calibre del producto ("1,8mm"). Los
-metros: cantidad × largo (el corte, el del producto o el del código
-"-11,80"); un caballete sin largo se vende por metro (cantidad = metros).
-Lo demás (caballetes y flanches de lámina, lámina lisa, capuchones, otros
-productos de stock) no se revisa.
+Qué es cada línea:
+- Lámina por producir (POR_ROLLO, tipo teja): MD... -> METALDECK (manchada /
+  azul y negro por la descripción); modelo COLONIAL -> COLONIAL (o COLONIAL
+  TERRACOTA TEXTURIZADO: código LT o la descripción); lo demás -> TEJA
+  ARQUI-SUPER-MASTER. Metros = cantidad × medida.
+- Flanche por producir (tipo flanche) o de stock FC24...: FLANCHE DESARROLLO
+  24, por flanche de 3 m (otro largo, proporcional).
+- Rollo completo: por kilo del rollo; ROLLO TERRACOTA TEXTURIZADO (color T),
+  ROLLO AZUL-ROJO (A o R) o ROLLO. El 0,29 no se vende en rollo cerrado: solo
+  Admin Inventario lo guarda (autoriza).
+- Stock: UPVC por el código (UT teja por metro / UC caballete por unidad; A
+  arquitectónica, S supermil, C colonial, L limatesa; espesor del calibre
+  "1,8mm"); CN40/CN60 canal por metro; FV fibra de vidrio por metro;
+  PER6.<medida>-<cal> perfil de 6 m por unidad; T<n>-12 tornillo (precio sin
+  capuchón) por unidad; amarre, copa imantada, sosco y tapa por unidad.
+- Largo de una pieza: el corte, el del producto o el del código; el que
+  termina en ,05 es de metro entero (3,05 se cobra como 3).
 
-Lo que paga el cliente por metro = precio sin IVA por unidad de Siigo ×
-cantidad de Siigo (+ IVA si la cotización lo lleva) ÷ (cantidad × medida).
+Lo que paga el cliente = precio sin IVA por unidad de Siigo × cantidad de
+Siigo (+ IVA si la cotización lo lleva).
 """
 from __future__ import annotations
 
@@ -28,28 +33,46 @@ import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.apartado import ModalidadApartado
 from app.models.precio import PrecioLista
 from app.models.producto import Producto
+from app.models.rollo import Rollo
 from app.services.clasificacion import normalizar_texto
 from app.services.modelos_teja import modelo_en_descripcion
 
-CATEGORIAS = (
-    "TEJA ARQUI-SUPER-MASTER",
-    "COLONIAL",
-    "COLONIAL TERRACOTA TEXTURIZADO",
-    "METALDECK NORMAL",
-    "METALDECK MANCHADA",
-    "METALDECK AZUL Y NEGRO",
-    "UPVC TEJA SUPERMIL",
-    "UPVC TEJA ARQUITECTONICA",
-    "UPVC TEJA COLONIAL",
-    "UPVC CABALLETE COLONIAL",
-    "UPVC CABALLETE LIMATESA",
-    "UPVC CABALLETE SUPERMIL",
-)
+# Categoría -> unidad del precio ("m", "und", "kg") y con qué se busca la fila:
+# "espesor", "detalle" (el texto de la columna calibre) o "unica".
+CATEGORIAS_INFO = {
+    "TEJA ARQUI-SUPER-MASTER": ("m", "espesor"),
+    "COLONIAL": ("m", "espesor"),
+    "COLONIAL TERRACOTA TEXTURIZADO": ("m", "espesor"),
+    "METALDECK NORMAL": ("m", "espesor"),
+    "METALDECK MANCHADA": ("m", "espesor"),
+    "METALDECK AZUL Y NEGRO": ("m", "espesor"),
+    "UPVC TEJA SUPERMIL": ("m", "espesor"),
+    "UPVC TEJA ARQUITECTONICA": ("m", "espesor"),
+    "UPVC TEJA COLONIAL": ("m", "espesor"),
+    "UPVC CABALLETE COLONIAL": ("und", "espesor"),
+    "UPVC CABALLETE LIMATESA": ("und", "espesor"),
+    "UPVC CABALLETE SUPERMIL": ("und", "espesor"),
+    "CANAL DESARROLLO 40": ("m", "espesor"),
+    "CANAL DESARROLLO 60": ("m", "espesor"),
+    "FLANCHE DESARROLLO 24": ("und", "espesor"),
+    "FIBRA DE VIDRIO": ("m", "unica"),
+    "PERFIL": ("und", "detalle"),
+    "TORNILLO": ("und", "detalle"),
+    "OTROS": ("und", "detalle"),
+    "ROLLO AZUL-ROJO": ("kg", "espesor"),
+    "ROLLO": ("kg", "espesor"),
+    "ROLLO TERRACOTA TEXTURIZADO": ("kg", "espesor"),
+}
+CATEGORIAS = tuple(CATEGORIAS_INFO)
+NOMBRE_UNIDAD = {"m": "el metro", "und": "la unidad", "kg": "el kilo"}
+LARGO_FLANCHE = 3.0
+ESPESOR_SIN_ROLLO_CERRADO = 0.29
 TIPOS_CLIENTE = {"cliente_final": "cliente final", "mayorista": "mayorista", "exento": "exento"}
 CAMPO_POR_TIPO = {"cliente_final": "precio_cliente_final", "mayorista": "precio_mayorista", "exento": "precio_exento"}
 IVA = 0.19
@@ -125,7 +148,8 @@ def _largo_que_se_cobra(largo: float) -> float:
 
 
 
-def largo_upvc(medida: float | None, metros_por_unidad: float | None, codigo: str | None, categoria: str) -> float | None:
+def largo_pieza(medida: float | None, metros_por_unidad: float | None, codigo: str | None) -> float | None:
+    """Largo de una pieza de stock: el corte (tal cual), el del producto o el del código."""
     if medida:
         return medida  # corte que pidió el cliente: se cobra tal cual
     if metros_por_unidad:
@@ -133,31 +157,94 @@ def largo_upvc(medida: float | None, metros_por_unidad: float | None, codigo: st
     m = _LARGO_CODIGO.search(codigo or "")
     if m:
         return _largo_que_se_cobra(float(m.group(1).replace(",", ".")))
-    return 1.0 if "CABALLETE" in categoria else None
+    return None
+
+
+def _detalle(texto: str) -> str:
+    return re.sub(r"\s+", " ", normalizar_texto(texto).upper()).strip()
+
+
+_CANAL = re.compile(r"^CN(40|60)")
+_FIBRA = re.compile(r"^FV[A-Z]*?(\d+(?:,\d+)?)")
+_PERFIL = re.compile(r"^PER(\d+(?:[.,]\d+)?)\.(\d+X\d+)-(\d+)$")
+_TORNILLO = re.compile(r"^T(\d)(?:-(1/2))?-12$")
+_OTROS = (("AMARRE", "AMARRE"), ("COPA", "COPA IMANTADA"), ("SOSCO", "SOSCO"), ("TAPA", "TAPA"))
+
+
+def que_es_producto(producto: Producto, cantidad: float, medida: float | None) -> tuple[str, float | None, str, float] | None:
+    """(categoría, espesor, detalle, cantidad en la unidad de la lista) de una
+    línea de producto de stock, o None si no está en la lista."""
+    codigo = (producto.codigo or "").strip().upper()
+    categoria = categoria_upvc(codigo, producto.descripcion)
+    if categoria:
+        espesor = espesor_mm(producto.calibre, codigo)
+        if CATEGORIAS_INFO[categoria][0] == "und":
+            return categoria, espesor, "", cantidad
+        largo = largo_pieza(medida, producto.metros_por_unidad, codigo)
+        return (categoria, espesor, "", cantidad * largo) if largo else None
+    if m := _CANAL.match(codigo):
+        largo = largo_pieza(medida, producto.metros_por_unidad, None) or 1.0  # sin largo: la cantidad son metros
+        return f"CANAL DESARROLLO {m.group(1)}", espesor_de_codigo(codigo), "", cantidad * largo
+    if codigo.startswith("FC24"):
+        from app.services.piezas_en_metros import en_metros
+        if en_metros(producto):  # en metros: la lista cobra el flanche de 3 m
+            return "FLANCHE DESARROLLO 24", espesor_de_codigo(codigo), "", cantidad / LARGO_FLANCHE
+        largo = largo_pieza(medida, producto.metros_por_unidad, None) or LARGO_FLANCHE
+        return "FLANCHE DESARROLLO 24", espesor_de_codigo(codigo), "", cantidad * largo / LARGO_FLANCHE
+    if m := _FIBRA.match(codigo):
+        largo = largo_pieza(medida, producto.metros_por_unidad, None) or _largo_que_se_cobra(float(m.group(1).replace(",", ".")))
+        return "FIBRA DE VIDRIO", None, "", cantidad * largo
+    if m := _PERFIL.match(codigo):
+        if abs(float(m.group(1).replace(",", ".")) - 6) > 0.001:
+            return None  # la lista es de perfiles de 6 m
+        return "PERFIL", None, f"{m.group(2)} CAL {m.group(3)}", cantidad
+    if m := _TORNILLO.match(codigo):
+        return "TORNILLO", None, f"{m.group(1)} {m.group(2)}" if m.group(2) else m.group(1), cantidad
+    texto = _detalle(producto.descripcion or "")
+    palabras = texto.split()
+    for comienzo, nombre in _OTROS:
+        if palabras and palabras[0].startswith(comienzo):
+            return "OTROS", None, nombre, cantidad
+    return None
+
+
+def que_es_rollo(rollo: Rollo, kilos: float | None) -> tuple[list[str], float | None, float] | None:
+    """Categorías a probar (de la más específica a la general), espesor y kilos del rollo completo."""
+    codigo = (rollo.codigo_interno or "").strip().upper()
+    if not kilos:
+        return None
+    color = codigo[1] if len(codigo) > 1 and codigo[0] == "L" else ""
+    categorias = (["ROLLO TERRACOTA TEXTURIZADO"] if color == "T"
+                  else ["ROLLO AZUL-ROJO"] if color in ("A", "R") else []) + ["ROLLO"]
+    return categorias, espesor_de_codigo(codigo), kilos
 
 
 def listar(db: Session) -> list[PrecioLista]:
     orden = {c: i for i, c in enumerate(CATEGORIAS)}
-    return sorted(db.query(PrecioLista).all(), key=lambda p: (orden.get(p.categoria, 99), p.espesor, p.id))
-
-
-def _validar_fila(categoria: str, espesor: float) -> None:
-    if categoria not in CATEGORIAS:
-        raise HTTPException(status_code=400, detail="Esa categoría no está en la lista.")
-    if not 0 < espesor < 10:
-        raise HTTPException(status_code=400, detail="El espesor va en milímetros, ej. 0,27 o 1,8.")
+    return sorted(db.query(PrecioLista).all(), key=lambda p: (orden.get(p.categoria, 99), p.espesor, p.calibre, p.id))
 
 
 def guardar(db: Session, datos, usuario_correo: str, precio_id: int | None = None) -> PrecioLista:
     """Crea (precio_id None) o cambia una fila. No hace commit."""
     categoria = (datos.categoria or "").strip().upper()
-    espesor = round(float(datos.espesor), 2)
-    _validar_fila(categoria, espesor)
-    repetida = db.query(PrecioLista).filter(PrecioLista.categoria == categoria, PrecioLista.espesor == espesor)
+    if categoria not in CATEGORIAS_INFO:
+        raise HTTPException(status_code=400, detail="Esa categoría no está en la lista.")
+    clave = CATEGORIAS_INFO[categoria][1]
+    espesor = round(float(datos.espesor or 0), 2) if clave == "espesor" else 0.0
+    calibre = (datos.calibre or "").strip()
+    if clave == "espesor" and not 0 < espesor < 10:
+        raise HTTPException(status_code=400, detail="El espesor va en milímetros, ej. 0,27 o 1,8.")
+    if clave == "detalle" and not calibre:
+        raise HTTPException(status_code=400, detail="Escribe qué es (ej. 4X8 CAL 18).")
+    if clave == "detalle":
+        calibre = _detalle(calibre)
+    repetida = db.query(PrecioLista).filter(PrecioLista.categoria == categoria)
+    repetida = (repetida.filter(PrecioLista.espesor == espesor) if clave == "espesor"
+                else repetida.filter(func.upper(PrecioLista.calibre) == calibre) if clave == "detalle" else repetida)
     if precio_id is not None:
         repetida = repetida.filter(PrecioLista.id != precio_id)
     if repetida.first() is not None:
-        raise HTTPException(status_code=400, detail=f"Ya hay un precio de {categoria} en {espesor:.2f}.".replace(".", ",", 1))
+        raise HTTPException(status_code=400, detail=f"Esa fila de {categoria} ya está en la lista.")
     if precio_id is None:
         fila = PrecioLista(categoria=categoria, espesor=espesor)
         db.add(fila)
@@ -165,8 +252,7 @@ def guardar(db: Session, datos, usuario_correo: str, precio_id: int | None = Non
         fila = db.get(PrecioLista, precio_id)
         if fila is None:
             raise HTTPException(status_code=404, detail="Ese precio ya no existe.")
-    fila.categoria, fila.espesor = categoria, espesor
-    fila.calibre = (datos.calibre or "").strip()
+    fila.categoria, fila.espesor, fila.calibre = categoria, espesor, calibre
     fila.precio_cliente_final, fila.precio_mayorista, fila.precio_exento = (
         datos.precio_cliente_final, datos.precio_mayorista, datos.precio_exento)
     fila.actualizado_por, fila.fecha_actualizado = usuario_correo, datetime.now(timezone.utc)
@@ -184,13 +270,98 @@ def _pesos(valor: float) -> str:
     return "$ " + f"{round(valor):,}".replace(",", ".")
 
 
+def _buscar(filas: list[PrecioLista], campo: str, categorias: list[str], espesor: float | None, detalle: str) -> tuple[str, float] | None:
+    for categoria in categorias:
+        clave = CATEGORIAS_INFO.get(categoria, ("", ""))[1]
+        for f in filas:
+            if f.categoria != categoria:
+                continue
+            if clave == "espesor" and (espesor is None or abs(f.espesor - espesor) > 0.001):
+                continue
+            if clave == "detalle" and _detalle(f.calibre) != detalle:
+                continue
+            valor = getattr(f, campo)
+            if valor is not None:
+                return categoria, valor
+    return None
+
+
+def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict | None]:
+    """Para cada línea: {minimo, cantidad_lista, unidad, por_unidad, bajo} si
+    está en la lista con precio para ese tipo de cliente; None si no se revisa.
+    Sin valor escrito (precio None) igual dice el de la lista, para llenarlo."""
+    if tipo not in TIPOS_CLIENTE:
+        return [None for _ in lineas]
+    campo = CAMPO_POR_TIPO[tipo]
+    filas = db.query(PrecioLista).all()
+    ids = {l.producto_id for l in lineas if l.modalidad == ModalidadApartado.POR_STOCK and l.producto_id}
+    productos = {p.id: p for p in db.query(Producto).filter(Producto.id.in_(ids))} if ids else {}
+    ids_rollos = {l.rollo_id for l in lineas if l.rollo_id}
+    rollos = {r.id: r for r in db.query(Rollo).filter(Rollo.id.in_(ids_rollos))} if ids_rollos else {}
+    from app.services.apartados import kilos_actuales_rollo
+    resultado: list[dict | None] = []
+    for linea in lineas:
+        if linea.siigo_incluido:
+            resultado.append(None)
+            continue
+        cantidad = float(linea.cantidad or 0)
+        que = None
+        if linea.modalidad == ModalidadApartado.POR_STOCK:
+            producto = productos.get(linea.producto_id)
+            if producto is not None and (q := que_es_producto(producto, cantidad, linea.medida)):
+                que = ([q[0]], q[1], q[2], q[3])
+        elif linea.rollo_id:
+            rollo = rollos.get(linea.rollo_id)
+            if rollo is not None and (q := que_es_rollo(rollo, kilos_actuales_rollo(db, rollo))):
+                que = (q[0], q[1], "", q[2])
+        elif (linea.tipo_producto or "") == "flanche":
+            metros = cantidad * (linea.medida or LARGO_FLANCHE)
+            que = (["FLANCHE DESARROLLO 24"], espesor_de_codigo(linea.codigo_interno), "", metros / LARGO_FLANCHE)
+        else:
+            categoria = categoria_de_linea(linea.modalidad, linea.codigo_interno, linea.descripcion,
+                                           linea.tipo_producto, linea.rollo_id)
+            if categoria:
+                que = ([categoria], espesor_de_codigo(linea.codigo_interno), "", cantidad * (linea.medida or 0))
+        encontrado = _buscar(filas, campo, que[0], que[1], que[2]) if que and que[3] > 0 else None
+        if encontrado is None:
+            resultado.append(None)
+            continue
+        categoria, minimo = encontrado
+        fila = {"categoria": categoria, "minimo": minimo, "cantidad_lista": round(que[3], 4),
+                "unidad": CATEGORIAS_INFO[categoria][0], "por_unidad": None, "bajo": False}
+        if linea.precio is not None and linea.siigo_cantidad:
+            pagado = linea.precio * linea.siigo_cantidad * (1 + IVA if siigo_iva else 1)
+            fila["por_unidad"] = pagado / que[3]
+            fila["bajo"] = fila["por_unidad"] + TOLERANCIA < minimo
+        resultado.append(fila)
+    return resultado
+
+
+def exigir_autorizacion_rollo(db: Session, datos, usuario) -> None:
+    """Un rollo completo de 0,29 no se vende cerrado: solo Admin Inventario lo guarda."""
+    from app.models.usuario import RolUsuario
+    if usuario.rol == RolUsuario.ADMIN_INVENTARIO or datos.orden_interna or datos.traslado_a:
+        return
+    ids = [l.rollo_id for l in datos.items if l.rollo_id]
+    for rollo in db.query(Rollo).filter(Rollo.id.in_(ids)).all() if ids else []:
+        espesor = espesor_de_codigo(rollo.codigo_interno)
+        if espesor is not None and abs(espesor - ESPESOR_SIN_ROLLO_CERRADO) < 0.001:
+            raise HTTPException(status_code=403, detail=(
+                f"El rollo {rollo.identificador_rollo} es 0,29: ese calibre no se vende en rollo cerrado. "
+                "Pide autorización a Admin Inventario (ella lo puede cotizar)."))
+
+
 def revisar_cotizacion(db: Session, datos, usuario=None) -> None:
     """400 si alguna línea queda por debajo de la lista para el tipo de cliente.
     No revisa órdenes internas, traslados, maquila ni cotizaciones sin tipo de cliente.
     Las cuentas con permiso de precios (los dueños) sí pueden dejar precios
     por debajo de la lista (ej. a un amigo)."""
+    if datos.orden_interna or datos.traslado_a or datos.maquila:
+        return
+    if usuario is not None:
+        exigir_autorizacion_rollo(db, datos, usuario)
     tipo = (getattr(datos, "tipo_cliente", "") or "").strip()
-    if not tipo or datos.orden_interna or datos.traslado_a or datos.maquila:
+    if not tipo:
         return
     if tipo not in TIPOS_CLIENTE:
         raise HTTPException(status_code=400, detail="El tipo de cliente debe ser cliente final, mayorista o exento.")
@@ -200,33 +371,11 @@ def revisar_cotizacion(db: Session, datos, usuario=None) -> None:
         raise HTTPException(status_code=400, detail=f"Producto {sin_descripcion}: escribe la descripción (ej. 10 TEJAS DE 5 MTS ARQUITECTONICA CAL 30 (0,27) AZUL).")
     if usuario is not None and usuario.tiene_permiso("precios"):
         return
-    campo = CAMPO_POR_TIPO[tipo]
-    lista = {(p.categoria, round(p.espesor, 2)): getattr(p, campo) for p in db.query(PrecioLista).all()}
-    if not lista:
-        return
-    ids = {l.producto_id for l in datos.items if l.modalidad == ModalidadApartado.POR_STOCK and l.producto_id}
-    productos = {p.id: p for p in db.query(Producto).filter(Producto.id.in_(ids))} if ids else {}
     bajos = []
-    for linea in datos.items:
-        if linea.precio is None or not linea.siigo_cantidad or linea.siigo_incluido:
-            continue
-        producto = productos.get(linea.producto_id) if linea.modalidad == ModalidadApartado.POR_STOCK else None
-        if producto is not None:
-            categoria = categoria_upvc(producto.codigo, producto.descripcion)
-            espesor = espesor_mm(producto.calibre, producto.codigo)
-            largo = largo_upvc(linea.medida, producto.metros_por_unidad, producto.codigo, categoria) if categoria else None
-        else:
-            categoria = categoria_de_linea(linea.modalidad, linea.codigo_interno, linea.descripcion,
-                                           linea.tipo_producto, linea.rollo_id)
-            espesor = espesor_de_codigo(linea.codigo_interno)
-            largo = linea.medida
-        minimo = lista.get((categoria, round(espesor, 2))) if categoria and espesor else None
-        metros = (linea.cantidad or 0) * (largo or 0)
-        if minimo is None or metros <= 0:
-            continue
-        por_metro = linea.precio * linea.siigo_cantidad * (1 + IVA if datos.siigo_iva else 1) / metros
-        if por_metro + TOLERANCIA < minimo:
-            bajos.append(f"«{(linea.descripcion or linea.codigo_interno or '').strip()[:60]}»: va en {_pesos(por_metro)} el metro "
-                         f"y la lista para {TIPOS_CLIENTE[tipo]} es {_pesos(minimo)}")
+    for numero, (linea, r) in enumerate(zip(datos.items, revisar_lineas(db, tipo, datos.siigo_iva, datos.items)), start=1):
+        if r and r["bajo"]:
+            nombre = NOMBRE_UNIDAD[r["unidad"]]
+            bajos.append(f"producto {numero} «{(linea.descripcion or linea.codigo_interno or '').strip()[:60]}»: va en "
+                         f"{_pesos(r['por_unidad'])} {nombre} y la lista para {TIPOS_CLIENTE[tipo]} es {_pesos(r['minimo'])}")
     if bajos:
-        raise HTTPException(status_code=400, detail="Precio por debajo de la lista de precios. " + "; ".join(bajos) + ".")
+        raise HTTPException(status_code=400, detail="Precio por debajo de la lista de precios: " + "; ".join(bajos) + ".")

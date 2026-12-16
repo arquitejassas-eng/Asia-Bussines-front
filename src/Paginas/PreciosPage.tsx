@@ -3,7 +3,7 @@ import BarraLateral from "../Componentes/BarraLateral";
 import { api, ErrorApi } from "../Componentes/Api";
 import { contarNotificaciones } from "../Utils/notificaciones";
 import { formatearFechaColombia } from "../Utils/fechas";
-import type { PrecioLista } from "../Utils/precios";
+import { SIGLA_UNIDAD_PRECIO, type CategoriaPrecio, type PrecioLista } from "../Utils/precios";
 import "../Style/Inventario.css";
 import "../Style/Precios.css";
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
@@ -22,6 +22,8 @@ const CAMPOS_PRECIO: [CampoPrecio, string][] = [["final", "Cliente final"], ["ma
 // Color de cada tarjeta.
 function tonoDe(categoria: string) {
   if (categoria.startsWith("UPVC")) return "upvc";
+  if (categoria.startsWith("ROLLO")) return "rollo";
+  if (["PERFIL", "TORNILLO", "OTROS", "FIBRA DE VIDRIO"].includes(categoria)) return "otros";
   if (categoria.startsWith("METALDECK")) return "acero";
   if (categoria.includes("TERRACOTA")) return "terracota";
   if (categoria.startsWith("COLONIAL")) return "colonial";
@@ -52,7 +54,7 @@ const firma = (f: Fila) => [f.categoria, f.calibre, f.espesor, f.final, f.mayori
 
 export default function PreciosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCerrarSesion: () => void; almacen: AlmacenGlobal }) {
   const notificaciones = contarNotificaciones(almacen, sesion);
-  const [categorias, setCategorias] = useState<string[]>([]);
+  const [categorias, setCategorias] = useState<CategoriaPrecio[]>([]);
   const [filas, setFilas] = useState<Fila[]>([]);
   const [originales, setOriginales] = useState<Record<string, string>>({});
   const [cargando, setCargando] = useState(true);
@@ -64,7 +66,7 @@ export default function PreciosPage({ sesion, onCerrarSesion, almacen }: { sesio
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
-      const datos = await api.get<{ categorias: string[]; precios: PrecioLista[] }>("/precios");
+      const datos = await api.get<{ categorias: CategoriaPrecio[]; precios: PrecioLista[] }>("/precios");
       const lista = (datos?.precios || []).map(filaDesde);
       setCategorias(datos?.categorias || []);
       setFilas(lista);
@@ -101,9 +103,11 @@ export default function PreciosPage({ sesion, onCerrarSesion, almacen }: { sesio
   async function guardarTodo() {
     const cuerpos = [];
     for (const f of pendientes) {
-      const espesor = Number(f.espesor.trim().replace(",", "."));
+      const clave = categorias.find((c) => c.nombre === f.categoria)?.clave || "espesor";
+      const espesor = clave === "espesor" ? Number(f.espesor.trim().replace(",", ".")) : 0;
       const precios = CAMPOS_PRECIO.map(([campo]) => aNumero(f[campo]));
-      if (!(espesor > 0 && espesor < 10)) return setError(`${f.categoria}: el espesor va en milímetros, ej. 0,27 o 1,8.`);
+      if (clave === "espesor" && !(espesor > 0 && espesor < 10)) return setError(`${f.categoria}: el espesor va en milímetros, ej. 0,27 o 1,8.`);
+      if (clave === "detalle" && !f.calibre.trim()) return setError(`${f.categoria}: escribe qué es (ej. 4X8 CAL 18).`);
       if (precios.some((p) => Number.isNaN(p))) return setError(`${f.categoria} ${f.espesor}: revisa los precios, solo números.`);
       cuerpos.push({ f, cuerpo: {
         categoria: f.categoria, calibre: f.calibre.trim(), espesor,
@@ -164,20 +168,21 @@ export default function PreciosPage({ sesion, onCerrarSesion, almacen }: { sesio
             <p className="inventario-cargando">Cargando...</p>
           ) : (
             <div className="precios-tarjetas">
-              {categorias.map((categoria) => {
+              {categorias.map(({ nombre: categoria, unidad, clave: claveCategoria }) => {
                 const deEsta = filas.filter((f) => f.categoria === categoria);
+                const porDetalle = claveCategoria === "detalle";
                 const conPrecio = deEsta.filter((f) => f.final || f.mayorista || f.exento).length;
                 return (
                   <section key={categoria} className={`precios-tarjeta precios-${tonoDe(categoria)}`}>
                     <div className="precios-tarjeta-cabecera">
-                      <h2>{categoria}</h2>
+                      <h2>{categoria} <small className="precios-unidad">{SIGLA_UNIDAD_PRECIO[unidad]}</small></h2>
                       <span className={`precios-contador ${conPrecio === deEsta.length && deEsta.length ? "completo" : ""}`}>
                         {conPrecio} de {deEsta.length} con precio
                       </span>
                     </div>
                     <div className="precios-grilla">
                       <div className="precios-fila precios-titulos">
-                        <span>{categoria.startsWith("UPVC") ? "Espesor" : "Calibre"}</span>
+                        <span>{porDetalle ? "Producto" : claveCategoria === "unica" ? "" : categoria.startsWith("UPVC") ? "Espesor" : "Calibre"}</span>
                         {CAMPOS_PRECIO.map(([campo, nombre]) => <span key={campo}>{nombre}</span>)}
                         <span />
                       </div>
@@ -185,9 +190,14 @@ export default function PreciosPage({ sesion, onCerrarSesion, almacen }: { sesio
                         <div key={f.clave} className={`precios-fila ${cambiada(f) ? "precios-cambiada" : ""}`}>
                           {f.id == null ? (
                             <div className="precios-calibre precios-calibre-nuevo">
-                              <input value={f.calibre} onChange={(e) => cambiar(f.clave, "calibre", e.target.value)} placeholder="Cal" aria-label="Calibre" />
-                              <input value={f.espesor} onChange={(e) => cambiar(f.clave, "espesor", e.target.value)} placeholder="0,27" aria-label="Espesor" />
+                              <input value={f.calibre} onChange={(e) => cambiar(f.clave, "calibre", e.target.value)}
+                                placeholder={porDetalle ? "Ej. 4X8 CAL 18" : "Cal"} aria-label={porDetalle ? "Producto" : "Calibre"} />
+                              {claveCategoria === "espesor" && (
+                                <input value={f.espesor} onChange={(e) => cambiar(f.clave, "espesor", e.target.value)} placeholder="0,27" aria-label="Espesor" />
+                              )}
                             </div>
+                          ) : porDetalle || claveCategoria === "unica" ? (
+                            <div className="precios-calibre"><strong className="precios-detalle">{f.calibre || "Todas"}</strong></div>
                           ) : (
                             <div className="precios-calibre">
                               {f.categoria.startsWith("UPVC") ? (
@@ -208,7 +218,11 @@ export default function PreciosPage({ sesion, onCerrarSesion, almacen }: { sesio
                         </div>
                       ))}
                     </div>
-                    <button type="button" className="precios-agregar" onClick={() => agregar(categoria)}>+ Agregar calibre</button>
+                    {claveCategoria !== "unica" && (
+                      <button type="button" className="precios-agregar" onClick={() => agregar(categoria)}>
+                        {porDetalle ? "+ Agregar producto" : "+ Agregar calibre"}
+                      </button>
+                    )}
                   </section>
                 );
               })}

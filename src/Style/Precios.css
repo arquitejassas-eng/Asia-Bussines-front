@@ -19,6 +19,10 @@
 .precios-terracota { --tono: #9a4a2e; --tono-suave: rgba(154, 74, 46, 0.12); }
 .precios-acero { --tono: #4f6475; --tono-suave: rgba(79, 100, 117, 0.12); }
 .precios-upvc { --tono: var(--at-green); --tono-suave: var(--at-green-dim); }
+.precios-rollo { --tono: #7a2e3a; --tono-suave: rgba(122, 46, 58, 0.12); }
+.precios-otros { --tono: #5b4a8a; --tono-suave: rgba(91, 74, 138, 0.12); }
+.precios-unidad { font-size: 0.72rem; font-weight: 600; color: var(--tono); margin-left: 6px; letter-spacing: 0; }
+.precios-detalle { font-size: 0.95rem !important; font-family: var(--at-font-sans) !important; }
 
 .precios-tarjeta-cabecera {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
