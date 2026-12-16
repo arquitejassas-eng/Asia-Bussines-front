@@ -81,8 +81,9 @@ type ItemFormulario = {
   // Solo al editar: la línea que ya existe y lo que ya tuvo salida.
   id?: number; metrosConsumidos?: number; stockDescontado?: boolean;
   siigoProducto: string; siigoCantidad: string; siigoCantidadManual?: boolean; siigoUnidad?: string; siigoAviso?: string; valorLinea: string;
-  // Último valor que puso la lista de precios: mientras no lo cambien a mano, se recalcula.
-  valorDeLista?: string;
+  // Precio de una (o del metro) que escribe el vendedor; valorLinea = precio × cantidad.
+  // Sin escribir (cotización vieja) sale de valorLinea ÷ cantidad.
+  precioUnidad?: string;
   siigoKilos?: number | null; siigoIncluido?: boolean;
 };
 type FormularioApartado = {
@@ -168,6 +169,17 @@ export function factorIva(porcentaje: number | null | undefined) {
  * EXENTO, que no lleva IVA: ahí el valor escrito es lo que paga (1). */
 export function factorDelValor(tipoCliente: string | undefined, porcentaje: number | null | undefined) {
   return tipoCliente === "exento" ? 1 : factorIva(porcentaje);
+}
+
+/** Cuántas cobra la línea: su cantidad (metros en caballetes/flanches de stock); un rollo completo es 1. */
+export function piezasDeLinea(item: { modalidad: string; cantidad: string | number }) {
+  return item.modalidad === "rollo_completo" ? 1 : numeroDe(item.cantidad);
+}
+/** Precio de una de una línea guardada solo con el valor total. */
+export function precioDeUna(item: { modalidad: string; cantidad: string | number; valorLinea: string }) {
+  const piezas = piezasDeLinea(item);
+  if (!item.valorLinea.trim() || !(piezas > 0)) return "";
+  return String(Math.round((numeroDe(item.valorLinea) / piezas) * 100) / 100);
 }
 
 export function numeroDe(valor: string | number) {
@@ -350,31 +362,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
   function revisionPrecio(indice: number): RevisionPrecio | null {
     return claveRevision ? revisiones[indice] ?? null : null;
   }
-  // Valor de la línea según la lista (lo que se escribe en «Valor de la venta»).
-  function valorDeLista(r: RevisionPrecio | null): number | null {
-    if (!r || !(r.cantidadLista > 0)) return null;
-    const pagado = r.minimo * r.cantidadLista;
-    const iva = factorIva(siigo.impuestos?.iva);
-    return Math.round(pagado * factorDelValor(formulario.tipoCliente, siigo.impuestos?.iva) / (formulario.siigoIva ? iva : 1));
-  }
-  // La lista llena el valor de la línea vacía, y lo sigue calculando mientras no lo escriban a mano.
-  useEffect(() => {
-    if (!claveRevision || !revisiones.length) return;
-    setFormulario((actual) => {
-      let cambio = false;
-      const items = actual.items.map((item, i) => {
-        const sugerido = valorDeLista(revisiones[i] ?? null);
-        if (sugerido == null) return item;
-        const texto = String(sugerido);
-        const automatico = !item.valorLinea.trim() || item.valorLinea === item.valorDeLista;
-        if (!automatico || item.valorLinea === texto) return item;
-        cambio = true;
-        return { ...item, valorLinea: texto, valorDeLista: texto };
-      });
-      return cambio ? { ...actual, items } : actual;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revisiones]);
+
   // Bodega y otras partes activas de la cotización que se está editando: si
   // tiene otras partes, se le pueden quitar todas las líneas (se borra solo
   // esta parte; ver backend quitar_parte).
@@ -673,6 +661,13 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       ...actual,
       items: actual.items.map((item, i) => (i === indice ? conDescripcionTeja({
         ...item, [campo]: valor,
+        // El valor de la línea es el precio de una × la cantidad.
+        ...(campo === "precioUnidad" || campo === "cantidad" ? (() => {
+          const precio = campo === "precioUnidad" ? String(valor) : (item.precioUnidad ?? precioDeUna(item));
+          if (!precio.trim()) return campo === "precioUnidad" ? { valorLinea: "" } : {};
+          const piezas = piezasDeLinea({ ...item, [campo]: valor });
+          return { precioUnidad: precio, valorLinea: String(Math.round(numeroDe(precio) * piezas * 100) / 100) };
+        })() : {}),
         // Cambió lo que define cuánto material lleva: los kilos/cm de Siigo se
         // recalculan aunque los hubieran escrito a mano (o vinieran guardados),
         // si no, 2 tejas de 4 m quedaban con los kilos de 1.
@@ -1277,7 +1272,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     disponibilidadItems, consultarDisponibilidadItem,
     resultadosBusquedaProducto, buscarProductoParaItem, seleccionarProductoParaItem,
 
-    siigo, revisionPrecio, valorDeLista, subirApartadoASiigo, enlazarApartadoConSiigo, copiarConOtroNit, subiendoASiigo, avisoSiigo, setAvisoSiigo,
+    siigo, revisionPrecio, subirApartadoASiigo, enlazarApartadoConSiigo, copiarConOtroNit, subiendoASiigo, avisoSiigo, setAvisoSiigo,
     errorAccionApartado, cancelarApartado, eliminarApartado, enviarApartadoAProduccion, devolverLineaABodega,
     cancelarVarios, enviarVariosAProduccion, quitarVariosDeProduccion, eliminarVarios,
     marcarApartadoProduccionTerminada, marcarApartadoEntregado,

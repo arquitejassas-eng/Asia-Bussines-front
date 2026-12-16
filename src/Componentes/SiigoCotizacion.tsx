@@ -170,8 +170,11 @@ export function ResumenSiigo({ formulario, porcentajes }: {
 
 export function CamposSiigoLinea({
   indice, item, unidad, factor, productos, buscarProducto, cerrarBusquedaProducto, actualizar, puedeIncluirse,
+  piezas, precioUnidad, dePrecio,
 }: {
   indice: number; unidad: string;
+  /** Cantidad de la línea: el valor es precioUnidad × piezas. */
+  piezas: number; precioUnidad: string; dePrecio: string;
   /** Línea de stock: puede ir incluida en otra línea de Siigo (capuchón con su tornillo). */
   puedeIncluirse: boolean;
   /** 1,19: el valor escrito siempre trae el IVA (ver factorIva). */
@@ -181,7 +184,7 @@ export function CamposSiigoLinea({
   productos: ProductoSiigo[] | "buscando" | "error" | undefined;
   buscarProducto: (indice: number, texto: string) => void;
   cerrarBusquedaProducto: (indice: number) => void;
-  actualizar: (campo: "siigoProducto" | "siigoCantidad" | "siigoCantidadManual" | "valorLinea" | "siigoIncluido", valor: string | boolean) => void;
+  actualizar: (campo: "siigoProducto" | "siigoCantidad" | "siigoCantidadManual" | "precioUnidad" | "siigoIncluido", valor: string | boolean) => void;
 }) {
   const valor = numeroDe(item.valorLinea);
   const sinIva = valor / factor;
@@ -243,9 +246,12 @@ export function CamposSiigoLinea({
         )}
       </div>
       <div className="siigo-linea-campo">
-        <label htmlFor={`siigo-valor-${indice}`}>{factor === 1 ? "Valor de la venta (exento, sin IVA) *" : "Valor de la venta con IVA incluido *"}</label>
-        <input id={`siigo-valor-${indice}`} inputMode="decimal" placeholder="Ej. 1.114.448" value={item.valorLinea}
-          onChange={(e) => actualizar("valorLinea", e.target.value)} />
+        <label htmlFor={`siigo-valor-${indice}`}>{factor === 1 ? `${dePrecio} (exento, sin IVA) *` : `${dePrecio} con IVA *`}</label>
+        <input id={`siigo-valor-${indice}`} inputMode="decimal" placeholder="Ej. 60.000" value={precioUnidad}
+          onChange={(e) => actualizar("precioUnidad", e.target.value)} />
+        {valor > 0 && piezas !== 1 && (
+          <p className="siigo-estado">{pesos(numeroDe(precioUnidad))} × {cantidad(piezas)} = <strong>{pesos(valor)}</strong></p>
+        )}
       </div>
       <p className="siigo-linea-total">
         {valor > 0 && porUnidad > 0
