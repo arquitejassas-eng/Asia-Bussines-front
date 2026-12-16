@@ -20,8 +20,10 @@ export function TotalesEmpresaTarjeta({ totales }: { totales: Record<string, num
 
 /** Línea pequeña bajo un número: "AR 186 · ABG -21". Solo si hay más de una empresa. */
 export function DetalleEmpresaCelda({ porEmpresa }: { porEmpresa?: Record<string, number> }) {
-  const siglas = siglasEnOrden(Object.keys(porEmpresa || {}));
-  if (!porEmpresa || siglas.length < 2) return null;
+  // Siempre dice de qué empresa es, también cuando en la bodega solo hay de una.
+  const siglas = siglasEnOrden(Object.keys(porEmpresa || {}))
+    .filter((sigla) => Math.abs(porEmpresa?.[sigla] || 0) > 0.005);
+  if (!porEmpresa || siglas.length === 0) return null;
   return (
     <span className="rollos-texto-ayuda" style={{ margin: 0, display: "block", whiteSpace: "nowrap" }}>
       {siglas.map((sigla, i) => (
