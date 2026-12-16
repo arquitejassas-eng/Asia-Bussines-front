@@ -6,8 +6,33 @@ hacer). Debe coincidir con SECCIONES_POR_TIPO_PRODUCTO del frontend
 (src/Utils/produccion.ts)."""
 
 import math
+import re
 
 SECCIONES_POR_TIPO_PRODUCTO = {"caballete": 3, "flanche": 5}
+# El caballete normal es desarrollo 40 (3 por corte); el de desarrollo 60 sale
+# de 2 por corte. El flanche siempre sale de 5, sea cual sea el desarrollo.
+# El desarrollo va escrito en la descripción de la línea («DESARROLLO 60»).
+SECCIONES_CABALLETE_POR_DESARROLLO = {40: 3, 60: 2}
+DESARROLLO_EN_TEXTO = re.compile(r"\bDES(?:ARROLLO)?\.?\s*(\d+(?:[.,]\d+)?)", re.IGNORECASE)
+
+
+def desarrollo_en_texto(texto: str | None) -> float | None:
+    m = DESARROLLO_EN_TEXTO.search(texto or "")
+    return float(m.group(1).replace(",", ".")) if m else None
+
+
+def es_caballete_60(tipo_producto: str | None, descripcion: str | None) -> bool:
+    return (tipo_producto or "") == "caballete" and desarrollo_en_texto(descripcion) == 60
+
+
+def secciones_de(tipo_producto: str | None, descripcion: str | None = None) -> int | None:
+    """Cuántas piezas salen de cada corte: caballete 3 (desarrollo 60: 2), flanche 5."""
+    secciones = SECCIONES_POR_TIPO_PRODUCTO.get(tipo_producto or "")
+    if secciones and tipo_producto == "caballete":
+        desarrollo = desarrollo_en_texto(descripcion)
+        if desarrollo is not None:
+            return SECCIONES_CABALLETE_POR_DESARROLLO.get(round(desarrollo), secciones)
+    return secciones
 
 # Tipo de una línea de cotización por rollo: "" = teja (o lámina por metro).
 TIPOS_LINEA_ROLLO = ("", *SECCIONES_POR_TIPO_PRODUCTO)
@@ -50,7 +75,7 @@ def metros_de_linea(cantidad: float, medida: float | None, tipo_producto: str | 
     cortes = cantidad entre las secciones, redondeado hacia arriba (5
     caballetes de 3 m = 2 cortes = 6 m; sale 1 de sobra, que queda como stock)."""
     medida = medida or 0
-    secciones = SECCIONES_POR_TIPO_PRODUCTO.get(tipo_producto or "")
+    secciones = secciones_de(tipo_producto, descripcion)
     if secciones:
         return round(math.ceil(round(cantidad / secciones, 6)) * medida, 2)
     if not tipo_producto and es_colonial(descripcion):

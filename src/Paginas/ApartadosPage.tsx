@@ -25,7 +25,7 @@ import { calcularSolicitudesPendientes, calcularStockParaAlistar, esColonial, me
 import "../Style/Inventario.css";
 import { AvisoSiigoCotizacion, CampoSiigoCliente, CamposSiigoLinea, ImpuestosSiigo, ResumenSiigo } from "../Componentes/SiigoCotizacion";
 import { NOMBRE_UNIDAD_PRECIO, TIPOS_CLIENTE } from "../Utils/precios";
-import { conDesarrollo, DESARROLLOS_FLANCHE, desarrolloEnTexto, esLineaFlanche, problemaDesarrollo } from "../Utils/flanche";
+import { conDesarrollo, DESARROLLOS, desarrolloEnTexto, problemaDesarrollo, tipoConDesarrollo } from "../Utils/flanche";
 
 const pesosEnteros = (valor: number) => `$ ${Math.round(valor).toLocaleString("es-CO")}`;
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
@@ -1907,24 +1907,26 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         onChange={(e) => a.actualizarItemApartado(indice, "tipoProducto", e.target.value)}
                       >
                         <option value="">Teja / lámina</option>
-                        <option value="caballete">Caballete (3 por corte)</option>
+                        <option value="caballete">Caballete</option>
                         <option value="flanche">Flanche (5 por corte)</option>
                         {(a.formulario.ordenInterna || a.formulario.trasladoA) && <option value="lamina_lisa">{a.formulario.ordenInterna ? "Lámina lisa (para convertir)" : "Lámina lisa"}</option>}
                       </select>
                     </div>
                   )}
-                  {item.modalidad === "por_rollo" && esLineaFlanche(item) && (
+                  {item.modalidad === "por_rollo" && tipoConDesarrollo(item) && (
                     <div>
                       <label>Desarrollo *</label>
                       <div className="apartado-desarrollo">
-                        {DESARROLLOS_FLANCHE.map((d) => (
+                        {DESARROLLOS[tipoConDesarrollo(item)].opciones.map((d) => (
                           <button key={d} type="button"
                             className={Number(desarrolloEnTexto(item.descripcion)) === Number(d) ? "apartado-desarrollo-activo" : ""}
-                            onClick={() => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, d))}>{d}</button>
+                            onClick={() => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, d, tipoConDesarrollo(item)))}>{d}</button>
                         ))}
-                        <input type="number" min="1" step="1" placeholder="Otro" aria-label="Desarrollo del flanche"
-                          value={desarrolloEnTexto(item.descripcion)}
-                          onChange={(e) => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, e.target.value))} />
+                        {DESARROLLOS[tipoConDesarrollo(item)].otro && (
+                          <input type="number" min="1" step="1" placeholder="Otro" aria-label="Desarrollo"
+                            value={desarrolloEnTexto(item.descripcion)}
+                            onChange={(e) => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, e.target.value, tipoConDesarrollo(item)))} />
+                        )}
                       </div>
                       {problemaDesarrollo(item) && Number(desarrolloEnTexto(item.descripcion)) > 0 && (
                         <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{problemaDesarrollo(item)}</p>
@@ -2001,7 +2003,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                     </p>
                   )}
                   {item.modalidad === "por_rollo" && item.tipoProducto && item.tipoProducto !== "lamina_lisa" && Number(item.cantidad) > 0 && Number(item.medida) > 0 && (() => {
-                    const { metros, cortes, sobrantes } = metrosDeLinea(Number(item.cantidad), Number(item.medida), item.tipoProducto);
+                    const { metros, cortes, sobrantes } = metrosDeLinea(Number(item.cantidad), Number(item.medida), item.tipoProducto, item.descripcion);
                     return (
                       <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
                         Se apartan <strong>{metros} m de lámina</strong>: {cortes} corte{cortes === 1 ? "" : "s"} de {item.medida} m
@@ -2021,18 +2023,20 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       />
                     </div>
                   )}
-                  {item.modalidad === "por_stock" && esLineaFlanche(item) && (
+                  {item.modalidad === "por_stock" && tipoConDesarrollo(item) && (
                     <div>
                       <label>Desarrollo *</label>
                       <div className="apartado-desarrollo">
-                        {DESARROLLOS_FLANCHE.map((d) => (
+                        {DESARROLLOS[tipoConDesarrollo(item)].opciones.map((d) => (
                           <button key={d} type="button"
                             className={Number(desarrolloEnTexto(item.descripcion)) === Number(d) ? "apartado-desarrollo-activo" : ""}
-                            onClick={() => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, d))}>{d}</button>
+                            onClick={() => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, d, tipoConDesarrollo(item)))}>{d}</button>
                         ))}
-                        <input type="number" min="1" step="1" placeholder="Otro" aria-label="Desarrollo del flanche"
-                          value={desarrolloEnTexto(item.descripcion)}
-                          onChange={(e) => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, e.target.value))} />
+                        {DESARROLLOS[tipoConDesarrollo(item)].otro && (
+                          <input type="number" min="1" step="1" placeholder="Otro" aria-label="Desarrollo"
+                            value={desarrolloEnTexto(item.descripcion)}
+                            onChange={(e) => a.actualizarItemApartado(indice, "descripcion", conDesarrollo(item.descripcion, e.target.value, tipoConDesarrollo(item)))} />
+                        )}
                       </div>
                       {problemaDesarrollo(item) && Number(desarrolloEnTexto(item.descripcion)) > 0 && (
                         <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{problemaDesarrollo(item)}</p>

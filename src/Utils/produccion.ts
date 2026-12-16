@@ -1,4 +1,5 @@
 import { modeloEnDescripcion } from "./teja";
+import { desarrolloEnTexto, SECCIONES_CABALLETE_POR_DESARROLLO } from "./flanche";
 /** Regla física de los productos "seccionados": el ancho del rollo se
  * divide siempre en N partes iguales según el tipo, así que cada corte
  * produce SIEMPRE esas N unidades. Un solo lugar (reutilizado por el
@@ -8,6 +9,15 @@ import { modeloEnDescripcion } from "./teja";
  * coincidir exactamente con SECCIONES_POR_TIPO_PRODUCTO del backend
  * (app/services/produccion.py). */
 export const SECCIONES_POR_TIPO_PRODUCTO: Record<string, number> = { caballete: 3, flanche: 5 };
+/** Piezas por corte de una línea: el caballete de desarrollo 60 sale de 2 (backend seccionados.secciones_de). */
+export function seccionesDe(tipoProducto: string | null | undefined, descripcion?: string | null): number | undefined {
+  const secciones = SECCIONES_POR_TIPO_PRODUCTO[tipoProducto || ""];
+  if (secciones && tipoProducto === "caballete") {
+    const desarrollo = Number(desarrolloEnTexto(descripcion));
+    if (desarrollo) return SECCIONES_CABALLETE_POR_DESARROLLO[Math.round(desarrollo)] ?? secciones;
+  }
+  return secciones;
+}
 /** La teja COLONIAL gasta un 6 % más de lámina que su medida, sin importar
  * calibre ni lámina (backend seccionados.FACTOR_COLONIAL). En Siigo va la medida. */
 export const FACTOR_COLONIAL = 1.06;
@@ -28,7 +38,7 @@ export const NOMBRE_POR_TIPO_PRODUCTO: Record<string, string> = { caballete: "ca
  * cantidad entre las secciones, hacia arriba (5 caballetes de 3 m = 2 cortes
  * = 6 m, y sobra 1). */
 export function metrosDeLinea(cantidad: number, medida: number, tipoProducto = "", descripcion = ""): { metros: number; cortes: number; sobrantes: number } {
-  const secciones = SECCIONES_POR_TIPO_PRODUCTO[tipoProducto];
+  const secciones = seccionesDe(tipoProducto, descripcion);
   if (!secciones) {
     // Teja COLONIAL: gasta 6 % más de lámina (60 × 3 m = 190,8 m). Igual que el backend.
     const factor = factorLaminaDeLinea({ tipoProducto, descripcion });
@@ -63,7 +73,7 @@ export type SolicitudProduccionPendiente = {
  * medida; recalcularlos hacía que Planta viera más unidades de las que eran. */
 export function metrosPorUnidadDeLinea(solicitud: SolicitudProduccionPendiente) {
   if (solicitud.metrosRequeridos && solicitud.cantidad) return solicitud.metrosRequeridos / solicitud.cantidad;
-  return metrosDeLinea(solicitud.cantidad, solicitud.medida ?? 0, solicitud.tipoProducto ?? "").metros / solicitud.cantidad;
+  return metrosDeLinea(solicitud.cantidad, solicitud.medida ?? 0, solicitud.tipoProducto ?? "", solicitud.descripcion).metros / solicitud.cantidad;
 }
 
 /** Ítems POR_ROLLO de apartados ya enviados a producción que todavía tienen

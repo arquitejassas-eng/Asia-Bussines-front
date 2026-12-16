@@ -155,7 +155,8 @@ def cantidad_sugerida(db: Session, empresa: str, *, modalidad: str, codigo_inter
     metros_siigo: float | None = None
     espesor: float | None = None
     if modalidad == ModalidadApartado.POR_ROLLO.value:
-        metros = metros_de_linea(cantidad, medida, tipo_producto)
+        # La descripción solo para caballete/flanche (desarrollo 60 = 2 por corte); la colonial va por su medida.
+        metros = metros_de_linea(cantidad, medida, tipo_producto, descripcion if tipo_producto in SECCIONES_POR_TIPO_PRODUCTO else None)
         espesor = _espesor(codigo_interno, descripcion)
     else:
         producto = db.get(Producto, producto_id) if producto_id else None
@@ -296,7 +297,8 @@ def descripcion_para_siigo(item: ApartadoItem) -> str:
         corte = f" CORTADO A {_numero(item.medida)} MTS" if item.medida else ""
         return f"{cantidad} {nombre}{codigo}{corte}".strip()[:500]
     tipo = NOMBRE_TIPO.get(item.tipo_producto or "", "TEJAS")
-    metros = metros_de_linea(item.cantidad or 0, item.medida, item.tipo_producto)
+    metros = metros_de_linea(item.cantidad or 0, item.medida, item.tipo_producto,
+                             item.descripcion if item.tipo_producto in SECCIONES_POR_TIPO_PRODUCTO else None)
     unidad = UNIDAD_POR_EMPRESA.get(item.apartado.empresa if item.apartado is not None else "", "kg")
     peso = f" - {_numero(item.siigo_cantidad)} KG" if unidad == "kg" and item.siigo_cantidad else ""
     return f"{cantidad} {tipo} DE {_numero(item.medida or 0)} MTS - {item.codigo_interno} ({_numero(metros)} MTS{peso})"[:500]

@@ -279,7 +279,8 @@ def consultar_disponibilidad_producto(
 @router.get("/stock-hecho")
 def stock_hecho_en_vez_de_fabricar(
     codigo_interno: str = Query(..., min_length=2), tipo_producto: str = Query(...), medida: float | None = None,
-    bodega_id: int | None = None, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
+    bodega_id: int | None = None, desarrollo: float | None = None,
+    db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
 ) -> list[dict]:
     """Caballetes o flanches YA HECHOS en la bodega que sirven para una línea
     "por fabricar" (mismo material y largo): la cotización los puede sacar de
@@ -289,7 +290,8 @@ def stock_hecho_en_vez_de_fabricar(
     bodega = srv.bodega_de_consulta(db, usuario, bodega_id, otra_bodega=True)
     codigo = codigo_interno.strip().upper()
     # LT80040,33 -> caballete CT80040,33 / flanche FC24T80040,33; o el que dejó Producción con ese rollo de origen.
-    codigos = ["C" + codigo[1:]] if tipo_producto == "caballete" else ["FC24" + codigo[1:]]
+    de_60 = tipo_producto == "caballete" and desarrollo is not None and round(desarrollo) == 60
+    codigos = ["C60" + codigo[1:]] if de_60 else ["C" + codigo[1:]] if tipo_producto == "caballete" else ["FC24" + codigo[1:]]
     candidatos = (
         db.query(Producto)
         .filter(Producto.bodega_id == bodega, Producto.stock > 0,
@@ -305,6 +307,8 @@ def stock_hecho_en_vez_de_fabricar(
         texto = f"{producto.codigo} {producto.descripcion}".upper()
         if producto.codigo.startswith("2") or "SEGUNDA" in texto:
             continue
+        if tipo_producto == "caballete" and ("DESARROLLO 60" in texto or producto.codigo.upper().startswith("C60")) != de_60:
+            continue  # caballete de otro desarrollo
         if medida and producto.metros_por_unidad and abs(float(producto.metros_por_unidad) - medida) > 0.005:
             continue  # otro largo
         libre = srv.disponibilidad_producto(db, bodega_id=bodega, producto_id=producto.id)["cantidad_disponible"]

@@ -5,8 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { api, ErrorApi } from "./Api";
 import { apartadoDesdeApi, produccionDesdeApi, rolloDesdeApi } from "./Mapeo";
 import {
-  calcularSolicitudesPendientes, FACTOR_COLONIAL, factorLaminaDeLinea, calcularStockParaAlistar, cotizacionesParaPlanta, metrosPorUnidadDeLinea, NOMBRE_POR_TIPO_PRODUCTO, SECCIONES_POR_TIPO_PRODUCTO,
-} from "../Utils/produccion";
+  calcularSolicitudesPendientes, FACTOR_COLONIAL, factorLaminaDeLinea, calcularStockParaAlistar, cotizacionesParaPlanta, metrosPorUnidadDeLinea, NOMBRE_POR_TIPO_PRODUCTO, SECCIONES_POR_TIPO_PRODUCTO, seccionesDe } from "../Utils/produccion";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { coincideKilos, kilosBuscados } from "../Utils/kilos";
 import { calibreDeCodigoRollo, modeloEnDescripcion, normalizarModeloTeja, valorCalibre } from "../Utils/teja";
@@ -233,7 +232,9 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
   // bloquea), esas también se suman al sobrante — igual que valida el
   // backend.
   const infoCorte = useMemo(() => {
-    const secciones = SECCIONES_POR_TIPO_PRODUCTO[tipoProducto];
+    const solicitud = apartadoItemId ? solicitudesPendientes.find((s) => s.itemId === apartadoItemId) : null;
+    // Caballete de desarrollo 60: 2 por corte (lo dice la línea de la cotización).
+    const secciones = seccionesDe(tipoProducto, solicitud?.descripcion);
     if (!secciones) return null;
     const necesidad = Number(cantidadProductos) || 0;
     const longitud = Number(metrosPorUnidad) || 0;
@@ -241,7 +242,6 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     const cortes = Math.ceil(necesidad / secciones);
     const producidoFisico = cortes * secciones;
 
-    const solicitud = apartadoItemId ? solicitudesPendientes.find((s) => s.itemId === apartadoItemId) : null;
     let unidadesExcedentesApartado = 0;
     if (solicitud) {
       // Metros que vale cada unidad en la línea (igual que el backend): una

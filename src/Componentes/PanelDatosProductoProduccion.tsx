@@ -244,8 +244,10 @@ function PanelDatosProductoProduccion({
       {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && rollosDisponibles.length > 0 && (
         <p className="produccion-texto-ayuda" style={{ marginTop: "0.5rem" }}>
           Ancho del rollo {codigoBusqueda}: <strong>{rollosDisponibles[0].anchoMaterial} m</strong> ÷{" "}
-          {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]} ={" "}
-          <strong>{anchoPorSeccion(rollosDisponibles[0].anchoMaterial, tipoProducto)} m</strong> por
+          {infoCorte?.secciones ?? SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]} ={" "}
+          <strong>{infoCorte?.secciones && rollosDisponibles[0].anchoMaterial != null
+            ? Math.round((rollosDisponibles[0].anchoMaterial / infoCorte.secciones) * 10000) / 10000
+            : anchoPorSeccion(rollosDisponibles[0].anchoMaterial, tipoProducto)} m</strong> por
           sección (dato del rollo, no de este formulario — corrígelo en Rollos si está mal).
         </p>
       )}

@@ -22,7 +22,9 @@ from app.services.apartados import (
 from app.services.modelos_teja import modelo_en_descripcion, normalizar_modelo_teja
 from app.services.prestamos import LAMINA, registrar_prestamo
 from app.services.productos import calidad_efectiva, nuevo_producto_en_bodega
-from app.services.seccionados import DESARROLLO_40, FACTOR_COLONIAL, LAMINA_LISA, PIEZAS_POR_CONVERSION, SECCIONES_POR_TIPO_PRODUCTO
+from app.services.seccionados import (
+    DESARROLLO_40, FACTOR_COLONIAL, LAMINA_LISA, PIEZAS_POR_CONVERSION, SECCIONES_POR_TIPO_PRODUCTO, es_caballete_60, secciones_de,
+)
 
 # Regla física de los productos "seccionados": el ancho del rollo se divide
 # siempre en N partes iguales según el tipo (3 para caballetes, 5 para
@@ -286,6 +288,7 @@ def _buscar_producto_existente(
     ancho_rollo_stock: float | None,
     metros: float | None = None,
     empresa: str = "",
+    desarrollo_60: bool | None = None,
 ) -> Producto | None:
     """Busca un `Producto` que ya tenga exactamente la misma identidad que
     generaría esta línea de stock adicional, para sumarle el stock en vez de
@@ -345,6 +348,9 @@ def _buscar_producto_existente(
             Producto.ancho_rollo == ancho_rollo_stock,
             Producto.metros_por_unidad == metros,
             Producto.calidad == item_stock.calidad,
+            *([] if desarrollo_60 is None else [
+                Producto.descripcion.ilike("%DESARROLLO 60%") if desarrollo_60
+                else ~func.coalesce(Producto.descripcion, "").ilike("%DESARROLLO 60%")]),
         )
         .with_for_update()
         .first()
@@ -357,6 +363,10 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
     # cotización o para una orden de producción interna de Admin Inventario.
     if not datos.apartado_item_id:
         raise HTTPException(status_code=400, detail="Para producir para stock necesitas una orden de producción interna de Admin Inventario.")
+    # Caballete de desarrollo 60: salen 2 por corte (lo dice la descripción de la línea).
+    linea_cotizacion = db.get(ApartadoItem, datos.apartado_item_id)
+    descripcion_linea = linea_cotizacion.descripcion if linea_cotizacion is not None else ""
+    caballete_60 = es_caballete_60(datos.tipo_producto, descripcion_linea)
     if datos.tipo_producto == LAMINA_LISA:
         datos.stock_adicional = [item.model_copy(update={"lamina_lisa_para": ""}) for item in datos.stock_adicional]
     if datos.tipo_producto == "teja":
@@ -405,7 +415,7 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
         rollo_de_linea[indice] = por_id.get(rollo_id) if rollo_id is not None else None
         if rollo_id is not None:
             # Caballete/flanche: cada corte de esa longitud da N unidades.
-            metros_unidad = (metros_de_linea_stock(datos, item_stock) or 0) / SECCIONES_POR_TIPO_PRODUCTO.get(datos.tipo_producto, 1)
+            metros_unidad = (metros_de_linea_stock(datos, item_stock) or 0) / (secciones_de(datos.tipo_producto, descripcion_linea) or 1)
             stock_por_rollo[rollo_id] = stock_por_rollo.get(rollo_id, 0) + item_stock.cantidad * metros_unidad
     for rollo_id, metros_stock in stock_por_rollo.items():
         if round(metros_stock, 2) > round(metros_de_rollo[rollo_id], 2) + 0.01:
@@ -506,7 +516,7 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
     if datos.tipo_producto in SECCIONES_POR_TIPO_PRODUCTO and any(i.lamina_lisa_para for i in datos.stock_adicional):
         raise HTTPException(status_code=400, detail="La lámina lisa solo se declara en una producción de tejas.")
     if datos.tipo_producto in SECCIONES_POR_TIPO_PRODUCTO:
-        secciones = SECCIONES_POR_TIPO_PRODUCTO[datos.tipo_producto]
+        secciones = secciones_de(datos.tipo_producto, descripcion_linea)
         nombre = NOMBRE_POR_TIPO_PRODUCTO[datos.tipo_producto]
         longitud = datos.metros_por_unidad  # ya validado como obligatorio en el schema
         cortes = math.ceil(datos.cantidad_productos / secciones)
@@ -778,10 +788,14 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
         descripcion = _descripcion_stock(datos_linea, codigo_rollo_origen_stock, metros_linea) + (
             " (de lámina lisa)" if tipo_linea != tipo_producto_stock else "") + (
             " (Segunda)" if item_stock.calidad == "segunda" else "")
+        # Caballete de desarrollo 60: es otro producto (no se junta con los normales).
+        de_60 = caballete_60 and tipo_linea == "caballete" and tipo_linea == tipo_producto_stock
+        if de_60:
+            descripcion = descripcion.replace("CABALLETE", "CABALLETE DESARROLLO 60", 1)
 
         producto_existente = _buscar_producto_existente(
             db, usuario, datos_linea, item_stock, familia_linea, codigo_rollo_origen_stock, ancho_linea, metros_linea,
-            empresa_linea,
+            empresa_linea, desarrollo_60=de_60 if familia_linea == "CABALLETES" else None,
         )
 
         # Caballetes y flanches: el stock va en metros (piezas × largo).

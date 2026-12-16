@@ -8,7 +8,7 @@ export const DIAS_RECIENTES = 60;
 import { armarDescripcionTeja, cantidadEnDetalle, leerDescripcionTeja, modeloQueNoCuadra } from "../Utils/teja";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
-import { problemaDesarrollo } from "../Utils/flanche";
+import { desarrolloEnTexto, problemaDesarrollo } from "../Utils/flanche";
 import { NOMBRE_UNIDAD_PRECIO, type RevisionPrecio } from "../Utils/precios";
 
 // Cada línea del formulario declara su propia modalidad -- un mismo apartado
@@ -686,18 +686,18 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
   const [stockHecho, setStockHecho] = useState<Record<number, StockHecho[]>>({});
   const claveStockHecho = JSON.stringify(formulario.items.map((it, i) => (
     it.modalidad === "por_rollo" && ["caballete", "flanche"].includes(it.tipoProducto) && it.codigoInterno.trim()
-      && !(it.metrosConsumidos ?? 0) ? [i, it.codigoInterno.trim().toUpperCase(), it.tipoProducto, String(it.medida), bodegaDeItem(i)] : null)));
+      && !(it.metrosConsumidos ?? 0) ? [i, it.codigoInterno.trim().toUpperCase(), it.tipoProducto, String(it.medida), bodegaDeItem(i), desarrolloEnTexto(it.descripcion)] : null)));
   useEffect(() => {
-    const lineas = (JSON.parse(claveStockHecho) as ([number, string, string, string, string] | null)[]).filter(Boolean) as [number, string, string, string, string][];
+    const lineas = (JSON.parse(claveStockHecho) as ([number, string, string, string, string, string] | null)[]).filter(Boolean) as [number, string, string, string, string, string][];
     if (!lineas.length) { setStockHecho({}); return; }
     const espera = setTimeout(async () => {
       const nuevo: Record<number, StockHecho[]> = {};
-      await Promise.all(lineas.map(async ([i, codigo, tipo, medida, bodega]) => {
+      await Promise.all(lineas.map(async ([i, codigo, tipo, medida, bodega, desarrollo]) => {
         if (!bodega) return;
         try {
           const medidaNum = numeroDe(medida);
           const datos = await api.get<StockHecho[]>(`/apartados/stock-hecho?codigo_interno=${encodeURIComponent(codigo)}`
-            + `&tipo_producto=${tipo}&bodega_id=${bodega}${medidaNum > 0 ? `&medida=${medidaNum}` : ""}`);
+            + `&tipo_producto=${tipo}&bodega_id=${bodega}${medidaNum > 0 ? `&medida=${medidaNum}` : ""}${desarrollo ? `&desarrollo=${desarrollo}` : ""}`);
           if (datos?.length) nuevo[i] = datos;
         } catch { /* sin sugerencia */ }
       }));
