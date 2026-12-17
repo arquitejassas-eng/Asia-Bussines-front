@@ -7,7 +7,7 @@ export type PrecioLista = {
   precio_cliente_final: number | null; precio_mayorista: number | null; precio_exento: number | null;
   actualizado_por: string; fecha_actualizado: string | null;
 };
-export type CategoriaPrecio = { nombre: string; unidad: "m" | "und" | "kg"; clave: "espesor" | "detalle" | "unica" };
+export type CategoriaPrecio = { nombre: string; unidad: "m" | "und"; clave: "espesor" | "detalle" | "unica" };
 export type TipoCliente = "" | "cliente_final" | "mayorista" | "exento";
 export type RevisionPrecio = { minimo: number; cantidadLista: number; porUnidad: number | null; unidad: string; bajo: boolean };
 
@@ -16,5 +16,5 @@ export const TIPOS_CLIENTE: { valor: TipoCliente; etiqueta: string }[] = [
   { valor: "mayorista", etiqueta: "Mayorista" },
   { valor: "exento", etiqueta: "Exento" },
 ];
-export const NOMBRE_UNIDAD_PRECIO: Record<string, string> = { m: "el metro", und: "la unidad", kg: "el kilo" };
-export const SIGLA_UNIDAD_PRECIO: Record<string, string> = { m: "$/m", und: "$/und", kg: "$/kg" };
+export const NOMBRE_UNIDAD_PRECIO: Record<string, string> = { m: "el metro", und: "la unidad" };
+export const SIGLA_UNIDAD_PRECIO: Record<string, string> = { m: "$/m", und: "$/und" };

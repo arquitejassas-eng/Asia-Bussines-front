@@ -1,7 +1,7 @@
 """Lista de precios y revisión de la cotización contra ella.
 
 Cada fila de la lista es lo mínimo que paga el cliente (IVA incluido para
-cliente final y mayorista; exento sin IVA) por METRO, UNIDAD o KILO según la
+cliente final y mayorista; exento sin IVA) por METRO o UNIDAD según la
 categoría (UNIDAD_POR_CATEGORIA). Al guardar una cotización con tipo de
 cliente, una línea que cae en la lista no puede quedar por debajo. La
 pantalla pregunta lo mismo a POST /precios/revisar (una sola regla).
@@ -13,7 +13,7 @@ Qué es cada línea:
   ARQUI-SUPER-MASTER. Metros = cantidad × medida.
 - Flanche por producir (tipo flanche) o de stock FC24...: FLANCHE DESARROLLO
   24, por flanche de 3 m (otro largo, proporcional).
-- Rollo completo: por kilo del rollo; ROLLO TERRACOTA TEXTURIZADO (color T),
+- Rollo completo: por metro del rollo; ROLLO TERRACOTA TEXTURIZADO (color T),
   ROLLO AZUL-ROJO (A o R) o ROLLO. El 0,29 no se vende en rollo cerrado: solo
   Admin Inventario lo guarda (autoriza).
 - Stock: UPVC por el código (UT teja por metro / UC caballete por unidad; A
@@ -43,7 +43,7 @@ from app.models.rollo import Rollo
 from app.services.clasificacion import normalizar_texto
 from app.services.modelos_teja import modelo_en_descripcion
 
-# Categoría -> unidad del precio ("m", "und", "kg") y con qué se busca la fila:
+# Categoría -> unidad del precio ("m", "und") y con qué se busca la fila:
 # "espesor", "detalle" (el texto de la columna calibre) o "unica".
 CATEGORIAS_INFO = {
     "TEJA ARQUI-SUPER-MASTER": ("m", "espesor"),
@@ -65,12 +65,12 @@ CATEGORIAS_INFO = {
     "PERFIL": ("und", "detalle"),
     "TORNILLO": ("und", "detalle"),
     "OTROS": ("und", "detalle"),
-    "ROLLO AZUL-ROJO": ("kg", "espesor"),
-    "ROLLO": ("kg", "espesor"),
-    "ROLLO TERRACOTA TEXTURIZADO": ("kg", "espesor"),
+    "ROLLO AZUL-ROJO": ("m", "espesor"),
+    "ROLLO": ("m", "espesor"),
+    "ROLLO TERRACOTA TEXTURIZADO": ("m", "espesor"),
 }
 CATEGORIAS = tuple(CATEGORIAS_INFO)
-NOMBRE_UNIDAD = {"m": "el metro", "und": "la unidad", "kg": "el kilo"}
+NOMBRE_UNIDAD = {"m": "el metro", "und": "la unidad"}
 LARGO_FLANCHE = 3.0
 ESPESOR_SIN_ROLLO_CERRADO = 0.29
 TIPOS_CLIENTE = {"cliente_final": "cliente final", "mayorista": "mayorista", "exento": "exento"}
@@ -209,15 +209,16 @@ def que_es_producto(producto: Producto, cantidad: float, medida: float | None) -
     return None
 
 
-def que_es_rollo(rollo: Rollo, kilos: float | None) -> tuple[list[str], float | None, float] | None:
-    """Categorías a probar (de la más específica a la general), espesor y kilos del rollo completo."""
+def que_es_rollo(rollo: Rollo) -> tuple[list[str], float | None, float] | None:
+    """Categorías a probar (de la más específica a la general), espesor y metros del rollo completo."""
     codigo = (rollo.codigo_interno or "").strip().upper()
-    if not kilos:
+    metros = float(rollo.metros_disponibles or 0)
+    if metros <= 0:
         return None
     color = codigo[1] if len(codigo) > 1 and codigo[0] == "L" else ""
     categorias = (["ROLLO TERRACOTA TEXTURIZADO"] if color == "T"
                   else ["ROLLO AZUL-ROJO"] if color in ("A", "R") else []) + ["ROLLO"]
-    return categorias, espesor_de_codigo(codigo), kilos
+    return categorias, espesor_de_codigo(codigo), metros
 
 
 def listar(db: Session) -> list[PrecioLista]:
@@ -299,7 +300,6 @@ def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict
     productos = {p.id: p for p in db.query(Producto).filter(Producto.id.in_(ids))} if ids else {}
     ids_rollos = {l.rollo_id for l in lineas if l.rollo_id}
     rollos = {r.id: r for r in db.query(Rollo).filter(Rollo.id.in_(ids_rollos))} if ids_rollos else {}
-    from app.services.apartados import kilos_actuales_rollo
     resultado: list[dict | None] = []
     for linea in lineas:
         if linea.siigo_incluido:
@@ -313,7 +313,7 @@ def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict
                 que = ([q[0]], q[1], q[2], q[3])
         elif linea.rollo_id:
             rollo = rollos.get(linea.rollo_id)
-            if rollo is not None and (q := que_es_rollo(rollo, kilos_actuales_rollo(db, rollo))):
+            if rollo is not None and (q := que_es_rollo(rollo)):
                 que = (q[0], q[1], "", q[2])
         elif (linea.tipo_producto or "") == "flanche":
             # La lista es de flanche desarrollo 24: otro desarrollo no se revisa.
