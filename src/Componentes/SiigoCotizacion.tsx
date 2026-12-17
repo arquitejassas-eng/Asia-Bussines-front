@@ -10,6 +10,13 @@ import "../Style/Siigo.css";
 const pesos = (valor: number) => valor.toLocaleString("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 2 });
 const cantidad = (valor: number) => valor.toLocaleString("es-CO", { maximumFractionDigits: 2 });
 
+/** Precio con puntos de miles mientras se escribe: "2700000" -> "2.700.000" (decimales con coma). */
+function conPuntos(texto: string) {
+  const [enteros, ...decimales] = texto.replace(/[^\d,]/g, "").split(",");
+  const miles = enteros.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+$)/g, ".");
+  return decimales.length ? `${miles || "0"},${decimales.join("").slice(0, 2)}` : miles;
+}
+
 type FormularioSiigo = {
   empresa: string; clienteIdentificacion: string; siigoVendedor: string; siigoCentroCosto: string; siigoIva: boolean; siigoRetefuente: boolean;
   tipoCliente?: string;
@@ -244,8 +251,8 @@ export function CamposSiigoLinea({
       </div>
       <div className="siigo-linea-campo">
         <label htmlFor={`siigo-valor-${indice}`}>Precio {item.cobroPor === "metro" ? "del metro" : `de la ${item.cobroPor || "unidad"}`} {factor === 1 ? "(exento, sin IVA)" : "con IVA"} *</label>
-        <input id={`siigo-valor-${indice}`} inputMode="decimal" placeholder="Ej. 20.000" value={item.precioUnidad ?? ""}
-          onChange={(e) => actualizar("precioUnidad", e.target.value)} />
+        <input id={`siigo-valor-${indice}`} inputMode="decimal" placeholder="Ej. 20.000" value={conPuntos(item.precioUnidad ?? "")}
+          onChange={(e) => actualizar("precioUnidad", conPuntos(e.target.value))} />
         {valor > 0 && (item.cantidadCobro ?? 0) > 0 && (
           <p className="siigo-estado">
             {cantidad(item.cantidadCobro ?? 0)} {item.cobroPor === "metro" ? "m" : "und"}{item.cobroPor === "unidad de 3 m" ? " de 3 m" : ""} × {pesos(numeroDe(item.precioUnidad ?? ""))} = <strong>{pesos(valor)}</strong>
