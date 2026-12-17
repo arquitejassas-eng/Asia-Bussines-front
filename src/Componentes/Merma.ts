@@ -5,6 +5,7 @@ import { FILTRO_SIN_EMPRESA, nombreEmpresa } from "../Utils/empresas";
 import { finDelDiaColombia, formatearFechaColombia, inicioDelDiaColombia } from "../Utils/fechas";
 import { coincideKilos, kilosBuscados, kilosDelRollo } from "../Utils/kilos";
 import { exportarArregloAExcel } from "../Utils/exportarExcel";
+import { paginar } from "../Utils/paginar";
 import type { AlmacenGlobal } from "../types/dominio";
 
 export type RolloMerma = ReturnType<typeof rolloDesdeApi>;
@@ -112,6 +113,13 @@ export function useControladorMerma(almacen: AlmacenGlobal) {
     return [...mapa.values()].sort((a, b) => a.codigoInterno.localeCompare(b.codigoInterno));
   }, [rollos, busqueda, empresa, bodega, soloConMerma, desde, hasta]);
 
+  // Páginas de códigos. La página se guarda con los filtros que tenía: al
+  // cambiar un filtro se vuelve sola a la primera.
+  const claveFiltros = JSON.stringify([busqueda, empresa, bodega, soloConMerma, desde, hasta]);
+  const [paginaElegida, setPaginaElegida] = useState({ filtros: claveFiltros, pagina: 1 });
+  const { items: gruposPagina, paginacion } = paginar(grupos, paginaElegida.filtros === claveFiltros ? paginaElegida.pagina : 1);
+  const setPagina = (pagina: number) => setPaginaElegida({ filtros: claveFiltros, pagina });
+
   const totales = useMemo(() => ({
     rollos: grupos.reduce((s, g) => s + g.rollos.length, 0),
     merma: redondearMetros(grupos.reduce((s, g) => s + g.merma, 0)),
@@ -147,7 +155,7 @@ export function useControladorMerma(almacen: AlmacenGlobal) {
   }
 
   return {
-    cargando, error, cargar, grupos, totales, nombreBodega,
+    cargando, error, cargar, grupos, gruposPagina, paginacion, setPagina, totales, nombreBodega,
     busqueda, setBusqueda, empresa, setEmpresa, bodega, setBodega, soloConMerma, setSoloConMerma,
     desde, setDesde, hasta, setHasta,
     opcionesFiltro, hayFiltros, limpiarFiltros, exportar,

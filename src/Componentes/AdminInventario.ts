@@ -4,6 +4,7 @@ import { envioDesdeApi, rolloDesdeApi } from "./Mapeo";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { agruparProductosPorFamilia } from "../Utils/agrupacionProductos";
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
+import { paginar } from "../Utils/paginar";
 
 type Apartado = {
   reservadoPorBodega: Record<string, number>; reservadoTotal: number;
@@ -39,22 +40,10 @@ const COMPARATIVO_VACIO: Comparativo = {
   pesoActualTotalPorBodega: {}, pesoActualTotalGeneral: 0, rollosSinPesoActualTotal: 0, calibresSinEquivalencia: [],
   totalesPorEmpresa: {},
 };
-const TAMANO_PAGINA_RESUMEN = 10;
 // 5 s (el resto de pantallas usa SEGUNDOS_ACTUALIZACION_PANTALLAS): es la
 // pantalla de los vendedores (~5), y un dato viejo puede llevar a ofrecer
 // material que ya no existe.
 const SEGUNDOS_ACTUALIZACION_AUTOMATICA = 5;
-
-function paginar<T>(items: T[], pagina: number) {
-  const total = items.length;
-  const totalPaginas = Math.max(1, Math.ceil(total / TAMANO_PAGINA_RESUMEN));
-  const paginaSegura = Math.min(Math.max(1, pagina), totalPaginas);
-  const inicio = (paginaSegura - 1) * TAMANO_PAGINA_RESUMEN;
-  return {
-    items: items.slice(inicio, inicio + TAMANO_PAGINA_RESUMEN),
-    paginacion: { total, pagina: paginaSegura, total_paginas: totalPaginas },
-  };
-}
 
 // Opción "Sin color" del filtro de color de Rollos en toda la empresa.
 export const SIN_COLOR = "__sin_color__";

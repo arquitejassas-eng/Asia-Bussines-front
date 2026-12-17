@@ -1,5 +1,6 @@
 import BarraLateral from "../Componentes/BarraLateral";
 import { useControladorMerma } from "../Componentes/Merma";
+import Paginacion from "../Componentes/Paginacion";
 import PanelMermaPorRevisar from "../Componentes/PanelMermaPorRevisar";
 import PanelMermaRollo from "../Componentes/PanelMermaRollo";
 import PanelRollosMerma from "../Componentes/PanelRollosMerma";
@@ -95,7 +96,10 @@ function MermaPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCerr
           {m.error && <p className="inventario-error">{m.error}</p>}
           {m.cargando
             ? <p className="inventario-cargando">Cargando rollos finalizados...</p>
-            : <PanelRollosMerma grupos={m.grupos} nombreBodega={m.nombreBodega} abrirHistorial={m.abrirHistorial} />}
+            : <>
+              <PanelRollosMerma grupos={m.gruposPagina} nombreBodega={m.nombreBodega} abrirHistorial={m.abrirHistorial} />
+              <Paginacion paginacion={m.paginacion} alCambiarPagina={m.setPagina} etiqueta="códigos" />
+            </>}
 
           {/* ================== MODAL: HOJA DE VIDA DEL ROLLO ================== */}
           {m.rolloParaHistorial && (
