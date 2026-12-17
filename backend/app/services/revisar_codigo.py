@@ -35,7 +35,7 @@ def _alertas(m: Movimiento, empresa: str, efecto: float, saldo: float, dos_empre
         alertas.append("Ajuste que restó stock")
     if m.motivo == "cancelacion_apartado" and efecto > 0:
         alertas.append("Anulación que devolvió material: ¿había salido de la bodega?")
-    if saldo < -0.005:
+    if empresa and saldo < -0.005:
         alertas.append("Esta empresa quedó en negativo: salió material de la otra empresa")
     if dos_empresas and not empresa:
         alertas.append("El movimiento no dice de qué empresa")
