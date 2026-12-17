@@ -18,7 +18,7 @@ import PanelRegistrarSalida from "../Componentes/PanelRegistrarSalida";
 import PanelSepararCotizacion from "../Componentes/PanelSepararCotizacion";
 import PanelUnirCotizacion from "../Componentes/PanelUnirCotizacion";
 import Paginacion from "../Componentes/Paginacion";
-import { esStockEnVezDeProducir, esTejaGuiada, factorDelValor, numeroSinEmpresa, piezasDeLinea, precioDeUna, useApartados } from "../Hooks/useApartados";
+import { esStockEnVezDeProducir, esTejaGuiada, factorDelValor, numeroSinEmpresa, useApartados } from "../Hooks/useApartados";
 import { MODELOS_TEJA_COTIZACION, cantidadEnDetalle, modeloQueNoCuadra } from "../Utils/teja";
 import { contarNotificacionesBarraLateral } from "../Utils/notificaciones";
 import { calcularSolicitudesPendientes, calcularStockParaAlistar, esColonial, metrosDeLinea, pideCorte } from "../Utils/produccion";
@@ -2046,8 +2046,6 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   {a.siigo.enSiigo && (<>
                     <CamposSiigoLinea
                       indice={indice} item={item} unidad={a.siigo.unidadDe(item)} productos={a.siigo.productos[indice]}
-                      piezas={piezasDeLinea(item)} precioUnidad={item.precioUnidad ?? precioDeUna(item)}
-                      dePrecio={item.modalidad === "rollo_completo" ? "Precio del rollo" : enMetros(item) ? "Precio del metro" : "Precio de cada una"}
                       puedeIncluirse={item.modalidad === "por_stock"}
                       factor={factorDelValor(a.formulario.tipoCliente, a.siigo.impuestos?.iva)}
                       buscarProducto={a.siigo.buscarProducto} cerrarBusquedaProducto={a.siigo.cerrarBusquedaProducto}
