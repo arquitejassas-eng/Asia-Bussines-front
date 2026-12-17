@@ -82,6 +82,9 @@ type ItemFormulario = {
   // Solo al editar: la línea que ya existe y lo que ya tuvo salida.
   id?: number; metrosConsumidos?: number; stockDescontado?: boolean;
   siigoProducto: string; siigoCantidad: string; siigoCantidadManual?: boolean; siigoUnidad?: string; siigoAviso?: string; valorLinea: string;
+  // Precio del metro o de la unidad que escribe el vendedor, y cuántos cobra la
+  // línea (lo dice el servidor, como en las hojas): valorLinea = precio × cantidadCobro.
+  precioUnidad?: string; cantidadCobro?: number; cobroPor?: string;
   siigoKilos?: number | null; siigoIncluido?: boolean;
 };
 type FormularioApartado = {
@@ -167,6 +170,17 @@ export function factorIva(porcentaje: number | null | undefined) {
  * EXENTO, que no lleva IVA: ahí el valor escrito es lo que paga (1). */
 export function factorDelValor(tipoCliente: string | undefined, porcentaje: number | null | undefined) {
   return tipoCliente === "exento" ? 1 : factorIva(porcentaje);
+}
+
+/** Valor de la línea: precio × cantidad que se cobra ("" si falta alguno). */
+function valorDeLinea(precio: string, cantidad: number | undefined) {
+  if (!precio.trim() || !(cantidad && cantidad > 0)) return "";
+  return String(Math.round(numeroDe(precio) * cantidad * 100) / 100).replace(".", ",");
+}
+/** Precio de una línea guardada solo con el valor total. */
+function precioDeLinea(valorLinea: string, cantidad: number) {
+  if (!valorLinea.trim() || !(cantidad > 0)) return undefined;
+  return String(Math.round((numeroDe(valorLinea) / cantidad) * 100) / 100).replace(".", ",");
 }
 
 export function numeroDe(valor: string | number) {
@@ -319,7 +333,10 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
   // Cada línea contra la lista de precios: lo pregunta al servidor (una sola
   // regla, backend services/precios.py) poco después de cada cambio.
   const [revisiones, setRevisiones] = useState<(RevisionPrecio | null)[]>([]);
-  const lineasParaRevisar = siigo.enSiigo && formulario.tipoCliente ? formulario.items.map((i) => {
+  // De qué líneas es la última respuesta: sus cantidades solo valen para esas.
+  const [claveCobroLista, setClaveCobroLista] = useState("");
+  const [reintentoRevision, setReintentoRevision] = useState(0);
+  const lineasParaRevisar = siigo.enSiigo ? formulario.items.map((i) => {
     const cantidadSiigo = numeroDe(i.siigoCantidad);
     return {
       modalidad: i.modalidad === "rollo_completo" ? "por_rollo" : i.modalidad, codigo_interno: i.codigoInterno || null,
@@ -330,22 +347,54 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     };
   }) : null;
   const claveRevision = lineasParaRevisar ? JSON.stringify([formulario.tipoCliente, formulario.siigoIva, lineasParaRevisar]) : "";
+  const claveDeCobro = (lineas: Record<string, unknown>[] | null) =>
+    (lineas ? JSON.stringify(lineas.map((l) => ({ ...l, precio: null, siigo_cantidad: null }))) : "");
+  const claveCobro = claveDeCobro(lineasParaRevisar);
   useEffect(() => {
-    if (!claveRevision) { setRevisiones([]); return; }
+    if (!claveRevision) { setRevisiones([]); setClaveCobroLista(""); return; }
+    let vigente = true;
     const espera = setTimeout(async () => {
       try {
         const [tipo_cliente, siigo_iva, lineas] = JSON.parse(claveRevision);
         const datos = await api.post<(Record<string, unknown> | null)[]>("/precios/revisar", { tipo_cliente, siigo_iva, lineas });
+        if (!vigente) return;
+        setClaveCobroLista(claveDeCobro(lineas));
         setRevisiones((datos || []).map((r) => (r ? {
-          minimo: Number(r.minimo), cantidadLista: Number(r.cantidad_lista) || 0,
+          minimo: r.minimo == null ? null : Number(r.minimo), por: String(r.por || "unidad"), cantidadLista: Number(r.cantidad_lista) || 0,
           porUnidad: r.por_unidad == null ? null : Number(r.por_unidad), unidad: String(r.unidad), bajo: Boolean(r.bajo),
         } : null)));
       } catch {
+        if (!vigente) return;
         setRevisiones([]);  // si no responde, al guardar lo revisa el servidor
+        setClaveCobroLista("");
+        setTimeout(() => { if (vigente) setReintentoRevision((n) => n + 1); }, 3000);
       }
-    }, 500);
-    return () => clearTimeout(espera);
-  }, [claveRevision]);
+    }, 400);
+    return () => { vigente = false; clearTimeout(espera); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveRevision, reintentoRevision]);
+  // Con la cantidad que se cobra, el valor de cada línea = precio × cantidad.
+  // La línea que ya venía guardada solo con el total no cambia de valor: se le
+  // saca el precio y se recalcula cuando cambie su cantidad.
+  const cobroAlDia = claveCobro === claveCobroLista;
+  useEffect(() => {
+    if (!cobroAlDia || !claveCobro) return;
+    setFormulario((actual) => {
+      let cambio = false;
+      const items = actual.items.map((item, i) => {
+        const r = revisiones[i];
+        if (!r || (item.cantidadCobro === r.cantidadLista && item.cobroPor === r.por)) return item;
+        cambio = true;
+        const cobro = { cantidadCobro: r.cantidadLista, cobroPor: r.por };
+        // Pasó de cobrarse por metro a por unidad (otro producto): ese precio ya no sirve.
+        if (item.cobroPor && item.cobroPor !== r.por) return { ...item, ...cobro, precioUnidad: "", valorLinea: "" };
+        if (item.precioUnidad === undefined) return { ...item, ...cobro, precioUnidad: precioDeLinea(item.valorLinea, r.cantidadLista) };
+        return { ...item, ...cobro, valorLinea: valorDeLinea(item.precioUnidad, r.cantidadLista) };
+      });
+      return cambio ? { ...actual, items } : actual;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revisiones, cobroAlDia]);
   function revisionPrecio(indice: number): RevisionPrecio | null {
     return claveRevision ? revisiones[indice] ?? null : null;
   }
@@ -647,6 +696,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       ...actual,
       items: actual.items.map((item, i) => (i === indice ? conDescripcionTeja({
         ...item, [campo]: valor,
+        ...(campo === "precioUnidad" ? { valorLinea: valorDeLinea(String(valor), item.cantidadCobro) } : {}),
         // Cambió lo que define cuánto material lleva: los kilos/cm de Siigo se
         // recalculan aunque los hubieran escrito a mano (o vinieran guardados),
         // si no, 2 tejas de 4 m quedaban con los kilos de 1.
@@ -952,7 +1002,8 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
         : !formulario.siigoCentroCosto && (siigo.centrosCosto?.length ?? 0) > 0 ? "Elige el centro de costo."
         : !formulario.tipoCliente && !editandoId ? "Elige el tipo de cliente (cliente final, mayorista o exento)."
         : formulario.items.every((i) => i.siigoIncluido) ? "Al menos un producto tiene que subir a Siigo: todos están marcados «va incluido con otra línea»."
-        : numeroLinea >= 0 ? `Producto ${numeroLinea + 1}: falta el producto de Siigo, la cantidad (${siigo.unidadDe(formulario.items[numeroLinea])}) o el valor.` : "";
+        : numeroLinea >= 0 ? `Producto ${numeroLinea + 1}: falta el producto de Siigo, la cantidad (${siigo.unidadDe(formulario.items[numeroLinea])}) o el precio.`
+        : !cobroAlDia ? "Espera un momento: se está calculando el valor de los productos." : "";
       if (falta) {
         setErrorFormularioApartado(falta);
         return;
@@ -968,7 +1019,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       const puedeBajarPrecio = (sesion?.permisos || []).includes("precios");
       const bajo = puedeBajarPrecio ? undefined : formulario.items.map((_, i) => ({ i, r: revisionPrecio(i) })).find((x) => x.r?.bajo);
       if (bajo?.r) {
-        setErrorFormularioApartado(`Producto ${bajo.i + 1}: va en ${pesosPorMetro(bajo.r.porUnidad ?? 0)} ${NOMBRE_UNIDAD_PRECIO[bajo.r.unidad] || ""} y la lista es ${pesosPorMetro(bajo.r.minimo)}. Súbele el precio.`);
+        setErrorFormularioApartado(`Producto ${bajo.i + 1}: va en ${pesosPorMetro(bajo.r.porUnidad ?? 0)} ${NOMBRE_UNIDAD_PRECIO[bajo.r.unidad] || ""} y la lista es ${pesosPorMetro(bajo.r.minimo ?? 0)}. Súbele el precio.`);
         return;
       }
     }

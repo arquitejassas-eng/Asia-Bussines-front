@@ -235,6 +235,17 @@ def que_es_producto(producto: Producto, cantidad: float, medida: float | None) -
     return None
 
 
+def _cobro_fuera_de_lista(producto: Producto, cantidad: float, medida: float | None) -> tuple[float, str, str]:
+    """(cantidad, unidad, por) de un producto de stock que no está en las hojas."""
+    from app.services.piezas_en_metros import en_metros
+    if en_metros(producto):  # caballete/flanche de lámina: la hoja cobra el de 3 m
+        return cantidad / LARGO_CABALLETE, "und", "unidad de 3 m"
+    largo = medida or float(producto.metros_por_unidad or 0)
+    if (producto.familia or "").strip().upper() == "TEJA" and largo:
+        return cantidad * largo, "m", "metro"
+    return cantidad, "und", "unidad"
+
+
 def que_es_rollo(rollo: Rollo) -> tuple[list[str], float | None, float] | None:
     """Categorías a probar (de la más específica a la general), espesor y metros del rollo completo."""
     codigo = (rollo.codigo_interno or "").strip().upper()
@@ -315,13 +326,12 @@ def _buscar(filas: list[PrecioLista], campo: str, categorias: list[str], espesor
 
 
 def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict | None]:
-    """Para cada línea: {minimo, cantidad_lista, unidad, por_unidad, bajo} si
-    está en la lista con precio para ese tipo de cliente; None si no se revisa.
-    Sin valor escrito (precio None) igual dice el de la lista, para llenarlo."""
-    if tipo not in TIPOS_CLIENTE:
-        return [None for _ in lineas]
-    campo = CAMPO_POR_TIPO[tipo]
-    filas = db.query(PrecioLista).all()
+    """Para cada línea (None si va incluida en otra): cuánto se cobra y en qué
+    unidad, como en las hojas (cantidad_lista, unidad, por: "metro", "unidad" o
+    "unidad de 3 m"), y si está en la lista con precio para ese tipo de cliente
+    el minimo y si va por debajo (bajo)."""
+    campo = CAMPO_POR_TIPO.get(tipo, "")
+    filas = db.query(PrecioLista).all() if campo else []
     ids = {l.producto_id for l in lineas if l.modalidad == ModalidadApartado.POR_STOCK and l.producto_id}
     productos = {p.id: p for p in db.query(Producto).filter(Producto.id.in_(ids))} if ids else {}
     ids_rollos = {l.rollo_id for l in lineas if l.rollo_id}
@@ -333,10 +343,14 @@ def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict
             continue
         cantidad = float(linea.cantidad or 0)
         que = None
+        # Lo que no está en las hojas: por unidad (la teja de stock, por metro).
+        cobro = (cantidad, "und", "unidad")
         if linea.modalidad == ModalidadApartado.POR_STOCK:
             producto = productos.get(linea.producto_id)
             if producto is not None and (q := que_es_producto(producto, cantidad, linea.medida)):
                 que = ([q[0]], q[1], q[2], q[3])
+            elif producto is not None:
+                cobro = _cobro_fuera_de_lista(producto, cantidad, linea.medida)
         elif linea.rollo_id:
             rollo = rollos.get(linea.rollo_id)
             if rollo is not None and (q := que_es_rollo(rollo)):
@@ -356,14 +370,15 @@ def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict
                                            linea.tipo_producto, linea.rollo_id)
             if categoria:
                 que = ([categoria], espesor_de_codigo(linea.codigo_interno), "", cantidad * (linea.medida or 0))
-        encontrado = _buscar(filas, campo, que[0], que[1], que[2]) if que and que[3] > 0 else None
-        if encontrado is None:
-            resultado.append(None)
-            continue
-        categoria, minimo = encontrado
-        fila = {"categoria": categoria, "minimo": minimo, "cantidad_lista": round(que[3], 4),
-                "unidad": CATEGORIAS_INFO[categoria][0], "por_unidad": None, "bajo": False}
-        if linea.precio is not None and linea.siigo_cantidad:
+        if que:
+            unidad = CATEGORIAS_INFO[que[0][0]][0]
+            de_3_metros = que[0][0].startswith(("FLANCHE", "CABALLETE"))
+            cobro = (que[3], unidad, "metro" if unidad == "m" else "unidad de 3 m" if de_3_metros else "unidad")
+        encontrado = _buscar(filas, campo, que[0], que[1], que[2]) if campo and que and que[3] > 0 else None
+        categoria, minimo = encontrado or ("", None)
+        fila = {"categoria": categoria, "minimo": minimo, "cantidad_lista": round(cobro[0], 6),
+                "unidad": cobro[1], "por": cobro[2], "por_unidad": None, "bajo": False}
+        if minimo is not None and linea.precio is not None and linea.siigo_cantidad:
             pagado = linea.precio * linea.siigo_cantidad * (1 + IVA if siigo_iva else 1)
             fila["por_unidad"] = pagado / que[3]
             fila["bajo"] = fila["por_unidad"] + TOLERANCIA < minimo

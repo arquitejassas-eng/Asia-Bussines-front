@@ -177,11 +177,11 @@ export function CamposSiigoLinea({
   /** 1,19: el valor escrito siempre trae el IVA (ver factorIva). */
   factor: number;
   item: { siigoProducto: string; siigoCantidad: string; siigoUnidad?: string; siigoAviso?: string; valorLinea: string; siigoIncluido?: boolean;
-    siigoKilos?: number | null };
+    siigoKilos?: number | null; precioUnidad?: string; cantidadCobro?: number; cobroPor?: string };
   productos: ProductoSiigo[] | "buscando" | "error" | undefined;
   buscarProducto: (indice: number, texto: string) => void;
   cerrarBusquedaProducto: (indice: number) => void;
-  actualizar: (campo: "siigoProducto" | "siigoCantidad" | "siigoCantidadManual" | "valorLinea" | "siigoIncluido", valor: string | boolean) => void;
+  actualizar: (campo: "siigoProducto" | "siigoCantidad" | "siigoCantidadManual" | "precioUnidad" | "siigoIncluido", valor: string | boolean) => void;
 }) {
   const valor = numeroDe(item.valorLinea);
   const sinIva = valor / factor;
@@ -243,9 +243,14 @@ export function CamposSiigoLinea({
         )}
       </div>
       <div className="siigo-linea-campo">
-        <label htmlFor={`siigo-valor-${indice}`}>{factor === 1 ? "Valor de la venta (exento, sin IVA) *" : "Valor de la venta con IVA incluido *"}</label>
-        <input id={`siigo-valor-${indice}`} inputMode="decimal" placeholder="Ej. 1.114.448" value={item.valorLinea}
-          onChange={(e) => actualizar("valorLinea", e.target.value)} />
+        <label htmlFor={`siigo-valor-${indice}`}>Precio {item.cobroPor === "metro" ? "del metro" : `de la ${item.cobroPor || "unidad"}`} {factor === 1 ? "(exento, sin IVA)" : "con IVA"} *</label>
+        <input id={`siigo-valor-${indice}`} inputMode="decimal" placeholder="Ej. 20.000" value={item.precioUnidad ?? ""}
+          onChange={(e) => actualizar("precioUnidad", e.target.value)} />
+        {valor > 0 && (item.cantidadCobro ?? 0) > 0 && (
+          <p className="siigo-estado">
+            {cantidad(item.cantidadCobro ?? 0)} {item.cobroPor === "metro" ? "m" : "und"}{item.cobroPor === "unidad de 3 m" ? " de 3 m" : ""} × {pesos(numeroDe(item.precioUnidad ?? ""))} = <strong>{pesos(valor)}</strong>
+          </p>
+        )}
       </div>
       <p className="siigo-linea-total">
         {valor > 0 && porUnidad > 0

@@ -9,7 +9,8 @@ export type PrecioLista = {
 };
 export type CategoriaPrecio = { nombre: string; unidad: "m" | "und"; clave: "espesor" | "detalle" | "unica" };
 export type TipoCliente = "" | "cliente_final" | "mayorista" | "exento";
-export type RevisionPrecio = { minimo: number; cantidadLista: number; porUnidad: number | null; unidad: string; bajo: boolean };
+// `por`: de qué es el precio que escribe el vendedor ("metro", "unidad", "unidad de 3 m").
+export type RevisionPrecio = { minimo: number | null; por: string; cantidadLista: number; porUnidad: number | null; unidad: string; bajo: boolean };
 
 export const TIPOS_CLIENTE: { valor: TipoCliente; etiqueta: string }[] = [
   { valor: "cliente_final", etiqueta: "Cliente final" },

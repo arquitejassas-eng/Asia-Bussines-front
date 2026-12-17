@@ -2054,7 +2054,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       const r = a.revisionPrecio(indice);
                       return r?.bajo && r.porUnidad != null ? (
                         <p className="siigo-estado siigo-mal">
-                          Por debajo de la lista: va en {pesosEnteros(r.porUnidad)} {NOMBRE_UNIDAD_PRECIO[r.unidad] || ""}; la lista es {pesosEnteros(r.minimo)}.
+                          Por debajo de la lista: va en {pesosEnteros(r.porUnidad)} {NOMBRE_UNIDAD_PRECIO[r.unidad] || ""}; la lista es {pesosEnteros(r.minimo ?? 0)}.
                         </p>
                       ) : null;
                     })()}
