@@ -217,6 +217,28 @@ def nota_stock_de_produccion(codigo_unico: str) -> str:
     return f"Stock adicional generado por la producción {codigo_unico}."
 
 
+def rollos_de_las_entradas_de_stock(db: Session, movimientos: list[Movimiento]) -> dict[int, str]:
+    """{movimiento_id: "rollo 1, rollo 2"} de las entradas de stock de una
+    producción que no guardaron su rollo (se usaron varios, o son viejas): los
+    rollos que gastó esa producción."""
+    notas = {m.observaciones for m in movimientos if m.motivo == "produccion_excedente" and not m.identificador_rollo}
+    prefijo, sufijo = nota_stock_de_produccion("|").split("|")
+    codigos = {n[len(prefijo):-len(sufijo)] for n in notas if (n or "").startswith(prefijo) and n.endswith(sufijo)}
+    if not codigos:
+        return {}
+    rollos: dict[str, list[str]] = {}
+    for codigo, rollo in (
+        db.query(Produccion.codigo_unico, RolloUtilizadoProduccion.identificador_rollo)
+        .join(RolloUtilizadoProduccion, RolloUtilizadoProduccion.produccion_id == Produccion.id)
+        .filter(Produccion.codigo_unico.in_(codigos)).order_by(RolloUtilizadoProduccion.id)
+    ):
+        lista = rollos.setdefault(nota_stock_de_produccion(codigo), [])
+        if rollo and rollo not in lista:
+            lista.append(rollo)
+    return {m.id: ", ".join(rollos[m.observaciones]) for m in movimientos
+            if m.motivo == "produccion_excedente" and not m.identificador_rollo and rollos.get(m.observaciones)}
+
+
 def stock_de_producciones_del_rollo(db: Session, rollo_id: int) -> list[Movimiento]:
     """Las entradas de stock que dejaron las producciones donde se usó este
     rollo. Solo lectura: no guarda nada nuevo, sirve también para las

@@ -41,7 +41,7 @@ function PanelHistorialInventario({
       <td>
         {m.productoCodigo} — {m.productoDescripcion}
       </td>
-      <td>{m.identificadorRollo || "—"}</td>
+      <td>{m.referencia || "—"}</td>
       <td>{nombreBodega(m.bodegaOrigenId)}</td>
       <td>{nombreBodega(m.bodegaDestinoId)}</td>
       <td>{m.empresaExterna || "—"}</td>
@@ -63,7 +63,7 @@ function PanelHistorialInventario({
         <td style={{ textTransform: "capitalize" }}>{m.tipo}</td>
         <td style={{ textTransform: "capitalize" }}>{(m.motivo || "—").replace("_", " ")}</td>
         <td>{productos.size === 1 ? [...productos][0] : `${productos.size} productos`}</td>
-        <td>{unicos(detalle.map((d) => d.identificadorRollo))}</td>
+        <td>{unicos(detalle.map((d) => d.referencia))}</td>
         <td>{unicos(detalle.map((d) => bodegas.find((b) => b.id === d.bodegaOrigenId)?.nombre))}</td>
         <td>{unicos(detalle.map((d) => bodegas.find((b) => b.id === d.bodegaDestinoId)?.nombre))}</td>
         <td>{unicos(detalle.map((d) => d.empresaExterna))}</td>

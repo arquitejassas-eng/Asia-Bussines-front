@@ -51,7 +51,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
         Motivo: m.motivo,
         Código: m.productoCodigo,
         Descripción: m.productoDescripcion,
-        Referencia: m.identificadorRollo,
+        Referencia: m.referencia,
         Empresa: m.empresaExterna,
         Cantidad: m.cantidad,
         "Queda en bodega": Object.keys(m.saldo).length === 1 ? Object.values(m.saldo)[0] : textoSaldo(m),
@@ -375,7 +375,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                         <td>
                           {m.productoCodigo} — {m.productoDescripcion}
                         </td>
-                        <td>{m.identificadorRollo || "—"}</td>
+                        <td>{m.referencia || "—"}</td>
                         <td>{m.empresaExterna || "—"}</td>
                         <td>{m.cantidad}</td>
                         <td><strong>{textoSaldo(m)}</strong></td>

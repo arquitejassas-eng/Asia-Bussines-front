@@ -37,6 +37,8 @@ export function movimientoDesdeApi(m: RegistroApi) {
   return { id: numero(m.id), fecha: texto(m.fecha), tipo: texto(m.tipo), motivo: texto(m.motivo),
     productoCodigo: texto(m.producto_codigo), productoDescripcion: texto(m.producto_descripcion),
     rolloId: m.rollo_id == null ? null : numero(m.rollo_id), identificadorRollo: texto(m.identificador_rollo),
+    // El rollo del movimiento o, en el stock de una producción, los que usó.
+    referencia: texto(m.identificador_rollo) || texto(m.rollos_produccion),
     bodegaOrigenId: numero(m.bodega_origen_id), bodegaDestinoId: numero(m.bodega_destino_id),
     cantidad: numero(m.cantidad), usuario: texto(m.usuario), observaciones: texto(m.observaciones),
     cotizacion: texto(m.cotizacion), empresaExterna: texto(m.empresa_externa),
