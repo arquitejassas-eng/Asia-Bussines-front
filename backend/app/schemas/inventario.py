@@ -108,8 +108,10 @@ class MovimientoResponse(ModeloConFechasUtc):
     # Kardex: lo que quedó del código en cada bodega del movimiento justo
     # después de él (ver services/saldos_movimientos.py).
     saldo: dict[int, float] = {}
-    # Stock de una producción sin rollo guardado: los rollos que usó.
+    # Stock que dejó una producción: los rollos que usó (si no guardó el suyo)
+    # y la cotización que se estaba fabricando.
     rollos_produccion: str = ""
+    cotizacion_produccion: str = ""
 
 
 class PaginaProductos(BaseModel):

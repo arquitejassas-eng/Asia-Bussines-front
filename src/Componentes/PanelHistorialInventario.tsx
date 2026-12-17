@@ -32,7 +32,7 @@ function PanelHistorialInventario({
 
   const filaMovimiento = (m, { clave = m.id, esDetalle = false } = {}) => (
     <tr key={clave} style={esDetalle ? { opacity: 0.8, fontSize: "0.92em" } : undefined}>
-      <td style={esDetalle ? { paddingLeft: "1.6rem" } : undefined}>{esDetalle ? "└" : m.cotizacion || "—"}</td>
+      <td style={esDetalle ? { paddingLeft: "1.6rem" } : undefined}>{esDetalle ? `└${m.cotizacionProduccion ? ` fabricando ${m.cotizacionProduccion}` : ""}` : m.cotizacionTexto || "—"}</td>
       <td>{formatearFechaColombia(m.fecha)}</td>
       <td style={{ textTransform: "capitalize" }}>{m.tipo}</td>
       <td style={{ textTransform: "capitalize" }}>

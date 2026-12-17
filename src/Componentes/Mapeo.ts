@@ -41,7 +41,10 @@ export function movimientoDesdeApi(m: RegistroApi) {
     referencia: texto(m.identificador_rollo) || texto(m.rollos_produccion),
     bodegaOrigenId: numero(m.bodega_origen_id), bodegaDestinoId: numero(m.bodega_destino_id),
     cantidad: numero(m.cantidad), usuario: texto(m.usuario), observaciones: texto(m.observaciones),
-    cotizacion: texto(m.cotizacion), empresaExterna: texto(m.empresa_externa),
+    cotizacion: texto(m.cotizacion), cotizacionProduccion: texto(m.cotizacion_produccion),
+    // Stock que dejó una producción: qué cotización se estaba fabricando.
+    cotizacionTexto: texto(m.cotizacion) + (texto(m.cotizacion_produccion) ? ` (fabricando ${texto(m.cotizacion_produccion)})` : ""),
+    empresaExterna: texto(m.empresa_externa),
     // Kardex: lo que quedó en cada bodega del movimiento justo después de él.
     saldo: Object.fromEntries(Object.entries((m.saldo as Record<string, unknown>) || {}).map(([b, v]) => [b, numero(v)])) as Record<string, number> };
 }

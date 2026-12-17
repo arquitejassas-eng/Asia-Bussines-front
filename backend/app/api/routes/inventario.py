@@ -21,7 +21,7 @@ from app.schemas.inventario import (
     SeleccionarHojaCargaProductosRequest,
 )
 from app.schemas.unidad_familia import UnidadFamiliaInput, UnidadFamiliaResponse
-from app.services.produccion import nota_stock_de_produccion, rollos_de_las_entradas_de_stock
+from app.services.produccion import anotar_origen_del_stock, nota_stock_de_produccion
 from app.services.saldos_movimientos import saldos_despues
 from app.services.modelos_teja import modelo_en_descripcion, normalizar_modelo_teja
 from app.services import carga_productos as srv_carga
@@ -395,19 +395,21 @@ def historial(
     # con la producción (queda guardado, pero no se muestra aquí).
     consulta = consulta.filter(Movimiento.motivo != "codigo_asignado")
     if codigo_producto: consulta = consulta.filter(Movimiento.producto_codigo.ilike(f"%{codigo_producto}%"))
+    # Las entradas de stock de una producción también se encuentran por el rollo
+    # que gastó y por la cotización que se estaba fabricando.
+    prefijo, sufijo = nota_stock_de_produccion("|").split("|")
+    es_stock_de = lambda producciones: (Movimiento.motivo == "produccion_excedente") & Movimiento.observaciones.in_(producciones)
+    nota_de_produccion = select(literal(prefijo) + Produccion.codigo_unico + literal(sufijo))
     if codigo_rollo:
-        # También las entradas de stock de las producciones que usaron ese rollo.
-        prefijo, sufijo = nota_stock_de_produccion("|").split("|")
-        notas = (
-            select(literal(prefijo) + Produccion.codigo_unico + literal(sufijo))
-            .join(RolloUtilizadoProduccion, RolloUtilizadoProduccion.produccion_id == Produccion.id)
-            .where(RolloUtilizadoProduccion.identificador_rollo.ilike(f"%{codigo_rollo}%"))
-        )
         consulta = consulta.filter(
             Movimiento.identificador_rollo.ilike(f"%{codigo_rollo}%")
-            | ((Movimiento.motivo == "produccion_excedente") & (Movimiento.identificador_rollo == "")
-               & Movimiento.observaciones.in_(notas)))
-    if cotizacion: consulta = consulta.filter(Movimiento.cotizacion.ilike(f"%{cotizacion}%"))
+            | ((Movimiento.identificador_rollo == "") & es_stock_de(
+                nota_de_produccion.join(RolloUtilizadoProduccion, RolloUtilizadoProduccion.produccion_id == Produccion.id)
+                .where(RolloUtilizadoProduccion.identificador_rollo.ilike(f"%{codigo_rollo}%")))))
+    if cotizacion:
+        consulta = consulta.filter(
+            Movimiento.cotizacion.ilike(f"%{cotizacion}%")
+            | es_stock_de(nota_de_produccion.where(Produccion.cotizacion.ilike(f"%{cotizacion}%"))))
     if cotizaciones: consulta = consulta.filter(Movimiento.cotizacion.in_(cotizaciones))
     if empresa_externa: consulta = consulta.filter(Movimiento.empresa_externa.ilike(f"%{empresa_externa}%"))
     if tipo: consulta = consulta.filter(Movimiento.tipo == tipo)
@@ -421,10 +423,9 @@ def historial(
 
     def con_saldo(movimientos: list[Movimiento]) -> list[Movimiento]:
         saldos = saldos_despues(db, movimientos, bodega_vista)
-        rollos = rollos_de_las_entradas_de_stock(db, movimientos)
+        anotar_origen_del_stock(db, movimientos)
         for m in movimientos:
             m.saldo = saldos.get(m.id, {})
-            m.rollos_produccion = rollos.get(m.id, "")
         return movimientos
 
     if not paginado: return con_saldo(consulta.all())

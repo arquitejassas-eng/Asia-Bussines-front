@@ -141,9 +141,10 @@ def historial_de_rollo(
         _rollo_de_mi_bodega(db, rollo_id, usuario)
     propios = db.query(Movimiento).filter(Movimiento.rollo_id == rollo_id).all()
     # También el stock que sobró de las producciones donde se usó este rollo.
-    from app.services.produccion import stock_de_producciones_del_rollo
+    from app.services.produccion import anotar_origen_del_stock, stock_de_producciones_del_rollo
     from app.services.apartados import cotizaciones_unidas
     movimientos = sorted(propios + stock_de_producciones_del_rollo(db, rollo_id), key=lambda m: (m.fecha, m.id))
+    anotar_origen_del_stock(db, movimientos)
     # Cotización que después se unió a otra: "4028 (unida a 4006)". Solo en
     # la respuesta; el movimiento guardado no cambia.
     unidas = cotizaciones_unidas(db, {m.cotizacion for m in movimientos if m.cotizacion})

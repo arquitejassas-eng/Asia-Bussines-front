@@ -148,7 +148,7 @@ function ModalHistorialRollo({
                       <td>{esStock ? "stock que quedó" : MOTIVOS[m.motivo] || m.motivo || "—"}</td>
                       <td>{ventaEntreEmpresas(m) || m.empresaExterna || "—"}</td>
                       <td>{esStock ? `${m.cantidad} und` : `${m.cantidad} m`}</td>
-                      <td>{m.cotizacion || "—"}</td>
+                      <td>{m.cotizacionTexto || "—"}</td>
                       <td>{esStock ? `${m.productoDescripcion} · ${m.observaciones}` : m.observaciones || "—"}</td>
                     </tr>
                   );

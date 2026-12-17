@@ -57,7 +57,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
         "Queda en bodega": Object.keys(m.saldo).length === 1 ? Object.values(m.saldo)[0] : textoSaldo(m),
         Usuario: m.usuario,
         Observaciones: m.observaciones,
-        Cotización: m.cotizacion,
+        Cotización: m.cotizacionTexto,
       })), "Historial_Movimientos.xlsx", "Movimientos");
     } catch {
       setErrorExportar("No se pudo descargar el Excel.");
@@ -381,7 +381,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                         <td><strong>{textoSaldo(m)}</strong></td>
                         <td>{m.usuario}</td>
                         <td>{m.observaciones || "—"}</td>
-                        <td>{m.cotizacion || "—"}</td>
+                        <td>{m.cotizacionTexto || "—"}</td>
                       </tr>
                     ))}
                   </tbody>
