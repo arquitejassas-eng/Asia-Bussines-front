@@ -72,7 +72,10 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                           <td data-etiqueta="Kilos">{kilos != null ? `${kilos.toLocaleString("es-CO")} kg` : "—"}</td>
                           <td data-etiqueta="Metros proveedor">{r.metrosProveedor ?? "—"}</td>
                           <td data-etiqueta="Consumidos">{r.metrosConsumidos}</td>
-                          <td data-etiqueta="Merma"><strong>{r.mermaMetros ? metros(r.mermaMetros) : "—"}</strong></td>
+                          <td data-etiqueta="Merma">
+                            <strong>{r.mermaMetros ? metros(r.mermaMetros) : "—"}</strong>
+                            {r.mermaRevision && <small className="merma-revisada">✓ {r.mermaRevision}</small>}
+                          </td>
                           <td data-etiqueta="Metros de más">{r.sobranteMetros ? metros(r.sobranteMetros) : "—"}</td>
                           <td data-etiqueta="Ingreso">{formatearFechaColombia(r.fechaIngreso, false)}</td>
                           <td>

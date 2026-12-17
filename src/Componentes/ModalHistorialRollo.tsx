@@ -11,7 +11,7 @@ function ventaEntreEmpresas(m) {
   return partes ? `${partes[2]} le vendió a ${partes[1]}` : "Venta entre empresas";
 }
 
-const MOTIVOS = { intercambio_externo: "salida externa", compra_otra_empresa: "venta entre empresas" };
+const MOTIVOS = { intercambio_externo: "salida externa", compra_otra_empresa: "venta entre empresas", merma_devuelta: "todavía servía" };
 
 // Los traslados entre bodegas no se muestran: aquí solo importa en qué
 // cotizaciones se usó el rollo, el stock que quedó y si se vendió a la otra empresa.

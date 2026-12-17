@@ -10,11 +10,11 @@ Planta es quien decide que un rollo se acabó:
   poder registrar la producción completa. Cuenta como merma negativa.
 
 No hay columna nueva: la merma de cada rollo es la suma de sus movimientos
-con motivo "merma" y los metros de más, la de los de motivo "sobrante". Se
+con motivo "merma" (menos los de "merma_devuelta") y los metros de más, la de los de motivo "sobrante". Se
 muestran por separado (ver merma_y_sobrante_por_rollo).
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import case, func
@@ -29,6 +29,11 @@ from app.services.transferencias import traslado_en_curso_del_rollo
 
 MOTIVO_MERMA = "merma"
 MOTIVO_SOBRANTE = "sobrante"
+# El rollo terminado todavía servía: los metros vuelven al rollo y se restan de su merma.
+MOTIVO_MERMA_DEVUELTA = "merma_devuelta"
+# Un rollo que se termina con MÁS de estos metros de merma queda por revisar:
+# alerta para Admin Inventario en el menú y en la página Merma.
+MERMA_PARA_REVISAR = 25
 
 
 def _puede_ver(usuario: Usuario, rollo: Rollo) -> bool:
@@ -93,7 +98,73 @@ def terminar_rollo(db: Session, rollo_id: int, observaciones: str, usuario: Usua
         raise HTTPException(status_code=400, detail=f"El rollo {rollo.identificador_rollo} ya está agotado: no le quedan metros.")
     rollo = _sacar_merma(db, rollo, merma, f"Merma al terminar el rollo ({merma:g} m).", observaciones, usuario)
     _entrada_tumbilo(db, rollo, usuario)
+    db.flush()
+    total = merma_y_sobrante_por_rollo(db, [rollo.id])[rollo.id][0]
+    if total > MERMA_PARA_REVISAR:
+        rollo.merma_por_revisar = True
+        rollo.merma_revision = ""
     return rollo, merma
+
+
+def rollos_por_revisar(db: Session) -> list[Rollo]:
+    """Rollos terminados con mucha merma sin revisar (el más reciente
+    primero), con quién los terminó y lo que anotó."""
+    rollos = db.query(Rollo).filter(Rollo.merma_por_revisar.is_(True)).all()
+    asignar_merma_y_sobrante(db, rollos)
+    movimientos = (
+        db.query(Movimiento).filter(Movimiento.rollo_id.in_([r.id for r in rollos]), Movimiento.motivo == MOTIVO_MERMA)
+        .order_by(Movimiento.fecha.asc(), Movimiento.id.asc()).all()
+    ) if rollos else []
+    ultimo = {m.rollo_id: m for m in movimientos}
+    for rollo in rollos:
+        m = ultimo.get(rollo.id)
+        rollo.terminado_por = m.usuario if m else ""
+        # La nota empieza con el texto automático ("Merma al terminar el rollo (30 m)."): aquí solo lo que escribieron.
+        rollo.observacion_merma = m.observaciones.partition(" m).")[2].strip() if m else ""
+    return sorted(rollos, key=lambda r: ultimo[r.id].id if r.id in ultimo else 0, reverse=True)
+
+
+def marcar_merma_revisada(db: Session, rollo_id: int, nota: str, usuario: Usuario) -> Rollo:
+    rollo = db.query(Rollo).filter(Rollo.id == rollo_id).with_for_update().populate_existing().first()
+    if rollo is None:
+        raise HTTPException(status_code=404, detail="Rollo no encontrado.")
+    if not rollo.merma_por_revisar:
+        raise HTTPException(status_code=400, detail=f"El rollo {rollo.identificador_rollo} ya fue revisado.")
+    _anotar_revision(rollo, nota, usuario)
+    return rollo
+
+
+def _anotar_revision(rollo: Rollo, nota: str, usuario: Usuario) -> None:
+    hoy = datetime.now(timezone(timedelta(hours=-5))).strftime("%d/%m/%Y")
+    rollo.merma_por_revisar = False
+    rollo.merma_revision = f"{usuario.correo}, {hoy}" + (f": {nota.strip()}" if nota.strip() else "")
+
+
+def devolver_merma(db: Session, rollo_id: int, nota: str, usuario: Usuario) -> Rollo:
+    """Al revisar un rollo con mucha merma resultó que todavía sirve: toda la
+    merma vuelve al rollo (queda abierto) y se saca el tumbilo que había
+    entrado, porque no se ha acabado. No se piden metros: nadie sabe cuántos
+    quedan sin desenrollarlo; la merma real sale al terminarlo de verdad."""
+    rollo = _bloquear(db, rollo_id, usuario)
+    if not rollo.merma_por_revisar:
+        raise HTTPException(status_code=400, detail=f"El rollo {rollo.identificador_rollo} ya fue revisado.")
+    metros = merma_y_sobrante_por_rollo(db, [rollo.id]).get(rollo.id, (0.0, 0.0, None))[0]
+    if metros <= 0:
+        raise HTTPException(status_code=400, detail=f"El rollo {rollo.identificador_rollo} no tiene merma por devolver.")
+    if rollo.metros_disponibles <= 0:
+        _salida_tumbilo(db, rollo, usuario)
+    rollo.metros_disponibles = round(rollo.metros_disponibles + metros, 2)
+    rollo.metros_consumidos = round(max(0.0, rollo.metros_consumidos - metros), 2)
+    rollo.recalcular_estado()
+    texto = f"Todavía servía: {metros:g} m vuelven al rollo." + (f" {nota.strip()}" if nota.strip() else "")
+    db.add(Movimiento(
+        fecha=datetime.now(timezone.utc), tipo=TipoMovimiento.ENTRADA, motivo=MOTIVO_MERMA_DEVUELTA, producto_codigo=rollo.codigo_interno,
+        producto_descripcion=f"{rollo.descripcion} (rollo {rollo.identificador_rollo})",
+        rollo_id=rollo.id, identificador_rollo=rollo.identificador_rollo, bodega_origen_id=None,
+        bodega_destino_id=rollo.bodega_id, cantidad=metros, usuario=usuario.correo, observaciones=texto,
+    ))
+    _anotar_revision(rollo, texto, usuario)
+    return rollo
 
 
 CODIGO_TUMBILO = "TBD"
@@ -101,11 +172,45 @@ DESCRIPCION_TUMBILO = "TUMBILO DELGADO"
 FAMILIA_TUMBILO = "TUMBILOS"
 
 
+def _tumbilos_del_rollo(db: Session, rollo: Rollo) -> float:
+    """Tumbilos de este rollo que ya entraron a su bodega (menos los que se sacaron)."""
+    return float(
+        db.query(func.sum(case((Movimiento.tipo == TipoMovimiento.ENTRADA, Movimiento.cantidad), else_=-Movimiento.cantidad)))
+        .filter(
+            Movimiento.motivo == "tumbilo", Movimiento.identificador_rollo == rollo.identificador_rollo,
+            func.coalesce(Movimiento.bodega_destino_id, Movimiento.bodega_origen_id) == rollo.bodega_id,
+        ).scalar() or 0
+    )
+
+
+def _salida_tumbilo(db: Session, rollo: Rollo, usuario: Usuario) -> None:
+    """Deshace _entrada_tumbilo. Si ese tumbilo ya no está en el stock no se
+    saca nada: al terminar el rollo otra vez tampoco vuelve a entrar."""
+    if rollo.bodega_id is None or _tumbilos_del_rollo(db, rollo) < 1:
+        return
+    empresa = rollo.empresa or ""
+    producto = (
+        db.query(Producto)
+        .filter(Producto.codigo == CODIGO_TUMBILO, Producto.bodega_id == rollo.bodega_id, Producto.empresa == empresa)
+        .with_for_update().populate_existing().first()
+    )
+    if producto is None or float(producto.stock or 0) < 1:
+        return
+    producto.entrada = max(0.0, float(producto.entrada or 0) - 1)
+    producto.stock = float(producto.stock) - 1
+    db.add(Movimiento(
+        fecha=datetime.now(timezone.utc), tipo=TipoMovimiento.SALIDA, motivo="tumbilo", producto_codigo=CODIGO_TUMBILO,
+        producto_descripcion=producto.descripcion, rollo_id=None, identificador_rollo=rollo.identificador_rollo,
+        bodega_origen_id=rollo.bodega_id, bodega_destino_id=None, cantidad=1, usuario=usuario.correo,
+        observaciones=f"El rollo {rollo.identificador_rollo} no se había acabado.", empresa=empresa,
+    ))
+
+
 def _entrada_tumbilo(db: Session, rollo: Rollo, usuario: Usuario) -> None:
     """El rollo terminado deja su tumbilo (el tubo de adentro): entra 1 TBD a
     la bodega del rollo, de la empresa del rollo. Si esa fila no existe, se
     crea."""
-    if rollo.bodega_id is None:
+    if rollo.bodega_id is None or _tumbilos_del_rollo(db, rollo) >= 1:
         return
     empresa = rollo.empresa or ""
     producto = (
@@ -188,11 +293,12 @@ def merma_y_sobrante_por_rollo(db: Session, rollo_ids: list[int]) -> dict[int, t
     filas = (
         db.query(
             Movimiento.rollo_id,
-            func.sum(case((Movimiento.motivo == MOTIVO_MERMA, Movimiento.cantidad), else_=0)),
+            func.sum(case((Movimiento.motivo == MOTIVO_MERMA, Movimiento.cantidad),
+                          (Movimiento.motivo == MOTIVO_MERMA_DEVUELTA, -Movimiento.cantidad), else_=0)),
             func.sum(case((Movimiento.motivo == MOTIVO_SOBRANTE, Movimiento.cantidad), else_=0)),
-            func.max(Movimiento.fecha),
+            func.max(case((Movimiento.motivo != MOTIVO_MERMA_DEVUELTA, Movimiento.fecha))),
         )
-        .filter(Movimiento.rollo_id.in_(rollo_ids), Movimiento.motivo.in_((MOTIVO_MERMA, MOTIVO_SOBRANTE)))
+        .filter(Movimiento.rollo_id.in_(rollo_ids), Movimiento.motivo.in_((MOTIVO_MERMA, MOTIVO_MERMA_DEVUELTA, MOTIVO_SOBRANTE)))
         .group_by(Movimiento.rollo_id)
         .all()
     )

@@ -1,3 +1,4 @@
+import type { RolloPorRevisar } from "../Componentes/AvisosMerma";
 import type { ProductoSinCodigo } from "../Componentes/AvisosProductosSinCodigo";
 import type { TrasladoRollo } from "../Componentes/AvisosTrasladosRollos";
 
@@ -52,6 +53,8 @@ export type AlmacenGlobal = {
   trasladosRollos: TrasladoRollo[]; refrescarTrasladosRollos: () => Promise<void>;
   // Productos de producción con código provisional (solo Admin Inventario).
   productosSinCodigo: ProductoSinCodigo[]; refrescarProductosSinCodigo: () => Promise<void>;
+  // Rollos terminados con mucha merma, sin revisar (solo Admin Inventario).
+  mermaPorRevisar: RolloPorRevisar[]; refrescarMermaPorRevisar: () => Promise<void>;
   unidadPorFamilia: Record<string, string>; decimalesPorFamilia: Record<string, boolean>;
   cargarBodegas: () => Promise<void>; refrescarSolicitudesPendientes: () => Promise<void>;
   refrescarEnviosPendientes: () => Promise<void>; cargarUnidadesFamilia: () => Promise<void>;

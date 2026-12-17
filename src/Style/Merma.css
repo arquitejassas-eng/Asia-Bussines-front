@@ -53,3 +53,26 @@
   padding: 0.45rem 0.8rem; font: inherit; font-size: 0.85rem; min-height: 40px;
   background: var(--at-surface, #FFFFFF); color: var(--at-text-2, #4A392C);
 }
+
+/* Alerta: rollos que terminaron con más de 25 m de merma, por revisar. */
+.merma-alerta {
+  margin: 0 0 1rem; padding: 0.8rem 1rem;
+  border: 1px solid #e7b4ad; border-radius: var(--at-r-md, 12px); background: #fdf1ef;
+}
+.merma-alerta h2 { margin: 0; font-size: 1rem; color: #b3261e; }
+.merma-alerta ul { list-style: none; margin: 0; padding: 0; }
+.merma-alerta li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem;
+  margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid #ead9d4;
+}
+.merma-alerta-datos { flex: 1 1 320px; min-width: 0; }
+.merma-alerta-datos p { margin: 0.1rem 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.merma-alerta-metros { color: #b3261e; }
+.merma-alerta-datos .merma-alerta-detalle { color: #555; font-size: 0.82rem; }
+.merma-alerta-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.merma-alerta-acciones input {
+  flex: 1 1 220px; min-width: 0; padding: 0.5rem 0.8rem; font: inherit; font-size: 0.9rem;
+  border: 1px solid var(--at-border, #E1D5C0); border-radius: var(--at-r-md, 12px); background: var(--at-surface, #FFFFFF);
+}
+.merma-alerta-acciones .inventario-error { flex-basis: 100%; margin: 0; }
+.merma-revisada { display: block; max-width: 260px; color: #1b7a3a; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }

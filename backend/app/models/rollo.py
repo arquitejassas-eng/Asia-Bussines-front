@@ -1,6 +1,6 @@
 import enum
 
-from sqlalchemy import DateTime, Enum, Float, ForeignKey, Index, String, Text, UniqueConstraint, event
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Index, String, Text, UniqueConstraint, event, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -67,6 +67,10 @@ class Rollo(Base):
     # Nota de Admin Inventario sobre el estado del rollo (ej. "espichado").
     # Solo es un aviso: no cambia metros ni estado.
     nota: Mapped[str] = mapped_column(String(255), default="", server_default="", nullable=False)
+    # Terminó con mucha merma y Admin Inventario todavía no lo ha revisado (ver
+    # services/merma_rollo.py); al revisarlo queda quién, cuándo y la nota.
+    merma_por_revisar: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    merma_revision: Mapped[str] = mapped_column(String(500), default="", server_default="", nullable=False)
     proveedor: Mapped[str] = mapped_column(String(120), default="")
     lote: Mapped[str] = mapped_column(String(60), default="")
     # Material que trajo un cliente para que le fabriquemos (maquila): la

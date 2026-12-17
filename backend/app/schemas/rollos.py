@@ -47,6 +47,8 @@ class RolloResponse(ModeloConFechasUtc):
     merma_metros: float | None = None
     sobrante_metros: float | None = None
     fecha_merma: datetime | None = None
+    # Quién revisó la merma alta del rollo, cuándo y qué anotó.
+    merma_revision: str = ""
     # Rollo completo que salió vendido en una cotización: "3995 · CLIENTE".
     # Se muestra "Vendido" en vez de "Agotado".
     vendido_en: str | None = None
@@ -57,6 +59,15 @@ class RolloResponse(ModeloConFechasUtc):
 
 class TerminarRolloCrear(BaseModel):
     observaciones: str = ""
+
+
+class MermaRevisadaCrear(BaseModel):
+    nota: str = Field(default="", max_length=255)
+
+
+class RolloPorRevisarResponse(RolloResponse):
+    terminado_por: str = ""
+    observacion_merma: str = ""
 
 
 class SobranteRolloCrear(BaseModel):

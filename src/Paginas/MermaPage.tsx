@@ -1,5 +1,6 @@
 import BarraLateral from "../Componentes/BarraLateral";
 import { useControladorMerma } from "../Componentes/Merma";
+import PanelMermaPorRevisar from "../Componentes/PanelMermaPorRevisar";
 import PanelMermaRollo from "../Componentes/PanelMermaRollo";
 import PanelRollosMerma from "../Componentes/PanelRollosMerma";
 import ModalHistorialRollo from "../Componentes/ModalHistorialRollo";
@@ -16,6 +17,7 @@ import type { AlmacenGlobal, Sesion } from "../types/dominio";
  * registrar un sobrante. */
 function MermaPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCerrarSesion: () => void; almacen: AlmacenGlobal }) {
   const m = useControladorMerma(almacen);
+  const recargar = () => Promise.all([m.cargar(), almacen.refrescarMermaPorRevisar()]);
 
   return (
     <div className="layout-con-sidebar">
@@ -25,8 +27,12 @@ function MermaPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCerr
         <div className="inventario-page">
           <h1 className="inventario-titulo">Merma</h1>
 
+          {/* ================== ALERTA: MUCHA MERMA ================== */}
+          <PanelMermaPorRevisar rollos={almacen.mermaPorRevisar} nombreBodega={m.nombreBodega} abrirHistorial={m.abrirHistorial}
+            alCambiar={recargar} />
+
           {/* ================== TERMINAR ROLLO / SOBRANTE ================== */}
-          <PanelMermaRollo bodegas={almacen.bodegas} alCambiar={m.cargar} />
+          <PanelMermaRollo bodegas={almacen.bodegas} alCambiar={recargar} />
 
           {/* ================== TOTALES ================== */}
           <div className="merma-totales">

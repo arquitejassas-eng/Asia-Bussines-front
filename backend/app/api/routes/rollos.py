@@ -14,9 +14,9 @@ from app.schemas.inventario import MovimientoResponse
 from app.schemas.rollos import (
     AjustarMetrosRollo, CorregirReferenciaRollo,
     ActualizarAnchoRollo, ActualizarEmpresaRollo, ActualizarFamiliaRollo, ActualizarObservacionesRollo, ClasificacionSugeridaResponse, ConfirmarCargaRollosRequest,
-    ConsumoRolloCrear, PaginaRollos, PrevisualizacionCargaRollosResponse, ResultadoCargaRollosResponse, RolloCrear,
+    ConsumoRolloCrear, MermaRevisadaCrear, PaginaRollos, PrevisualizacionCargaRollosResponse, ResultadoCargaRollosResponse, RolloCrear,
     SalidaExternaRolloCrear,
-    RolloResponse, SeleccionarHojaCargaRollosRequest, SugerenciaReferenciaResponse, SobranteRolloCrear, TerminarRolloCrear,
+    RolloPorRevisarResponse, RolloResponse, SeleccionarHojaCargaRollosRequest, SugerenciaReferenciaResponse, SobranteRolloCrear, TerminarRolloCrear,
 )
 from app.services import archivos_carga_rollos
 from app.services import carga_rollos as srv_carga
@@ -388,6 +388,34 @@ def buscar_por_kilos(
     rollos = merma_rollo.rollos_por_kilos(db, kilos, usuario)
     merma_rollo.asignar_merma_y_sobrante(db, rollos)
     return rollos
+
+
+@router.get("/merma-por-revisar", response_model=list[RolloPorRevisarResponse],
+            dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
+def rollos_con_merma_por_revisar(db: Session = Depends(get_db)) -> list[Rollo]:
+    """Alerta: rollos terminados con mucha merma que nadie ha revisado."""
+    return merma_rollo.rollos_por_revisar(db)
+
+
+@router.post("/{rollo_id}/merma-revisada", response_model=RolloResponse,
+             dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
+def marcar_merma_revisada(
+    rollo_id: int, datos: MermaRevisadaCrear, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
+) -> Rollo:
+    rollo = merma_rollo.marcar_merma_revisada(db, rollo_id, datos.nota, usuario)
+    db.commit(); db.refresh(rollo)
+    return _con_merma(db, rollo)
+
+
+@router.post("/{rollo_id}/devolver-merma", response_model=RolloResponse,
+             dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
+def devolver_merma(
+    rollo_id: int, datos: MermaRevisadaCrear, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
+) -> Rollo:
+    """El rollo con mucha merma todavía sirve: la merma vuelve al rollo."""
+    rollo = merma_rollo.devolver_merma(db, rollo_id, datos.nota, usuario)
+    db.commit(); db.refresh(rollo)
+    return _con_merma(db, rollo)
 
 
 @router.post("/{rollo_id}/terminar", response_model=RolloResponse, dependencies=[Depends(requiere_rol(*ROLES_MERMA))])

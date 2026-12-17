@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ApartadosPorEnviarContexto } from "./AvisosApartados";
 import { TrasladosRollosContexto } from "./AvisosTrasladosRollos";
+import { MermaPorRevisarContexto } from "./AvisosMerma";
 import { AlertasImportacionContexto, ProductosSinCodigoContexto } from "./AvisosProductosSinCodigo";
 import { PedirMaterialContexto, totalesPorCodigo } from "./AvisosPedirMaterial";
 import SelectorBodega from "./SelectorBodega";
@@ -40,6 +41,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
   const trasladosRollos = useContext(TrasladosRollosContexto);
   const productosSinCodigo = useContext(ProductosSinCodigoContexto);
   const alertasImportacion = useContext(AlertasImportacionContexto);
+  const mermaPorRevisar = useContext(MermaPorRevisarContexto);
   const pedirMaterial = useContext(PedirMaterialContexto);
   const [verPedir, setVerPedir] = useState(false);
   const pedirRef = useRef<HTMLDivElement>(null);
@@ -95,6 +97,11 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
               {modulo.clave === "apartados" && sesion?.rol === "admin_inventario" && alertasImportacion > 0 && (
                 <span className="barra-notificacion barra-notificacion-aviso" title="Cotizaciones esperando tu decisión: necesitan material de una importación que solo se vende en rollo completo">
                   ⚠ {alertasImportacion}
+                </span>
+              )}
+              {modulo.clave === "merma" && mermaPorRevisar > 0 && (
+                <span className="barra-notificacion barra-notificacion-aviso" title="Rollos que terminaron con más de 25 m de merma, por revisar">
+                  ⚠ {mermaPorRevisar} por revisar
                 </span>
               )}
               {modulo.clave === "admin_inventario" && sesion?.rol === "admin_inventario" && trasladosRollos > 0 && (

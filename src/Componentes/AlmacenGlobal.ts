@@ -6,6 +6,7 @@ import { useUnidadesFamilia } from "../Hooks/useUnidadesFamilia";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { cotizacionesParaPlanta } from "../Utils/produccion";
 import { trasladoRolloDesdeApi, type TrasladoRollo } from "./AvisosTrasladosRollos";
+import { rolloPorRevisarDesdeApi, type RolloPorRevisar } from "./AvisosMerma";
 import { productoSinCodigoDesdeApi, type ProductoSinCodigo } from "./AvisosProductosSinCodigo";
 import type { Bodega, Envio, EnvioApi, Sesion, Solicitud, SolicitudApi } from "../types/dominio";
 
@@ -169,6 +170,18 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
     }
   }, [sesion?.rol]);
 
+  // Rollos que terminaron con mucha merma: alerta en el menú hasta que Admin Inventario los revise.
+  const [mermaPorRevisar, setMermaPorRevisar] = useState<RolloPorRevisar[]>([]);
+  const refrescarMermaPorRevisar = useCallback(async () => {
+    if (sesion?.rol !== "admin_inventario") return setMermaPorRevisar([]);
+    try {
+      const datos = await api.get<Record<string, unknown>[]>("/rollos/merma-por-revisar") || [];
+      setMermaPorRevisar(datos.map(rolloPorRevisarDesdeApi));
+    } catch {
+      /* Sin conexión un momento: se conserva lo que había. */
+    }
+  }, [sesion?.rol]);
+
   const [apartadosPorEnviarCount, setApartadosPorEnviarCount] = useState(0);
 
   // Cotizaciones que esperan la decisión de Admin Inventario: les falta
@@ -222,15 +235,17 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
     refrescarProductosSinCodigo();
     refrescarPedirMaterial();
     refrescarAlertasImportacion();
+    refrescarMermaPorRevisar();
     if (sesion?.correo) cargarUnidadesFamilia();
   }, [cargarBodegas, refrescarSolicitudesPendientes, refrescarEnviosPendientes, refrescarProduccionPendiente, refrescarApartadosPorEnviar,
     refrescarTrasladosPendientes, refrescarTrasladosRollos, refrescarProductosSinCodigo, refrescarPedirMaterial, refrescarAlertasImportacion,
+    refrescarMermaPorRevisar,
     cargarUnidadesFamilia, sesion?.correo]);
 
   useActualizacionAutomatica(
     () => Promise.all([refrescarSolicitudesPendientes(), refrescarEnviosPendientes(), refrescarProduccionPendiente(), refrescarApartadosPorEnviar(),
       refrescarTrasladosPendientes(), refrescarTrasladosRollos(), refrescarProductosSinCodigo(), refrescarPedirMaterial(),
-      refrescarAlertasImportacion()]),
+      refrescarAlertasImportacion(), refrescarMermaPorRevisar()]),
     { activa: Boolean(sesion?.correo) },
   );
 
@@ -243,6 +258,7 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
     apartadosPorEnviarCount, refrescarApartadosPorEnviar,
     pedirMaterial, refrescarPedirMaterial,
     alertasImportacion, refrescarAlertasImportacion,
+    mermaPorRevisar, refrescarMermaPorRevisar,
     unidadesFamilia, unidadPorFamilia, decimalesPorFamilia, cargarUnidadesFamilia, guardarUnidadFamilia,
     mostrarFormularioBodega, setMostrarFormularioBodega, nombreBodegaNueva, setNombreBodegaNueva,
     guardandoBodega, errorBodega, crearBodega,

@@ -8,6 +8,7 @@ import ErrorDePantalla from "./Componentes/ErrorDePantalla";
 import { ApartadosPorEnviarContexto } from "./Componentes/AvisosApartados";
 import { PedirMaterialContexto } from "./Componentes/AvisosPedirMaterial";
 import { TrasladosRollosContexto } from "./Componentes/AvisosTrasladosRollos";
+import { MermaPorRevisarContexto } from "./Componentes/AvisosMerma";
 import { AlertasImportacionContexto, ProductosSinCodigoContexto } from "./Componentes/AvisosProductosSinCodigo";
 
 // Cada módulo se descarga solo al abrir su ruta. Al crecer la aplicación, una
@@ -123,6 +124,7 @@ export default function App() {
     <TrasladosRollosContexto.Provider value={almacen.trasladosRollos.length}>
     <ProductosSinCodigoContexto.Provider value={almacen.productosSinCodigo.length}>
     <AlertasImportacionContexto.Provider value={almacen.alertasImportacion}>
+    <MermaPorRevisarContexto.Provider value={almacen.mermaPorRevisar.length}>
     <ErrorDePantalla key={pathname}>
     <Suspense fallback={<main aria-live="polite">Cargando módulo...</main>}>
       <Routes>
@@ -204,6 +206,7 @@ export default function App() {
       </Routes>
     </Suspense>
     </ErrorDePantalla>
+    </MermaPorRevisarContexto.Provider>
     </AlertasImportacionContexto.Provider>
     </ProductosSinCodigoContexto.Provider>
     </TrasladosRollosContexto.Provider>
