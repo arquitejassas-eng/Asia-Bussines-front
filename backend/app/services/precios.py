@@ -86,12 +86,13 @@ IVA = 0.19
 # Por redondeo del precio por kilo/centímetro: menos de un peso por metro no cuenta.
 TOLERANCIA = 1.0
 
-_ESPESOR = re.compile(r",(\d+)$")
+# La letra del final (LT80040,33W) no es parte del espesor.
+_ESPESOR = re.compile(r",(\d+)[A-Z]?$")
 
 
 def espesor_de_codigo(codigo: str | None) -> float | None:
     """LR30020,27 -> 0.27; MD0,68 -> 0.68."""
-    m = _ESPESOR.search((codigo or "").strip())
+    m = _ESPESOR.search((codigo or "").strip().upper())
     return float(f"0.{m.group(1)}") if m else None
 
 

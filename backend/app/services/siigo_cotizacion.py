@@ -54,14 +54,14 @@ def es_porcelanato(producto: Producto | None) -> bool:
     if producto is None:
         return False
     return producto.tipo_producto == "conversion" or "PORCELANATO" in (producto.familia or "").upper()
-ESPESOR_EN_CODIGO = re.compile(r",(\d{2})$")
+ESPESOR_EN_CODIGO = re.compile(r",(\d{2})[A-Z]?$")
 ESPESOR_EN_TEXTO = re.compile(r"\b0\s*[.,]\s*(\d{2})\b")
 
 TIPO_PRODUCTO, TIPO_VENDEDOR, TIPO_CLIENTE, TIPO_CENTRO_COSTO = "producto", "vendedor", "cliente", "centro_costo"
 
 
 def _espesor(codigo_interno: str | None, *textos: str | None) -> float | None:
-    final = ESPESOR_EN_CODIGO.search((codigo_interno or "").strip())
+    final = ESPESOR_EN_CODIGO.search((codigo_interno or "").strip().upper())
     if final:
         return int(final.group(1)) / 100
     for texto in textos:
