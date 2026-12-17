@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { api, ErrorApi } from "./Api";
 import { apartadoDesdeApi, produccionDesdeApi, rolloDesdeApi } from "./Mapeo";
 import {
-  calcularSolicitudesPendientes, FACTOR_COLONIAL, factorLaminaDeLinea, calcularStockParaAlistar, cotizacionesParaPlanta, metrosPorUnidadDeLinea, NOMBRE_POR_TIPO_PRODUCTO, SECCIONES_POR_TIPO_PRODUCTO, seccionesDe } from "../Utils/produccion";
+  MAX_TEJAS_STOCK_SIN_OBSERVACION, calcularSolicitudesPendientes, FACTOR_COLONIAL, factorLaminaDeLinea, calcularStockParaAlistar, cotizacionesParaPlanta, metrosPorUnidadDeLinea, NOMBRE_POR_TIPO_PRODUCTO, SECCIONES_POR_TIPO_PRODUCTO, seccionesDe } from "../Utils/produccion";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { coincideKilos, kilosBuscados } from "../Utils/kilos";
 import { esCodigoDeMaquila } from "../Utils/maquila";
@@ -791,10 +791,26 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
         return `El stock adicional necesita ${redondear(metrosNecesarios)} m, pero el material que seleccionaste del rollo solo deja ${excedente} m disponibles después del apartado. Aumenta los metros seleccionados o reduce las unidades adicionales.`;
       }
     }
+    if (observacionObligatoria && !observaciones.trim()) {
+      return `Salen más de ${MAX_TEJAS_STOCK_SIN_OBSERVACION} tejas de stock de un mismo rollo: escribe en Observaciones por qué.`;
+    }
     return "";
   }
 
   const [observaciones, setObservaciones] = useState("");
+  // Más de 10 tejas de stock de un mismo rollo en una cotización. El servidor
+  // suma también las de producciones anteriores de esa cotización.
+  const observacionObligatoria = useMemo(() => {
+    const linea = solicitudesElegidas[0];
+    if (tipoProducto !== "teja" || !linea || linea.ordenInterna || esCodigoDeMaquila(linea.codigoInterno)) return false;
+    const porRollo: Record<string, number> = {};
+    for (const l of stockAdicional as { cantidad?: string | number; lisa?: boolean; lisaPara?: string; rolloId?: string | number }[]) {
+      if (l.lisa || l.lisaPara) continue;
+      const rollo = String(l.rolloId || "");
+      porRollo[rollo] = (porRollo[rollo] || 0) + (Number(l.cantidad) || 0);
+    }
+    return Object.values(porRollo).some((tejas) => tejas > MAX_TEJAS_STOCK_SIN_OBSERVACION);
+  }, [solicitudesElegidas, stockAdicional, tipoProducto]);
 
   async function registrarProduccion(evento: { preventDefault: () => void }) {
     evento.preventDefault();
@@ -1031,6 +1047,7 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
 
     observaciones,
     setObservaciones,
+    observacionObligatoria,
 
     errorValidacion,
     guardando,

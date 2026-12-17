@@ -8,6 +8,7 @@ function PanelResumenProduccion({
   totalMetrosAConsumir,
   observaciones,
   setObservaciones,
+  observacionObligatoria = false,
 }) {
   return (
     <section className="produccion-tarjeta">
@@ -19,13 +20,13 @@ function PanelResumenProduccion({
         <strong>{totalMetrosAConsumir} m</strong>
       </p>
 
-      <label className="produccion-label">Observaciones (opcional)</label>
+      <label className="produccion-label">{observacionObligatoria ? "Observaciones * (más de 10 tejas de stock de un rollo)" : "Observaciones (opcional)"}</label>
       <textarea
         rows={2}
         className="produccion-input"
         value={observaciones}
         onChange={(e) => setObservaciones(e.target.value)}
-        placeholder="Ej: orden de producción #1234"
+        placeholder={observacionObligatoria ? "¿Por qué salieron de más?" : "Ej: orden de producción #1234"}
       />
     </section>
   );

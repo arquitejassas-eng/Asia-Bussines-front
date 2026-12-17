@@ -328,6 +328,48 @@ def _de_mas_para_el_cliente(datos: ProduccionCrear) -> str:
     return "; ".join(partes)
 
 
+# Más tejas de stock que estas, de un mismo rollo en una cotización: Planta
+# tiene que escribir por qué (src/Utils/produccion.ts tiene el mismo número).
+MAX_TEJAS_STOCK_SIN_OBSERVACION = 10
+
+
+def _exigir_observacion_por_stock(db: Session, datos: ProduccionCrear, apartado: Apartado, rollos: dict[int, Rollo | None]) -> None:
+    """Cuenta las tejas de stock (no las láminas lisas) que salen de cada rollo
+    para esta cotización, con las de sus producciones anteriores. No aplica a
+    órdenes internas (son para stock) ni a maquila (lo de más es del cliente)."""
+    if datos.tipo_producto != "teja" or datos.observaciones.strip() or apartado.orden_interna or apartado.maquila:
+        return
+    por_rollo: dict[int | None, float] = {}
+    for indice, item in enumerate(datos.stock_adicional):
+        if not item.lamina_lisa and not item.lamina_lisa_para:
+            rollo = rollos.get(indice)
+            clave = rollo.id if rollo else None
+            por_rollo[clave] = por_rollo.get(clave, 0) + item.cantidad
+    if not por_rollo:
+        return
+    codigos = [c for (c,) in db.query(Produccion.codigo_unico).join(ApartadoItem, ApartadoItem.id == Produccion.apartado_item_id)
+               .filter(ApartadoItem.apartado_id == apartado.id, Produccion.tipo_producto == "teja")]
+    ids = [r for r in por_rollo if r is not None]
+    if codigos and ids:
+        for rollo_id, antes in (
+            db.query(Movimiento.rollo_id, func.sum(Movimiento.cantidad))
+            .filter(Movimiento.motivo == "produccion_excedente", Movimiento.rollo_id.in_(ids),
+                    Movimiento.observaciones.in_([nota_stock_de_produccion(c) for c in codigos]),
+                    Movimiento.producto_descripcion.ilike("%TEJA%"))
+            .group_by(Movimiento.rollo_id)
+        ):
+            por_rollo[rollo_id] += float(antes or 0)
+    nombres = {r.id: r.identificador_rollo for r in rollos.values() if r}
+    for rollo_id, tejas in por_rollo.items():
+        if tejas > MAX_TEJAS_STOCK_SIN_OBSERVACION:
+            del_rollo = f"del rollo {nombres[rollo_id]} " if rollo_id in nombres else ""
+            raise HTTPException(
+                status_code=400,
+                detail=f"En la cotización {apartado.numero_cotizacion} {del_rollo}salen {tejas:g} tejas de stock (más de "
+                f"{MAX_TEJAS_STOCK_SIN_OBSERVACION}): escribe en Observaciones por qué.",
+            )
+
+
 def _buscar_producto_existente(
     db: Session,
     usuario: Usuario,
@@ -518,6 +560,9 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
                 f"como {NOMBRE_POR_TIPO_PRODUCTO.get(datos.tipo_producto, 'teja')}. Vuelve a elegir la línea en "
                 "\"Iniciar producción\" para que el formulario quede con el tipo correcto.",
             )
+
+    if apartado_item is not None:
+        _exigir_observacion_por_stock(db, datos, apartado_item.apartado, rollo_de_linea)
 
     # Varias líneas de la misma cotización y el mismo código (color +
     # espesor) en una sola producción: solo cambia la medida de las tejas.

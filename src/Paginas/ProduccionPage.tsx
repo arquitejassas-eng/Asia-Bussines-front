@@ -143,6 +143,7 @@ function ProduccionPage({ sesion, onCerrarSesion, almacen }) {
                   totalMetrosAConsumir={p.totalMetrosAConsumir}
                   observaciones={p.observaciones}
                   setObservaciones={p.setObservaciones}
+                  observacionObligatoria={p.observacionObligatoria}
                 />
               )}
 

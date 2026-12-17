@@ -21,6 +21,8 @@ export function seccionesDe(tipoProducto: string | null | undefined, descripcion
 /** La teja COLONIAL gasta un 6 % más de lámina que su medida, sin importar
  * calibre ni lámina (backend seccionados.FACTOR_COLONIAL). En Siigo va la medida. */
 export const FACTOR_COLONIAL = 1.06;
+/** Más tejas de stock que estas, de un rollo en una cotización: la observación es obligatoria (igual que el backend). */
+export const MAX_TEJAS_STOCK_SIN_OBSERVACION = 10;
 export function esColonial(descripcion: string | null | undefined) {
   return modeloEnDescripcion(descripcion) === "COLONIAL";
 }
@@ -56,6 +58,7 @@ type ApartadoItemPendiente = {
 };
 type ApartadoParaProduccion = { id: number; numeroCotizacion: string; cliente: string; empresa?: string; items: ApartadoItemPendiente[] };
 export type SolicitudProduccionPendiente = {
+  ordenInterna?: boolean;
   // `empresa`: de la que sale el material de la línea; `empresaCotizacion`: la de la cotización.
   itemId: number; apartadoId: number; numeroCotizacion: string; cliente: string; empresa: string; empresaCotizacion: string;
   codigoInterno: string | null; descripcion: string; cantidad: number; medida: number | null; metrosPendientes: number;
@@ -97,6 +100,7 @@ export function calcularSolicitudesPendientes(apartados: ApartadoParaProduccion[
         rolloCompleto: Boolean(it.rolloId), rolloReferencia: it.rolloReferencia || "",
         tipoProducto: it.tipoProducto || "",
         metrosRequeridos: it.metrosRequeridos ?? null,
+        ordenInterna: Boolean((ap as { ordenInterna?: boolean }).ordenInterna),
       }))
   );
 }
