@@ -696,7 +696,11 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       ...actual,
       items: actual.items.map((item, i) => (i === indice ? conDescripcionTeja({
         ...item, [campo]: valor,
-        ...(campo === "precioUnidad" ? { valorLinea: valorDeLinea(String(valor), item.cantidadCobro) } : {}),
+        // Si la línea acaba de cambiar y el servidor no ha dicho cómo se cobra, el
+        // valor se calcula cuando responda (y no se borra el precio recién escrito).
+        ...(campo !== "precioUnidad" ? {}
+          : cobroAlDia ? { valorLinea: valorDeLinea(String(valor), item.cantidadCobro) }
+          : { valorLinea: "", cantidadCobro: undefined, cobroPor: undefined }),
         // Cambió lo que define cuánto material lleva: los kilos/cm de Siigo se
         // recalculan aunque los hubieran escrito a mano (o vinieran guardados),
         // si no, 2 tejas de 4 m quedaban con los kilos de 1.
