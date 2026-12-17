@@ -2,7 +2,7 @@
 
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from secrets import token_hex
 from fastapi import HTTPException
 from sqlalchemy import func
@@ -308,6 +308,26 @@ def _descripcion_stock(datos: ProduccionCrear, codigo_rollo_origen: str, metros:
     return " ".join(partes)
 
 
+def _de_mas_para_el_cliente(datos: ProduccionCrear) -> str:
+    """"2 tejas COLONIAL de 3,4 m; 1 lámina lisa de 3 m (segunda: rayada)"."""
+    partes = []
+    for item in datos.stock_adicional:
+        cantidad, medida, calidad = item.cantidad, metros_de_linea_stock(datos, item), item.calidad
+        tipo = LAMINA_LISA if item.lamina_lisa else item.lamina_lisa_para or datos.tipo_producto
+        if item.lamina_lisa:
+            medida = item.metros_por_unidad
+        elif item.lamina_lisa_para:
+            cantidad, medida, calidad = item.piezas, item.metros_pieza, item.calidad_piezas
+        uno = cantidad == 1
+        nombre = {LAMINA_LISA: "lámina lisa" if uno else "láminas lisas"}.get(tipo, tipo if uno else f"{tipo}s")
+        modelo = (item.modelo or datos.modelo).strip() if tipo == "teja" else ""
+        texto = " ".join(x for x in (f"{cantidad:g}", nombre, modelo) if x) + (f" de {_numero(medida)} m" if medida else "")
+        if calidad == "segunda":
+            texto += f" (segunda{f': {item.motivo_segunda.strip()}' if item.motivo_segunda.strip() else ''})"
+        partes.append(texto)
+    return "; ".join(partes)
+
+
 def _buscar_producto_existente(
     db: Session,
     usuario: Usuario,
@@ -481,12 +501,6 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
                 status_code=400,
                 detail=f"Este apartado es de {apartado_item.codigo_interno} y elegiste rollos de {codigo}. "
                 f"Selecciona rollos del código {apartado_item.codigo_interno}.",
-            )
-        if apartado_item.apartado.maquila and datos.stock_adicional:
-            raise HTTPException(
-                status_code=400,
-                detail="Es material del cliente: todo lo que se fabrique es para él, no queda stock adicional. "
-                "Si salió de más, súmalo a su cotización; el material que sobre se le devuelve desde Apartados.",
             )
         # Una línea de caballete/flanche se produce como lo que es. Al revés
         # sí se deja: las líneas viejas de teja a veces eran caballetes.
@@ -797,6 +811,15 @@ def registrar_produccion(db: Session, datos: ProduccionCrear, usuario: Usuario) 
                 calidad="primera", cantidad=unidades, metros_por_unidad=medida,
                 rollo_id=bloqueados[0].id if len(bloqueados) == 1 else None,
             )]
+
+    if apartado_item is not None and apartado_item.apartado.maquila and datos.stock_adicional:
+        # Material del cliente (maquila): lo que salió de más es de él. Se le
+        # entrega con lo suyo y queda anotado; nunca entra a nuestro inventario.
+        nota = f"De más para el cliente (no entra al inventario): {_de_mas_para_el_cliente(datos)}."
+        produccion.observaciones = f"{produccion.observaciones}\n{nota}".strip()
+        apartado = apartado_item.apartado
+        apartado.observaciones = f"{apartado.observaciones or ''}\n{nota[:-1]}, {codigo_unico} el {ahora - timedelta(hours=5):%Y-%m-%d}.".strip()
+        datos.stock_adicional = []
 
     for indice, item_stock in enumerate(datos.stock_adicional, start=1):
         # El stock es de la empresa del rollo de donde salió ("Salió del rollo",

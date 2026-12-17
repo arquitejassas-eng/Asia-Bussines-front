@@ -8,6 +8,7 @@ import {
   calcularSolicitudesPendientes, FACTOR_COLONIAL, factorLaminaDeLinea, calcularStockParaAlistar, cotizacionesParaPlanta, metrosPorUnidadDeLinea, NOMBRE_POR_TIPO_PRODUCTO, SECCIONES_POR_TIPO_PRODUCTO, seccionesDe } from "../Utils/produccion";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { coincideKilos, kilosBuscados } from "../Utils/kilos";
+import { esCodigoDeMaquila } from "../Utils/maquila";
 import { calibreDeCodigoRollo, modeloEnDescripcion, normalizarModeloTeja, valorCalibre } from "../Utils/teja";
 
 // Refresco automático de solicitudes pendientes / historial de producción.
@@ -1012,6 +1013,8 @@ export function useControladorProduccion(sesion: Sesion, _almacen: unknown) {
     ral, setRal,
     calibreLote, setCalibreLote,
     metrosPorUnidad, setMetrosPorUnidad,
+    // Material del cliente: lo que salga de más es de él, no entra al inventario.
+    deMaquila: esCodigoDeMaquila(solicitudesElegidas[0]?.codigoInterno),
     stockAdicional, agregarLineaStock, quitarLineaStock, actualizarLineaStock,
 
     codigoBusqueda,

@@ -1,4 +1,5 @@
 // @ts-nocheck -- contrato de controlador pendiente de centralizar.
+import { esCodigoDeMaquila } from "../Utils/maquila";
 import { anchoPorSeccion, SECCIONES_POR_TIPO_PRODUCTO } from "../Utils/produccion";
 
 // Sección "Producción confirmada" de Producción: resumen mostrado tras
@@ -32,6 +33,10 @@ function PanelProduccionConfirmada({ produccionConfirmada, iniciarNuevoRegistro 
           </li>
         ))}
       </ul>
+
+      {esCodigoDeMaquila(produccionConfirmada.codigoClasificacion) && produccionConfirmada.observaciones && (
+        <p style={{ whiteSpace: "pre-line" }}>{produccionConfirmada.observaciones}</p>
+      )}
 
       {produccionConfirmada.metrosExcedente > 0 && (
         <p className="produccion-texto-ayuda">

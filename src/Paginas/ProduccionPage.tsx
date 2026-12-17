@@ -115,6 +115,7 @@ function ProduccionPage({ sesion, onCerrarSesion, almacen }) {
                 tipoProducto={p.tipoProducto}
                 modelo={p.modelo}
                 stockAdicional={p.stockAdicional}
+                deMaquila={p.deMaquila}
                 rollosSeleccionados={p.rollosSeleccionados}
                 metrosPorUnidad={p.metrosPorUnidad}
                 setMetrosPorUnidad={p.setMetrosPorUnidad}

@@ -14,10 +14,11 @@ function PanelStockAdicionalProduccion({
   actualizarLineaStock,
   quitarLineaStock,
   agregarLineaStock,
+  deMaquila = false,
 }) {
   return (
     <section className="produccion-tarjeta">
-      <h2>2. Stock adicional (unidades que quedaron disponibles)</h2>
+      <h2>{deMaquila ? "2. De más para el cliente (no entra al inventario)" : "2. Stock adicional (unidades que quedaron disponibles)"}</h2>
 
       {stockAdicional.map((linea, indice) => (
         <div key={indice} className="produccion-form-grid produccion-stock-linea" style={{ marginTop: "0.85rem", alignItems: "end" }}>
@@ -189,7 +190,7 @@ function PanelStockAdicionalProduccion({
                 </select>
               </div>
               <p className="produccion-texto-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
-                Entran al inventario como {Number(linea.piezas) > 0 ? linea.piezas : "los"}{" "}
+                {deMaquila ? "Se le entregan al cliente como" : "Entran al inventario como"} {Number(linea.piezas) > 0 ? linea.piezas : "los"}{" "}
                 {linea.lisaPara === "flanche" ? "flanches" : "caballetes"}
                 {Number(linea.metrosPieza) > 0 ? ` de ${String(linea.metrosPieza).replace(".", ",")} m` : ""}, no como teja.
               </p>
@@ -215,7 +216,7 @@ function PanelStockAdicionalProduccion({
         style={{ marginTop: "0.85rem" }}
         onClick={agregarLineaStock}
       >
-        + Agregar línea de stock
+        {deMaquila ? "+ Agregar línea" : "+ Agregar línea de stock"}
       </button>
     </section>
   );
