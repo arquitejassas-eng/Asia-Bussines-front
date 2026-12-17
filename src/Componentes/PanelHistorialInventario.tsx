@@ -31,11 +31,11 @@ function PanelHistorialInventario({
   const nombreBodega = (id) => bodegas.find((b) => b.id === id)?.nombre || "—";
 
   const filaMovimiento = (m, { clave = m.id, esDetalle = false } = {}) => (
-    <tr key={clave} style={esDetalle ? { opacity: 0.8, fontSize: "0.92em" } : undefined}>
-      <td style={esDetalle ? { paddingLeft: "1.6rem" } : undefined}>{esDetalle ? `└${m.cotizacionProduccion ? ` fabricando ${m.cotizacionProduccion}` : ""}` : m.cotizacionTexto || "—"}</td>
+    <tr key={clave} className={esDetalle ? "historial-detalle" : undefined}>
+      <td className={esDetalle ? "historial-detalle-sangria" : undefined}>{esDetalle ? `└${m.cotizacionProduccion ? ` fabricando ${m.cotizacionProduccion}` : ""}` : m.cotizacionTexto || "—"}</td>
       <td>{formatearFechaColombia(m.fecha)}</td>
-      <td style={{ textTransform: "capitalize" }}>{m.tipo}</td>
-      <td style={{ textTransform: "capitalize" }}>
+      <td className="u-mayuscula-inicial">{m.tipo}</td>
+      <td className="u-mayuscula-inicial">
         {(m.motivo || "—").replace("_", " ")}
       </td>
       <td>
@@ -56,12 +56,12 @@ function PanelHistorialInventario({
     const productos = new Set(detalle.map((d) => `${d.productoCodigo} — ${d.productoDescripcion}`));
     const nombre = m.motivo === "produccion" ? "producciones" : "movimientos";
     return [
-      <tr key={clave} onClick={() => alternar(clave)} style={{ cursor: "pointer", fontWeight: 600 }}
+      <tr key={clave} onClick={() => alternar(clave)} className="historial-grupo"
         title={abierta ? "Ocultar el detalle" : "Ver cada movimiento"}>
-        <td style={{ whiteSpace: "nowrap" }}>{abierta ? "▾" : "▸"} {m.cotizacion}</td>
+        <td className="u-sin-partir">{abierta ? "▾" : "▸"} {m.cotizacion}</td>
         <td>{formatearFechaColombia(m.fecha)}</td>
-        <td style={{ textTransform: "capitalize" }}>{m.tipo}</td>
-        <td style={{ textTransform: "capitalize" }}>{(m.motivo || "—").replace("_", " ")}</td>
+        <td className="u-mayuscula-inicial">{m.tipo}</td>
+        <td className="u-mayuscula-inicial">{(m.motivo || "—").replace("_", " ")}</td>
         <td>{productos.size === 1 ? [...productos][0] : `${productos.size} productos`}</td>
         <td>{unicos(detalle.map((d) => d.referencia))}</td>
         <td>{unicos(detalle.map((d) => bodegas.find((b) => b.id === d.bodegaOrigenId)?.nombre))}</td>
@@ -77,7 +77,7 @@ function PanelHistorialInventario({
 
   return (
     <div>
-      <h1 className="inventario-titulo" style={{ marginBottom: "1.5rem" }}>
+      <h1 className="inventario-titulo u-abajo-150">
         Historial de movimientos — {sesion?.bodegaNombre || "mi bodega"}
       </h1>
 

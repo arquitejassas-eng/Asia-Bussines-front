@@ -54,9 +54,8 @@ export default function ModalPedirProducto({ producto, bodegas, alCerrar, alPedi
 
   return (
     <div className="rollos-modal-fondo" onClick={alCerrar}>
-      <form className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="pedir-producto-titulo"
-        onClick={(e) => e.stopPropagation()} onSubmit={pedir} noValidate
-        style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+      <form className="rollos-modal u-modal-con-scroll" role="dialog" aria-modal="true" aria-labelledby="pedir-producto-titulo"
+        onClick={(e) => e.stopPropagation()} onSubmit={pedir} noValidate>
         <h3 id="pedir-producto-titulo">Pedir {producto.codigo}</h3>
         <p className="rollos-texto-ayuda">
           {producto.descripcion} · En <strong>{origen}</strong>: {hay}

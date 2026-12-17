@@ -11,13 +11,13 @@ function MaterialDeOtraEmpresa({ linea, que }) {
   if (!linea.empresa || linea.empresa === linea.empresaCotizacion) return null;
   if (linea.empresa === AMBAS_EMPRESAS) {
     return (
-      <span className="etiqueta-otra-empresa" style={{ display: "block" }}>
+      <span className="etiqueta-otra-empresa u-bloque">
         {que} de las dos empresas (lo de la otra queda como préstamo)
       </span>
     );
   }
   return (
-    <span className="etiqueta-otra-empresa" style={{ display: "block" }}>
+    <span className="etiqueta-otra-empresa u-bloque">
       {que} de {EMPRESAS[linea.empresa] || linea.empresa} (préstamo)
     </span>
   );
@@ -48,10 +48,10 @@ function PanelSolicitudesPendientes({
   const [terminando, setTerminando] = useState(false);
   return (
     <section className="produccion-tarjeta">
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", alignItems: "flex-start" }}>
+      <div className="solicitudes-cabecera">
         <div>
-          <h2 style={{ marginBottom: "0.25rem" }}>Cotización {primera?.numeroCotizacion}</h2>
-          <p className="produccion-vacio" style={{ margin: 0 }}>
+          <h2 className="u-abajo-025">Cotización {primera?.numeroCotizacion}</h2>
+          <p className="produccion-vacio u-sin-margen">
             {primera?.cliente || "Sin cliente"} · Rollos de {EMPRESAS[primera?.empresaCotizacion] || primera?.empresaCotizacion || "—"}
             {[...solicitudesPendientes, ...stockParaAlistar].some((l) => l.empresa !== l.empresaCotizacion) && (
               <> (salvo las líneas marcadas con otra empresa)</>
@@ -83,7 +83,7 @@ function PanelSolicitudesPendientes({
       {errorSolicitudPendiente && <p className="produccion-error">{errorSolicitudPendiente}</p>}
       {/* Una cotización solo de stock (ej. caballetes con corte) no tiene lámina por producir. */}
       {solicitudesPendientes.length > 0 && (<>
-      <p className="produccion-vacio" style={{ margin: "0.75rem 0" }}>
+      <p className="produccion-vacio u-vertical-075">
         Elige la línea a producir con "Iniciar producción": se llenan los datos del producto y abajo
         aparecen los rollos de ese código para que elijas cuál(es) usar. Si otra línea es del mismo modelo,
         color y espesor (solo cambia la medida), dale "+ Producir junto" para registrarlas en la misma producción.
@@ -108,16 +108,15 @@ function PanelSolicitudesPendientes({
               return (
               <Fragment key={s.itemId}>
               <tr
-                className={elegida ? "produccion-fila-resaltada" : undefined}
-                style={elegida ? { fontWeight: 600 } : undefined}
+                className={elegida ? "produccion-fila-resaltada u-seminegrita" : undefined}
               >
-                <td data-etiqueta="Código" style={{ whiteSpace: "nowrap" }}>{codigoParaMostrar(s.codigoInterno)}</td>
+                <td data-etiqueta="Código" className="u-sin-partir">{codigoParaMostrar(s.codigoInterno)}</td>
                 <td>
                   {s.rolloCompleto && <strong>Rollo completo {s.rolloReferencia}: </strong>}
                   {s.descripcion || "—"}
                   <MaterialDeOtraEmpresa linea={s} que="Rollos" />
                 </td>
-                <td data-etiqueta="Pendiente" style={{ whiteSpace: "nowrap" }}>{s.metrosPendientes} m</td>
+                <td data-etiqueta="Pendiente" className="u-sin-partir">{s.metrosPendientes} m</td>
                 <td>
                   {s.rolloCompleto ? (
                     <span className="produccion-vacio">Alistar y mover el rollo (no se produce)</span>
@@ -139,7 +138,7 @@ function PanelSolicitudesPendientes({
                     </button>
                   )}
                   {!s.rolloCompleto && !elegida && completando !== s.itemId && (
-                    <button type="button" className="produccion-boton-secundario" style={{ marginTop: "0.35rem" }}
+                    <button type="button" className="produccion-boton-secundario u-arriba-035"
                       onClick={() => setCompletando(s.itemId)}>
                       Completar con stock
                     </button>
@@ -167,8 +166,8 @@ function PanelSolicitudesPendientes({
       </>)}
       {stockParaAlistar.length > 0 && (
         <>
-          <h3 style={{ margin: "1rem 0 0.25rem" }}>Para alistar con el pedido</h3>
-          <p className="produccion-vacio" style={{ margin: "0 0 0.5rem" }}>
+          <h3 className="solicitudes-subtitulo">Para alistar con el pedido</h3>
+          <p className="produccion-vacio u-solo-abajo-050">
             Productos de stock de esta cotización: sepáralos para el despacho y haz los cortes que digan <strong>CORTAR</strong>.
             {solicitudesPendientes.length === 0 && <> Cuando esté listo, dale "Marcar producción terminada".</>}
           </p>
@@ -177,7 +176,7 @@ function PanelSolicitudesPendientes({
               <li key={l.itemId}>
                 <strong>{l.cantidad}</strong>{" "}
                 {l.cortar && (
-                  <span className="produccion-error" style={{ display: "inline", fontWeight: 700 }}>
+                  <span className="produccion-error solicitudes-faltante">
                     CORTAR{l.medidaCorte ? ` a ${l.medidaCorte} m` : ""}{" "}
                   </span>
                 )}

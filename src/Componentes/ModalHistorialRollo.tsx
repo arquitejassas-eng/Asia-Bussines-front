@@ -52,7 +52,7 @@ function ModalHistorialRollo({
           {rolloParaHistorial.identificadorRollo})
         </h3>
 
-        <div className="rollos-filtros-grid" style={{ marginBottom: "1rem" }}>
+        <div className="rollos-filtros-grid u-abajo-100">
           <div>
             <span className="rollos-texto-ayuda">Empresa (dueña hoy)</span>
             <p>{rolloParaHistorial.empresa ? nombreEmpresa(rolloParaHistorial.empresa) : "—"}</p>
@@ -102,14 +102,14 @@ function ModalHistorialRollo({
         </div>
 
         {ventas.map((m) => (
-          <p key={m.id} className="sincodigo-listo" style={{ margin: "0 0 0.75rem" }}>
+          <p key={m.id} className="sincodigo-listo u-solo-abajo-075">
             <strong>{ventaEntreEmpresas(m)}</strong> este rollo
             {m.cotizacion ? ` con la cotización ${m.cotizacion}` : ""} el {formatearFechaColombia(m.fecha, false)}.
           </p>
         ))}
 
         {!cargandoHistorial && !errorHistorial && (
-          <div style={{ margin: "0 0 0.75rem" }}>
+          <div className="u-solo-abajo-075">
             <strong>Cotizaciones donde se usó este rollo:</strong>{" "}
             {cotizaciones.length === 0 ? "ninguna todavía." : cotizaciones
               .map(([cot, metros]) => `${cot} (${Math.round(metros * 100) / 100} m)`).join(" · ")}

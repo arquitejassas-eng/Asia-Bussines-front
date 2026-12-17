@@ -86,7 +86,7 @@ function PanelNuevoProducto({ bodegas, familias, alCrear }: {
 
   if (!abierto) {
     return (
-      <div style={{ margin: "0 0 1rem" }}>
+      <div className="u-solo-abajo-100">
         <button className="inventario-boton" onClick={() => { setAbierto(true); setListo(""); }}>+ Nuevo producto de stock</button>
       </div>
     );
@@ -132,7 +132,7 @@ function PanelNuevoProducto({ bodegas, familias, alCrear }: {
             <label>m² por caja *</label>
             <input type="number" min="0" step="any" placeholder="Ej. 1.44" value={formulario.metrosPorUnidad}
               onChange={(e) => cambiar("metrosPorUnidad", e.target.value)}
-              style={formulario.metrosPorUnidad ? undefined : { borderColor: "var(--color-error, #c0392b)" }} />
+              className={formulario.metrosPorUnidad ? undefined : "producto-campo-falta"} />
           </div>
         )}
         <div>

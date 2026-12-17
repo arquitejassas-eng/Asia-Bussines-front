@@ -374,7 +374,7 @@ export function ReporteInventarioPorTipo() {
             <input id="rep-buscar" type="text" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Ej. LR30020 o TORNILLO" />
           </div>
         </div>
-        <div style={{ display: "flex", gap: "12px", marginTop: "12px", flexWrap: "wrap" }}>
+        <div className="reportes-acciones">
           {hayFiltros && (
             <button type="button" className="reportes-boton-secundario" onClick={() => { setTipo(""); setEmpresa(""); setBodega(""); setColor(""); setBuscar(""); setFecha(""); }}>
               Limpiar filtros
@@ -401,7 +401,7 @@ export function ReporteInventarioPorTipo() {
           : (esRollos ? filasRollos.length === 0 : filasProductos.length === 0) ? <p className="reportes-vacio">No hay existencias con estos filtros.</p>
           : (
             <>
-              <p className="reportes-texto-ayuda" style={{ marginBottom: "0.75rem" }}>
+              <p className="reportes-texto-ayuda u-abajo-075">
                 {esRollos
                   ? `${filasRollos.length} códigos · ${rollosFiltrados.length} rollos · ${numero.format(totalMetros)} metros · ${numero.format(Math.round(totalKilos))} kg. `
                     + "Solo rollos con material (sin agotados ni lo que viene en camino). Toca un código para ver cada rollo con sus kilos."
@@ -477,7 +477,7 @@ export function ReporteInventarioPorTipo() {
                                         <td className="reportes-num"><strong>{r.kilos_actuales != null ? numero.format(r.kilos_actuales) : "—"}</strong></td>
                                         <td className="reportes-num">{numero.format(r.metros_disponibles)}</td>
                                         <td><span className={`reportes-estado-rollo estado-${r.estado}`}>{ETIQUETAS_ESTADO[r.estado] || r.estado}</span></td>
-                                        <td>{apartadoDelRollo(r) ? <strong style={{ color: "var(--at-terra, #B7451F)" }}>{apartadoDelRollo(r)}</strong> : "Libre"}</td>
+                                        <td>{apartadoDelRollo(r) ? <strong className="reportes-apartado">{apartadoDelRollo(r)}</strong> : "Libre"}</td>
                                         <td>{nombreImportacion(r.importacion)}</td>
                                       </tr>
                                     ))}
@@ -582,12 +582,12 @@ export function ReporteImportaciones() {
   return (
     <section className="reportes-tarjeta">
       <h2>Rollos por importación</h2>
-      <p className="reportes-texto-ayuda" style={{ marginBottom: "0.75rem" }}>
+      <p className="reportes-texto-ayuda u-abajo-075">
         La importación sale del <strong>Lote</strong> que se escoge al subir el Excel en Recepción (ej. "6 IMPORTACION 2026").
         Si un rollo no tiene Lote, se toma del inicio de su referencia (17ABG… = importación 17 de Asia Business).
         Toca una importación para ver sus rollos.
       </p>
-      <div className="reportes-filtros-grid" style={{ marginBottom: "0.75rem" }}>
+      <div className="reportes-filtros-grid u-abajo-075">
         <div>
           <label htmlFor="rep-imp-buscar">Buscar rollo (referencia, código o kilos)</label>
           <input id="rep-imp-buscar" type="text" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Ej. 17ABGLR30020 o 4378" />
@@ -597,7 +597,7 @@ export function ReporteImportaciones() {
           Solo rollos que todavía tienen material
         </label>
       </div>
-      <div style={{ display: "flex", gap: "12px", marginBottom: "1rem", flexWrap: "wrap" }}>
+      <div className="reportes-acciones-abajo">
         <button type="button" className="reportes-boton-secundario" onClick={() => exportar(importaciones, "Importaciones.xlsx")} disabled={importaciones.length === 0}>
           📥 Exportar todas a Excel
         </button>

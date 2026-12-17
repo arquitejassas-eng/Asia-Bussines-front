@@ -68,7 +68,7 @@ function PanelAdminEquivalencias({
 
   return (
     <div className="recepcion-admin-panel">
-      {errorGuardado && <p className="recepcion-error" style={{ flexBasis: "100%" }}>{errorGuardado}</p>}
+      {errorGuardado && <p className="recepcion-error equivalencias-error">{errorGuardado}</p>}
       <div className="recepcion-admin-columna">
         <h4>Colores (RAL → código interno)</h4>
         <p className="recepcion-texto-ayuda">

@@ -114,7 +114,7 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                         <td>
                           {ETIQUETAS_ROL[usr.rol] || usr.rol}
                           {(usr.permisos?.length ?? 0) > 0 && (
-                            <small style={{ display: "block", opacity: 0.75 }}>
+                            <small className="usuarios-nota">
                               + {usr.permisos!.map((p) => PERMISOS[p] || p).join(", ")}
                             </small>
                           )}
@@ -122,7 +122,7 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                         <td>
                           {usr.bodegaId == null ? "—" : bodegasPorId[usr.bodegaId] || usr.bodegaId}
                           {(usr.bodegasExtraIds?.length ?? 0) > 0 && (
-                            <small style={{ display: "block", opacity: 0.75 }}>
+                            <small className="usuarios-nota">
                               + {usr.bodegasExtraIds!.map((id) => bodegasPorId[id] || id).join(", ")}
                             </small>
                           )}
@@ -154,8 +154,8 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
           )}
 
           {/* ================== ADMINISTRAR BODEGAS ================== */}
-          <div className="inventario-header" style={{ marginTop: "2.5rem" }}>
-            <h2 className="inventario-titulo" style={{ fontSize: "1.3rem" }}>Administrar bodegas</h2>
+          <div className="inventario-header u-arriba-250">
+            <h2 className="inventario-titulo usuarios-subtitulo">Administrar bodegas</h2>
             {!almacen.mostrarFormularioBodega && (
               <button className="inventario-boton" onClick={() => almacen.setMostrarFormularioBodega(true)}>
                 + Nueva bodega

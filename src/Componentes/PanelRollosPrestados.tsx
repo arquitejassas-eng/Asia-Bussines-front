@@ -51,7 +51,7 @@ export default function PanelRollosPrestados({ alCambiar }: { alCambiar?: () => 
         </p>
       </header>
       {aviso && <p className="sincodigo-listo" role="status">{aviso}</p>}
-      {error && <p className="sincodigo-error" role="alert" style={{ margin: "0 1.1rem 0.75rem" }}>{error}</p>}
+      {error && <p className="sincodigo-error rollos-prestados-error" role="alert">{error}</p>}
       {rollos.length > 0 && (
         <ul className="sincodigo-lista">
           {rollos.map((r) => (

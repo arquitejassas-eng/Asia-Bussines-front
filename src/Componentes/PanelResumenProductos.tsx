@@ -55,7 +55,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                   {grupo.familia}
                   {esTeja && (grupo.referenciaGrupo ? ` ${grupo.referenciaGrupo}` : " (sin modelo)")}
                   {esConversion && (grupo.descripcion || grupo.calibre) && (
-                    <span style={{ fontWeight: 400 }}>{" — "}{[grupo.descripcion, grupo.calibre].filter(Boolean).join(" ")}</span>
+                    <span className="u-letra-normal">{" — "}{[grupo.descripcion, grupo.calibre].filter(Boolean).join(" ")}</span>
                   )}
                 </span>
                 <span className="resumen-productos-bodegas">
@@ -132,7 +132,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                             <td key={sigla} data-etiqueta={NOMBRE_CORTO_EMPRESA[sigla] ?? sigla}>
                               {m ? (
                                 <>
-                                  <strong style={{ color: m.fisico < 0 ? "#b3261e" : undefined }}>{m.fisico}</strong>
+                                  <strong className={m.fisico < 0 ? "u-rojo" : undefined}>{m.fisico}</strong>
                                   <CeldaApartado reservado={m.reservado} libre={m.libre} unidad="" />
                                 </>
                               ) : "—"}

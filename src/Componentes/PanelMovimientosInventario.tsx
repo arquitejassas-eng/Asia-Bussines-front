@@ -102,7 +102,7 @@ function PanelMovimientosInventario({
 
   return (
     <div>
-      <h1 className="inventario-titulo" style={{ marginBottom: "1.5rem" }}>
+      <h1 className="inventario-titulo u-abajo-150">
         Registrar movimiento
       </h1>
 
@@ -151,14 +151,14 @@ function PanelMovimientosInventario({
 
             {/* Buscador: la bodega tiene cientos de productos, así que no se
                 despliega todo; se escribe parte del código o la descripción. */}
-            <div style={{ position: "relative" }}>
+            <div className="buscador-producto">
               <label>Producto</label>
               {productoSeleccionadoMov ? (
-                <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                <div className="buscador-producto-fila">
                   <input
                     readOnly
                     value={`${productoSeleccionadoMov.codigo} — ${productoSeleccionadoMov.descripcion}${productoSeleccionadoMov.empresa ? ` (${nombreEmpresa(productoSeleccionadoMov.empresa)})` : ""} · stock ${productoSeleccionadoMov.stock}`}
-                    style={{ flex: 1 }}
+                    className="buscador-producto-campo"
                   />
                   <button
                     type="button"
@@ -178,13 +178,9 @@ function PanelMovimientosInventario({
                     autoComplete="off"
                   />
                   {busquedaProducto.trim() && (
-                    <div style={{
-                      position: "absolute", zIndex: 20, left: 0, right: 0, maxHeight: "16rem", overflowY: "auto",
-                      background: "var(--at-surface, #FFFFFF)", border: "1px solid var(--at-border-soft, #EBE2D2)",
-                      borderRadius: 8, boxShadow: "0 6px 18px rgba(37,28,20,0.12)",
-                    }}>
+                    <div className="buscador-producto-lista">
                       {coincidenciasProducto.length === 0 ? (
-                        <p className="inventario-carga-ayuda" style={{ margin: 0, padding: "0.6rem 0.75rem" }}>
+                        <p className="inventario-carga-ayuda buscador-producto-aviso">
                           No hay productos con «{busquedaProducto.trim()}» en esta bodega.
                         </p>
                       ) : coincidenciasProducto.map((p) => (
@@ -192,19 +188,15 @@ function PanelMovimientosInventario({
                           key={p.id}
                           type="button"
                           onClick={() => { actualizarCampoMov("productoId", String(p.id)); setBusquedaProducto(""); }}
-                          style={{
-                            display: "block", width: "100%", textAlign: "left", padding: "0.5rem 0.75rem",
-                            border: "none", borderBottom: "1px solid var(--at-border-soft, #EBE2D2)",
-                            background: "transparent", cursor: "pointer", font: "inherit", color: "inherit",
-                          }}
+                          className="buscador-producto-opcion"
                         >
                           <strong>{p.codigo}</strong> — {p.descripcion}
                           {p.empresa ? ` (${nombreEmpresa(p.empresa)})` : ""}
-                          <span style={{ color: "var(--at-muted, #7C6A56)" }}> · stock {p.stock}</span>
+                          <span className="buscador-producto-detalle"> · stock {p.stock}</span>
                         </button>
                       ))}
                       {coincidenciasProducto.length === LIMITE_COINCIDENCIAS && (
-                        <p className="inventario-carga-ayuda" style={{ margin: 0, padding: "0.5rem 0.75rem" }}>
+                        <p className="inventario-carga-ayuda buscador-producto-nota">
                           Hay más resultados: escribe un poco más para afinar.
                         </p>
                       )}
@@ -274,7 +266,7 @@ function PanelMovimientosInventario({
             {porcelanatoSeleccionadoMov && (
               <div>
                 <label>¿Cómo indicas la cantidad?</label>
-                <div style={{ display: "flex", gap: "0.5rem" }}>
+                <div className="movimientos-acciones">
                   <button
                     type="button"
                     className={`inventario-tipo-boton ${modoCantidadMov === "cajas" ? "inventario-tipo-activo" : ""}`}
@@ -305,7 +297,7 @@ function PanelMovimientosInventario({
                   onChange={(e) => cambiarM2SolicitadosMov(e.target.value)}
                 />
                 {cajasCalculadasMov != null && (
-                  <p className="inventario-carga-ayuda" style={{ margin: "0.4rem 0 0" }}>
+                  <p className="inventario-carga-ayuda u-solo-arriba-040">
                     {m2SolicitadosNum} m² ÷ {m2PorCajaMov} m²/caja = {cajasCalculadasMov} caja
                     {cajasCalculadasMov === 1 ? "" : "s"} (redondeado hacia arriba) — se entregan{" "}
                     <strong>{m2EquivalentesMov} m²</strong> equivalentes. Se descuentan {cajasCalculadasMov} caja
@@ -324,7 +316,7 @@ function PanelMovimientosInventario({
                   onChange={(e) => actualizarCampoMov("cantidad", e.target.value)}
                 />
                 {movRequiereEntero && (
-                  <p className="inventario-carga-ayuda" style={{ margin: "0.4rem 0 0" }}>
+                  <p className="inventario-carga-ayuda u-solo-arriba-040">
                     Familia "{familiaSeleccionadaMov}": solo cantidades enteras ({almacen?.unidadPorFamilia?.[familiaSeleccionadaMov]}).
                   </p>
                 )}

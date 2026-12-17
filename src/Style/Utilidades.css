@@ -1,0 +1,68 @@
+/* Clases de apoyo que usan varias pantallas (márgenes, filas, colores).
+ * Llevan "#root" para que manden sobre el estilo de la pantalla, sin importar
+ * en qué orden cargue el CSS de cada una.
+ * Números: 025 = 0.25rem. "arriba/abajo" = solo ese margen;
+ * "solo-arriba/solo-abajo" = ese margen y los demás en cero. */
+#root .u-rojo { color: #b3261e; }
+#root .u-verde { color: #1b7a3a; }
+#root .u-azul { color: #1b5fa8; }
+#root .u-gris { color: #666; }
+#root .u-seminegrita { font-weight: 600; }
+#root .u-sin-partir { white-space: nowrap; }
+#root .u-fila-completa { grid-column: 1 / -1; }
+#root .u-oculto { display: none; }
+
+#root .u-abajo-0 { margin-bottom: 0; }
+#root .u-abajo-025 { margin-bottom: 0.25rem; }
+#root .u-abajo-040 { margin-bottom: 0.4rem; }
+#root .u-abajo-050 { margin-bottom: 0.5rem; }
+#root .u-abajo-075 { margin-bottom: 0.75rem; }
+#root .u-abajo-100 { margin-bottom: 1rem; }
+#root .u-abajo-110 { margin-bottom: 1.1rem; }
+#root .u-abajo-150 { margin-bottom: 1.5rem; }
+#root .u-ancho-10 { width: 10rem; }
+#root .u-ancho-6 { width: 6rem; }
+#root .u-ancho-8 { width: 8rem; }
+#root .u-arriba-0 { margin-top: 0; }
+#root .u-arriba-015 { margin-top: 0.15rem; }
+#root .u-arriba-025 { margin-top: 0.25rem; }
+#root .u-arriba-035 { margin-top: 0.35rem; }
+#root .u-arriba-050 { margin-top: 0.5rem; }
+#root .u-arriba-060 { margin-top: 0.6rem; }
+#root .u-arriba-075 { margin-top: 0.75rem; }
+#root .u-arriba-085 { margin-top: 0.85rem; }
+#root .u-arriba-100 { margin-top: 1rem; }
+#root .u-arriba-110 { margin-top: 1.1rem; }
+#root .u-arriba-250 { margin-top: 2.5rem; }
+#root .u-bloque { display: block; }
+#root .u-bloque-sin-margen { margin: 0; display: block; }
+#root .u-bloque-sin-margen-ni-partir { margin: 0; display: block; white-space: nowrap; }
+#root .u-boton-archivo { display: inline-flex; cursor: pointer; }
+#root .u-campo-corto { max-width: 320px; margin-bottom: 1rem; }
+#root .u-crece-220 { flex: 1 1 220px; }
+#root .u-crece-240 { flex: 1 1 240px; }
+#root .u-fila-completa-sin-margen { grid-column: 1 / -1; margin: 0; }
+#root .u-fila-flexible { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+#root .u-fila-flexible-centrada { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+#root .u-fila-flexible-centrada-arriba-050 {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+#root .u-letra-normal { font-weight: 400; }
+#root .u-mayuscula-inicial { text-transform: capitalize; }
+#root .u-modal-con-scroll { max-height: calc(100vh - 2rem); overflow-y: auto; }
+#root .u-no-crece { flex: 0 0 auto; }
+#root .u-sin-margen { margin: 0; }
+#root .u-sin-relleno { padding: 0; }
+#root .u-solo-abajo-040 { margin: 0 0 0.4rem; }
+#root .u-solo-abajo-050 { margin: 0 0 0.5rem; }
+#root .u-solo-abajo-075 { margin: 0 0 0.75rem; }
+#root .u-solo-abajo-100 { margin: 0 0 1rem; }
+#root .u-solo-arriba-025 { margin: 0.25rem 0 0; }
+#root .u-solo-arriba-035 { margin: 0.35rem 0 0; }
+#root .u-solo-arriba-040 { margin: 0.4rem 0 0; }
+#root .u-vertical-050 { margin: 0.5rem 0; }
+#root .u-vertical-075 { margin: 0.75rem 0; }

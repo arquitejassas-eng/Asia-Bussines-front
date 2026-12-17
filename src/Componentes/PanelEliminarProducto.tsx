@@ -127,7 +127,7 @@ function PanelEliminarProducto({ bodegas, alEliminar, familias = [] }: {
 
   if (!abierto) {
     return (
-      <div style={{ margin: "0 0 1rem" }}>
+      <div className="u-solo-abajo-100">
         <button className="inventario-boton-cancelar" onClick={() => setAbierto(true)}>Editar o eliminar un producto</button>
       </div>
     );
@@ -153,7 +153,7 @@ function PanelEliminarProducto({ bodegas, alEliminar, familias = [] }: {
             {Object.entries(EMPRESAS).map(([sigla, nombre]) => <option key={sigla} value={sigla}>{nombre}</option>)}
           </select>
         </div>
-        <div style={{ gridColumn: "1 / -1" }}>
+        <div className="u-fila-completa">
           <label>Descripción *</label>
           <input value={edicion.descripcion} onChange={(e) => setEdicion({ ...edicion, descripcion: e.target.value })} />
         </div>

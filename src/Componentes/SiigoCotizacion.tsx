@@ -202,10 +202,10 @@ export function CamposSiigoLinea({
     </label>
   );
   if (incluida) {
-    return <div className="siigo-linea" style={{ gridColumn: "1 / -1" }}>{casilla}</div>;
+    return <div className="siigo-linea u-fila-completa">{casilla}</div>;
   }
   return (
-    <div className="siigo-linea" style={{ gridColumn: "1 / -1" }}>
+    <div className="siigo-linea u-fila-completa">
       {casilla}
       <div className="siigo-linea-campo siigo-linea-producto">
         <label htmlFor={`siigo-producto-${indice}`}>Producto en Siigo *</label>

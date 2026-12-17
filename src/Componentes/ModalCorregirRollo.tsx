@@ -48,9 +48,8 @@ export default function ModalCorregirRollo({ rollo, alCerrar, alGuardar }: {
 
   return (
     <div className="rollos-modal-fondo" onClick={alCerrar}>
-      <form className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="corregir-rollo-titulo"
-        onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate
-        style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+      <form className="rollos-modal u-modal-con-scroll" role="dialog" aria-modal="true" aria-labelledby="corregir-rollo-titulo"
+        onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate>
         <h3 id="corregir-rollo-titulo">Corregir rollo {rollo.identificadorRollo}</h3>
         <label>
           Referencia

@@ -71,7 +71,7 @@ function PanelProductosInventario({
       <div className="inventario-header">
         <h1 className="inventario-titulo">Productos</h1>
         {!mostrarFormularioProducto && (
-          <div style={{ display: "flex", gap: "0.6rem" }}>
+          <div className="productos-acciones">
             <button
               className="inventario-boton-cancelar"
               onClick={() => setMostrarAdminUnidades((actual) => !actual)}
@@ -220,7 +220,7 @@ function PanelProductosInventario({
             )}
           </div>
           {almacen?.decimalesPorFamilia?.[formularioProducto.familia] === false && (
-            <p className="inventario-carga-ayuda" style={{ marginTop: "0.5rem" }}>
+            <p className="inventario-carga-ayuda u-arriba-050">
               La familia "{formularioProducto.familia}" se mide en {almacen?.unidadPorFamilia?.[formularioProducto.familia]} — solo se aceptan cantidades enteras.
             </p>
           )}
@@ -251,7 +251,7 @@ function PanelProductosInventario({
           <p className="inventario-cargando">Cargando productos...</p>
         ) : gruposPorFamilia.length === 0 ? (
           <div className="inventario-tabla-contenedor">
-            <p className="inventario-vacio" style={{ padding: "1.5rem" }}>
+            <p className="inventario-vacio productos-vacio">
               {busquedaProducto
                 ? "No se encontraron productos que coincidan con la búsqueda."
                 : "No hay productos registrados."}
@@ -310,7 +310,7 @@ function PanelProductosInventario({
                       {grupo.familia}
                       {esTeja && (grupo.referenciaGrupo ? ` ${grupo.referenciaGrupo}` : " (sin modelo)")}
                       {esConversion && (grupo.descripcion || grupo.calibre) && (
-                        <span style={{ fontWeight: 400 }}>
+                        <span className="u-letra-normal">
                           {" — "}
                           {[grupo.descripcion, grupo.calibre].filter(Boolean).join(" ")}
                         </span>
@@ -405,11 +405,11 @@ function PanelProductosInventario({
                             )}
                             <td>{fila.entrada}</td>
                             {siglas.map((sigla) => (
-                              <td key={sigla} style={{ color: fila.porEmpresa[sigla] < 0 ? "#b3261e" : undefined }}>
+                              <td key={sigla} className={fila.porEmpresa[sigla] < 0 ? "u-rojo" : undefined}>
                                 {sigla in fila.porEmpresa ? fila.porEmpresa[sigla] : "—"}
                               </td>
                             ))}
-                            <td style={{ color: fila.total < 0 ? "#b3261e" : undefined }}><strong>{fila.total}</strong></td>
+                            <td className={fila.total < 0 ? "u-rojo" : undefined}><strong>{fila.total}</strong></td>
                             <td>
                               {esConversion
                                 ? (p.metrosPorUnidad != null ? Math.round(fila.total * p.metrosPorUnidad * 100) / 100 : "—")
@@ -418,7 +418,7 @@ function PanelProductosInventario({
                             <td className="inventario-acciones">
                               {eligiendo ? (
                                 <>
-                                  <span className="rollos-texto-ayuda" style={{ margin: 0 }}>
+                                  <span className="rollos-texto-ayuda u-sin-margen">
                                     {eligiendo === "anadir" ? "Añadir a" : "Editar"}:
                                   </span>
                                   {fila.productos.map((prod) => (

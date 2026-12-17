@@ -140,8 +140,7 @@ function PanelAgrupacionRollos({
                       <td>
                         <input
                           type="number" min="0" step="any"
-                          className="rollos-input-familia"
-                          style={{ maxWidth: 90 }}
+                          className="rollos-input-familia agrupacion-familia-campo"
                           defaultValue={rollo.anchoMaterial}
                           title="Ancho físico del rollo — normalmente 122 m. Solo lo usa Producción de Caballetes (ancho ÷ 3 = ancho de cada sección)."
                           onBlur={(e) => {
@@ -164,7 +163,7 @@ function PanelAgrupacionRollos({
                           {ESTADOS_ROLLO[rollo.estado]}
                         </span>
                       </td>
-                      <td style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                      <td className="agrupacion-acciones">
                         <button
                           className="rollos-boton-consumo"
                           disabled={rollo.estado === "agotado"}

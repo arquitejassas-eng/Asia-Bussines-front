@@ -27,13 +27,13 @@ function PanelCargaMasivaProductos({
 }) {
   return (
     <div>
-      <h1 className="inventario-titulo" style={{ marginBottom: "1.5rem" }}>
+      <h1 className="inventario-titulo u-abajo-150">
         Carga masiva de productos
       </h1>
 
       {pasoCarga === "carga" && (
         <div className="inventario-form">
-          <label className="inventario-boton" style={{ display: "inline-flex", cursor: "pointer" }}>
+          <label className="inventario-boton u-boton-archivo">
             {procesandoArchivoCarga ? "Procesando..." : "Seleccionar archivo Excel"}
             <input
               type="file"
@@ -54,7 +54,7 @@ function PanelCargaMasivaProductos({
           </h2>
 
           {hojasDisponiblesCarga.length > 1 && (
-            <div className="inventario-mapeo-campo" style={{ maxWidth: 320, marginBottom: "1rem" }}>
+            <div className="inventario-mapeo-campo u-campo-corto">
               <label>Hoja del Excel</label>
               <select
                 value={hojaActualCarga}

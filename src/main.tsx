@@ -4,6 +4,8 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { recargarPorVersionNueva } from './Utils/nuevaVersion'
 import './Style/global.css'
+import './Style/Detalles.css'
+import './Style/Utilidades.css'
 
 // Vite avisa con este evento cuando no puede precargar un archivo de una
 // pantalla (ej. el CSS) porque la pestaña quedó con una versión vieja. Si

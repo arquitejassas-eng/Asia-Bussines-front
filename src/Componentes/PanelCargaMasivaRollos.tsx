@@ -30,7 +30,7 @@ function PanelCargaMasivaRollos({
 
   return (
     <section className="rollos-tarjeta">
-      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+      <div className="carga-rollos-cabecera">
         <button
           className="rollos-boton-secundario"
           onClick={() => {
@@ -46,11 +46,11 @@ function PanelCargaMasivaRollos({
       </div>
 
       {mostrarCarga && (
-        <div style={{ marginTop: "1.1rem" }}>
+        <div className="u-arriba-110">
 
           {pasoCargaRollos === "carga" && (
             <>
-              <label className="rollos-boton-primario" style={{ display: "inline-flex", cursor: "pointer" }}>
+              <label className="rollos-boton-primario u-boton-archivo">
                 {procesandoArchivoCargaRollos ? "Procesando..." : "Seleccionar archivo Excel"}
                 <input
                   type="file"
@@ -69,7 +69,7 @@ function PanelCargaMasivaRollos({
               <h3>Verifica las columnas de "{nombreArchivoCargaRollos}"</h3>
 
               {hojasDisponiblesCargaRollos.length > 1 && (
-                <div className="rollos-mapeo-campo" style={{ maxWidth: 320, marginBottom: "1rem" }}>
+                <div className="rollos-mapeo-campo u-campo-corto">
                   <label>Hoja del Excel</label>
                   <select
                     value={hojaActualCargaRollos}
@@ -111,7 +111,7 @@ function PanelCargaMasivaRollos({
               )}
               {errorConfirmacionCargaRollos && <p className="rollos-error">{errorConfirmacionCargaRollos}</p>}
 
-              <div className="rollos-modal-acciones" style={{ marginTop: "1.1rem" }}>
+              <div className="rollos-modal-acciones u-arriba-110">
                 <button className="rollos-boton-secundario" onClick={reiniciarCargaRollos}>
                   Cancelar
                 </button>
@@ -201,7 +201,7 @@ function PanelCargaMasivaRollos({
                 </>
               )}
 
-              <div className="rollos-modal-acciones" style={{ marginTop: "1.1rem" }}>
+              <div className="rollos-modal-acciones u-arriba-110">
                 <button className="rollos-boton-primario" onClick={reiniciarCargaRollos}>
                   Cargar otro archivo
                 </button>

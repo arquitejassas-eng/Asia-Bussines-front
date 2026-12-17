@@ -56,8 +56,8 @@ export default function ModalDevolverATercero({ prestamo, nombreBodega, alCerrar
 
   return (
     <div className="rollos-modal-fondo" onClick={alCerrar}>
-      <div className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="devolver-tercero-titulo"
-        onClick={(e) => e.stopPropagation()} style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+      <div className="rollos-modal u-modal-con-scroll" role="dialog" aria-modal="true" aria-labelledby="devolver-tercero-titulo"
+        onClick={(e) => e.stopPropagation()}>
         <h3 id="devolver-tercero-titulo">Devolverle a {prestamo.prestador}</h3>
         <p className="rollos-texto-ayuda">
           Nos prestó el rollo <strong>{prestamo.referencia_rollo}</strong> ({prestamo.codigo})

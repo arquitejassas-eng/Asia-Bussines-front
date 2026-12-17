@@ -73,22 +73,22 @@ export default function ElegirRolloCompleto({ rollos, rolloId, rolloResumen, ocu
         placeholder={sinBodega ? "Elige primero la bodega" : "Buscar rollo: referencia, código, kilos o metros (ej. 4484 1810)"}
         disabled={sinBodega} value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
       />
-      {rollos === "cargando" && <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>Cargando rollos...</p>}
+      {rollos === "cargando" && <p className="inventario-carga-ayuda u-solo-arriba-025">Cargando rollos...</p>}
       {rollos === "error" && (
-        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+        <p className="inventario-error u-solo-arriba-025">
           No se pudieron cargar los rollos. <button type="button" className="apartados-limpiar" onClick={alReintentar}>Reintentar</button>
         </p>
       )}
       {Array.isArray(rollos) && !termino && (
-        <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>
+        <p className="inventario-carga-ayuda u-solo-arriba-025">
           {libres.length} rollo{libres.length === 1 ? "" : "s"} libres en esta bodega. Escribe para buscar.
         </p>
       )}
       {termino && Array.isArray(rollos) && encontrados.length === 0 && (
-        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>Ningún rollo libre coincide en esta bodega.</p>
+        <p className="inventario-error u-solo-arriba-025">Ningún rollo libre coincide en esta bodega.</p>
       )}
       {encontrados.length > 0 && (
-        <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>
+        <p className="inventario-carga-ayuda u-solo-arriba-025">
           {encontrados.length} rollo{encontrados.length === 1 ? "" : "s"}{encontrados.length > 1 ? ", del más liviano al más pesado" : ""}{encontrados.length > 4 ? " (desliza la lista para ver todos)" : ""}
         </p>
       )}

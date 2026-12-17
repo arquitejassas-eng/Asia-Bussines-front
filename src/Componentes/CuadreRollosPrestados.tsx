@@ -15,17 +15,17 @@ export type FilaCuadre = {
   direccion?: string; empresa_nuestra?: string;
 };
 
-export const ESTADO: Record<string, { texto: string; color: string }> = {
-  pendiente: { texto: "Sin devolver", color: "#8a5a00" },
-  por_recoger: { texto: "Por recoger (falta la Salida)", color: "#8a5a00" },
-  cancelada: { texto: "Cotización cancelada", color: "#666" },
-  cerrado: { texto: "Cerrado", color: "#666" },
-  sin_kilos: { texto: "Devuelto (sin kilos para comparar)", color: "#666" },
-  cuadrado: { texto: "Cuadrado", color: "#1b7a3a" },
-  por_pagar: { texto: "Les debemos (por pagar)", color: "#b3261e" },
-  pagado: { texto: "Pagado", color: "#1b7a3a" },
-  por_facturar: { texto: "Por facturar", color: "#b3261e" },
-  facturado: { texto: "Facturado", color: "#1b7a3a" },
+export const ESTADO: Record<string, { texto: string }> = {
+  pendiente: { texto: "Sin devolver" },
+  por_recoger: { texto: "Por recoger (falta la Salida)" },
+  cancelada: { texto: "Cotización cancelada" },
+  cerrado: { texto: "Cerrado" },
+  sin_kilos: { texto: "Devuelto (sin kilos para comparar)" },
+  cuadrado: { texto: "Cuadrado" },
+  por_pagar: { texto: "Les debemos (por pagar)" },
+  pagado: { texto: "Pagado" },
+  por_facturar: { texto: "Por facturar" },
+  facturado: { texto: "Facturado" },
 };
 // Pendientes: sin devolver, por recoger o devueltos con kilos de menos sin facturar.
 // Lo demás (cuadrado, facturado, de más, cerrado) ya está saldado.
@@ -100,7 +100,7 @@ export default function CuadreRollosPrestados({ nombreBodega, recargar, vista, a
   return (
     <>
       <div className="prestamos-seccion-fila">
-        <div className="prestamos-seccion-cabeza" style={{ margin: 0 }}>
+        <div className="prestamos-seccion-cabeza u-sin-margen">
           <h2 className="inventario-form-subtitulo">Rollos prestados con empresas de afuera</h2>
           <p>
             {vista === "saldados"
@@ -108,7 +108,7 @@ export default function CuadreRollosPrestados({ nombreBodega, recargar, vista, a
               : "Los que les prestamos y los que nos prestaron: kilos prestados contra los devueltos. La diferencia se factura o se paga."}
           </p>
         </div>
-        <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}>
+        <div className="cuadre-filtros">
           {vista === "pendientes" && <label className="apartados-check">
             <input type="checkbox" checked={soloPorFacturar} onChange={(e) => { setSoloPorFacturar(e.target.checked); setPagina(1); }} /> Solo por facturar o pagar
           </label>}
@@ -138,7 +138,7 @@ export default function CuadreRollosPrestados({ nombreBodega, recargar, vista, a
             </thead>
             <tbody>
               {deLaPagina.map((f) => {
-                const estado = ESTADO[f.estado] || { texto: f.estado, color: "#666" };
+                const estado = ESTADO[f.estado] || { texto: f.estado };
                 const conFactura = ["por_facturar", "facturado", "por_pagar", "pagado"].includes(f.estado);
                 const tono = ["cuadrado", "pagado", "facturado"].includes(f.estado) ? "ok"
                   : ["por_facturar", "por_pagar"].includes(f.estado) ? "alerta"
@@ -159,7 +159,7 @@ export default function CuadreRollosPrestados({ nombreBodega, recargar, vista, a
                     </td>
                     <td>
                       {f.diferencia == null ? "—" : (
-                        <strong style={{ color: f.diferencia >= 1 ? "#b3261e" : f.diferencia <= -1 ? "#1b5fa8" : undefined, whiteSpace: "nowrap" }}>
+                        <strong className={`u-sin-partir${f.diferencia >= 1 ? " u-rojo" : f.diferencia <= -1 ? " u-azul" : ""}`}>
                           {f.diferencia >= 1 ? `Nos deben ${kg(f.diferencia)}` : f.diferencia <= -1 ? `Les debemos ${kg(-f.diferencia)}` : "Cuadra"}
                         </strong>
                       )}
@@ -167,8 +167,8 @@ export default function CuadreRollosPrestados({ nombreBodega, recargar, vista, a
                     <td className="prestamos-estado-celda">
                       <span className={`prestamos-estado prestamos-estado-${tono}`}>{estado.texto}</span>
                       {conFactura && (
-                        <span style={{ display: "flex", gap: "0.35rem", marginTop: "0.35rem" }}>
-                          <input style={{ width: "8rem" }} placeholder="N.º factura" aria-label="Número de factura" maxLength={60}
+                        <span className="cuadre-factura">
+                          <input className="u-ancho-8" placeholder="N.º factura" aria-label="Número de factura" maxLength={60}
                             value={facturas[f.id] ?? f.factura} onChange={(e) => setFacturas((a) => ({ ...a, [f.id]: e.target.value }))} />
                           {(facturas[f.id] ?? f.factura) !== f.factura && (
                             <button type="button" className="apartados-limpiar" onClick={() => guardarFactura(f)}>Guardar</button>

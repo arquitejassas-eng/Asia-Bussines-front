@@ -39,7 +39,7 @@ function ModalIngresoRollo({
                   }}
                 />
                 {estadoClasificacionRollo === "faltante" && (
-                  <p className="rollos-error" style={{ margin: "0.35rem 0 0" }}>
+                  <p className="rollos-error u-solo-arriba-035">
                     Este código no está en la tabla de equivalencias ni coincide con ningún rollo tuyo —
                     no se puede guardar así. Ve a Recepción y Verificación → Administrar tablas de
                     equivalencias y agrega su color antes de continuar.
@@ -211,7 +211,7 @@ function ModalIngresoRollo({
               ))}
             </div>
             {formularioRollo.prestado === "si" && (
-              <div className="rollos-mapeo-campo" style={{ marginTop: "0.6rem" }}>
+              <div className="rollos-mapeo-campo u-arriba-060">
                 <label htmlFor="rollo-prestador">¿Quién lo prestó? *</label>
                 <input id="rollo-prestador" list="rollo-prestador-opciones" maxLength={150}
                   placeholder="Empresa o persona (ej. Aceros XYZ)" value={formularioRollo.prestador}

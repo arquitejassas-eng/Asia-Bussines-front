@@ -35,7 +35,7 @@ function PanelProduccionConfirmada({ produccionConfirmada, iniciarNuevoRegistro 
       </ul>
 
       {esCodigoDeMaquila(produccionConfirmada.codigoClasificacion) && produccionConfirmada.observaciones && (
-        <p style={{ whiteSpace: "pre-line" }}>{produccionConfirmada.observaciones}</p>
+        <p className="produccion-confirmada-nota">{produccionConfirmada.observaciones}</p>
       )}
 
       {produccionConfirmada.metrosExcedente > 0 && (
@@ -77,7 +77,7 @@ function PanelProduccionConfirmada({ produccionConfirmada, iniciarNuevoRegistro 
                         : "—"}
                     </td>
                     <td>{s.stock} unidad{s.stock === 1 ? "" : "es"}</td>
-                    <td style={{ textTransform: "capitalize" }}>{s.calidad}</td>
+                    <td className="u-mayuscula-inicial">{s.calidad}</td>
                     <td>{s.motivoSegunda || "—"}</td>
                   </tr>
                 ))}

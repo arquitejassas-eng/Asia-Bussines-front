@@ -116,7 +116,7 @@ export default function PanelBuscarRollos({ bodegas, empresa, setEmpresa, conHis
         <p className="inventario-cargando">Cargando rollos...</p>
       ) : !hayFiltro ? null : (
         <>
-          <p className="inventario-carga-ayuda" style={{ margin: "0 0 0.5rem" }}>
+          <p className="inventario-carga-ayuda u-solo-abajo-050">
             {filtrados.length} rollo{filtrados.length === 1 ? "" : "s"} · {totalMetros.toLocaleString("es-CO")} m disponibles
           </p>
           {filtrados.length > 0 && (

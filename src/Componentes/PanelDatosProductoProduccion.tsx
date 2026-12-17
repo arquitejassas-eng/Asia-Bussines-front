@@ -38,7 +38,7 @@ function PanelDatosProductoProduccion({
     <section className="produccion-tarjeta">
       <h2>1. Datos del producto fabricado</h2>
 
-      <div className="produccion-tipos" style={{ marginBottom: "1.1rem" }}>
+      <div className="produccion-tipos u-abajo-110">
         <button
           type="button"
           className={`produccion-tipo-boton ${tipoProducto === "teja" ? "produccion-tipo-activo" : ""}`}
@@ -225,7 +225,7 @@ function PanelDatosProductoProduccion({
       </div>
 
       {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && infoCorte && (
-        <p className="produccion-resumen" style={{ marginTop: "1rem" }}>
+        <p className="produccion-resumen u-arriba-100">
           <strong>{infoCorte.cortes}</strong> corte{infoCorte.cortes === 1 ? "" : "s"} ×{" "}
           {infoCorte.secciones} = <strong>{infoCorte.producidoFisico}</strong>{" "}
           {NOMBRE_POR_TIPO_PRODUCTO[tipoProducto]}s producidos —{" "}
@@ -242,7 +242,7 @@ function PanelDatosProductoProduccion({
       )}
 
       {SECCIONES_POR_TIPO_PRODUCTO[tipoProducto] && rollosDisponibles.length > 0 && (
-        <p className="produccion-texto-ayuda" style={{ marginTop: "0.5rem" }}>
+        <p className="produccion-texto-ayuda u-arriba-050">
           Ancho del rollo {codigoBusqueda}: <strong>{rollosDisponibles[0].anchoMaterial} m</strong> ÷{" "}
           {infoCorte?.secciones ?? SECCIONES_POR_TIPO_PRODUCTO[tipoProducto]} ={" "}
           <strong>{infoCorte?.secciones && rollosDisponibles[0].anchoMaterial != null

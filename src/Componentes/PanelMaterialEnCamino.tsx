@@ -23,9 +23,9 @@ const sePuedeEnviar = (r: RolloEnCamino, abierto: boolean) =>
   r.llego ? Boolean(r.rollo_inventario_id) && !r.estado_envio : abierto;
 
 function EnviadoA({ r }: { r: RolloEnCamino }) {
-  if (r.estado_envio === "recibido") return <span style={{ color: "#1b7a3a" }}>✓ En {r.destino}</span>;
+  if (r.estado_envio === "recibido") return <span className="u-verde">✓ En {r.destino}</span>;
   if (r.estado_envio === "pendiente_confirmacion") {
-    return <span style={{ color: "#B8720A" }}>→ {r.destino} <small>(falta que lo reciban)</small></span>;
+    return <span className="material-camino-por-recibir">→ {r.destino} <small>(falta que lo reciban)</small></span>;
   }
   if (r.rollo_inventario_id) return <span className="recepcion-texto-secundario">Por repartir</span>;
   return <span className="recepcion-texto-secundario">—</span>;
@@ -106,7 +106,7 @@ export default function PanelMaterialEnCamino({ puedeGestionar, recargar }: { pu
           : "Admin Inventario marca los rollos a medida que llegan."}
       </p>
       {puedeGestionar && (
-        <label style={{ display: "inline-flex", gap: "0.35rem", alignItems: "center", margin: "0 0 0.5rem" }}>
+        <label className="material-camino-casilla">
           <input type="checkbox" checked={verCerrados} onChange={(e) => setVerCerrados(e.target.checked)} /> Ver también los checklists cerrados
         </label>
       )}
@@ -154,7 +154,7 @@ export default function PanelMaterialEnCamino({ puedeGestionar, recargar }: { pu
                     {enviados > 0 && <div className="recepcion-texto-secundario">{enviados} enviados a bodegas</div>}
                     {!estaAbierto && <div className="recepcion-texto-secundario">Cerrado</div>}
                     {puedeGestionar && cg.rollos_ya_con_ingreso > 0 && (
-                      <div className="recepcion-error" style={{ margin: 0 }}>
+                      <div className="recepcion-error u-sin-margen">
                         {cg.rollos_ya_con_ingreso} ya tienen ingreso en Recepción: márcalos como llegados.
                       </div>
                     )}

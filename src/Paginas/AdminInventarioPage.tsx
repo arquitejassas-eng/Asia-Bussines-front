@@ -47,9 +47,9 @@ function CeldaEmpresa({ metros }: { metros?: { fisico: number; reservado: number
   if (!metros) return <td className="rollos-texto-ayuda">—</td>;
   return (
     <td>
-      <strong style={{ color: metros.libre < 0 ? "#b3261e" : undefined }}>{metros.libre} m</strong>
+      <strong className={metros.libre < 0 ? "u-rojo" : undefined}>{metros.libre} m</strong>
       {metros.reservado > 0 && (
-        <span className="rollos-texto-ayuda" style={{ margin: 0, display: "block" }}>
+        <span className="rollos-texto-ayuda u-bloque-sin-margen">
           Físico {metros.fisico} m<br />Apartado {metros.reservado} m
         </span>
       )}
@@ -330,7 +330,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                             <input
                               type="number" min="0" max={p.stock}
                               step={almacen?.decimalesPorFamilia?.[p.familia] === false ? "1" : "any"}
-                              style={{ width: "6rem" }}
+                              className="u-ancho-6"
                               value={c.formularioEnvio.itemsProducto.find((it) => it.codigo === p.codigo && it.empresa === (p.empresa || ""))?.cantidad || ""}
                               onChange={(e) => c.actualizarCantidadProductoEnvio(p.codigo, p.empresa || "", e.target.value)}
                             />
@@ -373,9 +373,9 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
               <PanelProductosSinCodigo productos={almacen?.productosSinCodigo || []}
                 alCambiar={() => Promise.all([almacen?.refrescarProductosSinCodigo(), c.cargarComparativo(true)]).then(() => undefined)} />
               <PanelRollosPrestados alCambiar={() => c.cargarComparativo(true)} />
-              {avisoPedido && <p className="sincodigo-listo" role="status" style={{ margin: "0 0 1rem" }}>{avisoPedido}</p>}
+              {avisoPedido && <p className="sincodigo-listo u-solo-abajo-100" role="status">{avisoPedido}</p>}
               {salida.avisoSalidaExterna && (
-                <p className="sincodigo-listo" role="status" style={{ margin: "0 0 1rem" }}>{salida.avisoSalidaExterna}</p>
+                <p className="sincodigo-listo u-solo-abajo-100" role="status">{salida.avisoSalidaExterna}</p>
               )}
               {productoAPedir && (
                 <ModalPedirProducto producto={productoAPedir} bodegas={bodegas} alCerrar={() => setProductoAPedir(null)}
@@ -421,16 +421,16 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                 <p className="inventario-cargando">Cargando...</p>
               ) : (
                 <>
-                  <div className="inventario-buscador" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                  <div className="inventario-buscador u-fila-flexible-centrada">
                     <input
                       type="text"
                       placeholder="Buscar por código o descripción..."
                       value={c.busquedaResumenRollos}
                       onChange={(e) => c.buscarResumenRollos(e.target.value)}
-                      style={{ flex: "1 1 240px" }}
+                      className="u-crece-240"
                     />
                     <select aria-label="Filtrar por color" value={c.colorResumenRollos}
-                      onChange={(e) => c.filtrarColorResumenRollos(e.target.value)} style={{ flex: "0 0 auto" }}>
+                      onChange={(e) => c.filtrarColorResumenRollos(e.target.value)} className="u-no-crece">
                       <option value="">Todos los colores</option>
                       {c.coloresResumenRollos.map((color) => <option key={color} value={color}>{color.charAt(0).toUpperCase() + color.slice(1)}</option>)}
                       <option value={SIN_COLOR}>Sin color</option>
@@ -467,8 +467,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                   <td>
                                     <button
                                       type="button"
-                                      className="rollos-boton-secundario"
-                                      style={{ padding: "0.3rem 0.6rem" }}
+                                      className="rollos-boton-secundario admin-inv-boton-corto"
                                       onClick={() => c.alternarExpandirCodigoRollo(f.codigo)}
                                       title="Ver cada rollo individual y su peso"
                                     >
@@ -500,7 +499,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                       <td key={b.id}>
                                         {f.porBodega[b.id] ?? 0} m
                                         <br />
-                                        <span className="rollos-texto-ayuda" style={{ margin: 0 }}>
+                                        <span className="rollos-texto-ayuda u-sin-margen">
                                           {cant} rollo{cant === 1 ? "" : "s"}
                                         </span>
                                         <CeldaApartado reservado={f.reservadoPorBodega[b.id]} libre={f.librePorBodega[b.id]} unidad=" m" />
@@ -510,7 +509,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                   <td>
                                     <strong>{f.total} m</strong>
                                     <br />
-                                    <span className="rollos-texto-ayuda" style={{ margin: 0 }}>
+                                    <span className="rollos-texto-ayuda u-sin-margen">
                                       {f.cantidadTotal} rollo{f.cantidadTotal === 1 ? "" : "s"}
                                     </span>
                                     <CeldaApartado reservado={f.reservadoTotal} libre={f.libreTotal} unidad=" m" />
@@ -522,8 +521,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                       <>
                                         <br />
                                         <span
-                                          className="rollos-texto-ayuda"
-                                          style={{ margin: 0 }}
+                                          className="rollos-texto-ayuda u-sin-margen"
                                           title="El calibre de estos rollos no está en la tabla de equivalencias de espesor (metros por tonelada), así que no se puede calcular su peso."
                                         >
                                           no incluye {f.rollosSinPesoActual} rollo{f.rollosSinPesoActual === 1 ? "" : "s"}:
@@ -535,11 +533,11 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                                 </tr>
                                 {expandido && (
                                   <tr>
-                                    <td colSpan={bodegas.length + (c.empresaResumen ? 7 : 9)} style={{ padding: 0 }}>
+                                    <td colSpan={bodegas.length + (c.empresaResumen ? 7 : 9)} className="u-sin-relleno">
                                       {c.cargandoRollosExpandido ? (
                                         <p className="inventario-cargando">Cargando rollos...</p>
                                       ) : (
-                                        <table className="rollos-tabla rollos-del-codigo" style={{ margin: "0.5rem 0" }}>
+                                        <table className="rollos-tabla rollos-del-codigo u-vertical-050">
                                           <thead>
                                             <tr>
                                               <th>Bodega</th>
@@ -655,7 +653,7 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                     />
                   )}
                   {c.comparativo.rollosSinPesoActualTotal > 0 && (
-                    <p className="inventario-carga-ayuda" style={{ marginTop: "0.25rem" }}>
+                    <p className="inventario-carga-ayuda u-arriba-025">
                       ⚠ {c.comparativo.rollosSinPesoActualTotal} rollo{c.comparativo.rollosSinPesoActualTotal === 1 ? "" : "s"} no
                       {c.comparativo.rollosSinPesoActualTotal === 1 ? " está incluido" : " están incluidos"} en estos totales de peso
                       porque {c.comparativo.calibresSinEquivalencia.length === 1 ? "su calibre no está" : "sus calibres no están"} en
@@ -765,12 +763,12 @@ function ContenidoEnvio({ items }: { items: ItemEnvio[] }) {
   }
   const productos = items.filter((i) => i.rolloId == null);
   return (
-    <div style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>
+    <div className="admin-inv-detalle">
       {[...grupos.entries()].map(([material, refs]) => (
         <div key={material}>
           <strong>{material}</strong> · {refs.length} rollo{refs.length === 1 ? "" : "s"}
           {abierto && refs.some(Boolean) && (
-            <div style={{ color: "#7c6a56", fontSize: "0.76rem", margin: "0.1rem 0 0.3rem" }}>{refs.filter(Boolean).join(" · ")}</div>
+            <div className="admin-inv-detalle-nota">{refs.filter(Boolean).join(" · ")}</div>
           )}
         </div>
       ))}
@@ -779,7 +777,7 @@ function ContenidoEnvio({ items }: { items: ItemEnvio[] }) {
       ))}
       {grupos.size > 0 && (
         <button type="button" onClick={() => setAbierto((v) => !v)}
-          style={{ background: "none", border: "none", padding: 0, color: "#9a4a1f", cursor: "pointer", fontSize: "0.76rem", textDecoration: "underline" }}>
+          className="admin-inv-detalle-enlace">
           {abierto ? "Ocultar rollos ▲" : "Ver rollos ▼"}
         </button>
       )}

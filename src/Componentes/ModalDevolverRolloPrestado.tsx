@@ -44,9 +44,8 @@ export default function ModalDevolverRolloPrestado({ prestamo, alCerrar, alGuard
 
   return (
     <div className="rollos-modal-fondo" onClick={alCerrar}>
-      <form className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="devolver-rollo-titulo"
-        onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate
-        style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+      <form className="rollos-modal u-modal-con-scroll" role="dialog" aria-modal="true" aria-labelledby="devolver-rollo-titulo"
+        onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate>
         <h3 id="devolver-rollo-titulo">¿Con qué rollo pagaron el {prestamo.referencia_rollo}?</h3>
         <p className="rollos-texto-ayuda">
           Se le prestó a <strong>{prestamo.prestador}</strong>: {prestamo.cantidad} m de {prestamo.codigo}

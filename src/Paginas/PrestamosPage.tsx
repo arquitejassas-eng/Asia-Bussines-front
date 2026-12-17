@@ -387,7 +387,7 @@ function PrestamosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           {mostrarPrestar && (
             <form className="inventario-form" onSubmit={prestar} noValidate>
               <h2 className="inventario-form-subtitulo">Prestar a una empresa externa</h2>
-              <div className="rollo-prestado-opciones" role="radiogroup" aria-label="¿Qué prestas?" style={{ marginBottom: "0.75rem" }}>
+              <div className="rollo-prestado-opciones u-abajo-075" role="radiogroup" aria-label="¿Qué prestas?">
                 {([["cotizacion", "Desde una cotización"], ["producto", "Producto (ej. caballetes)"], ["rollo", "Rollo completo"]] as const).map(([valor, texto]) => (
                   <label key={valor} className={prestarQue === valor ? "rollo-prestado-activo" : ""}>
                     <input type="radio" name="prestar-que" value={valor} checked={prestarQue === valor}
@@ -405,20 +405,20 @@ function PrestamosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   </div>
                 )}
                 {prestarQue === "cotizacion" && vistaCotizacion && (
-                  <div style={{ gridColumn: "1 / -1" }} role="status">
+                  <div className="u-fila-completa" role="status">
                     {vistaCotizacion === "buscando" ? <p className="inventario-carga-ayuda">Buscando la cotización...</p>
                       : typeof vistaCotizacion === "string" ? <p className="inventario-error">{vistaCotizacion}</p>
                       : (
                         <>
-                          <p className="inventario-carga-ayuda" style={{ marginBottom: "0.4rem" }}>
+                          <p className="inventario-carga-ayuda u-abajo-040">
                             <strong>Queda como préstamo</strong> (cotización {vistaCotizacion.numero_cotizacion}
                             {vistaCotizacion.cliente ? `, ${vistaCotizacion.cliente}` : ""}):
                           </p>
-                          <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
+                          <ul className="prestamos-lista">
                             {vistaCotizacion.lineas.map((l, i) => (
                               <li key={i}>
                                 <strong>{l.unidad === "m" ? `${l.cantidad} m de ${l.codigo}` : `${l.cantidad} × ${l.codigo}`}</strong> {l.descripcion} · {l.bodega}
-                                {!l.salio && <span style={{ color: "#b3261e" }}> (todavía no ha salido)</span>}
+                                {!l.salio && <span className="u-rojo"> (todavía no ha salido)</span>}
                               </li>
                             ))}
                           </ul>
@@ -613,7 +613,7 @@ function PrestamosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               {/* ================== CADA PRÉSTAMO ================== */}
               {seccion === "prestamos" && <>
               <div className="prestamos-seccion-fila">
-                <div className="prestamos-seccion-cabeza" style={{ margin: 0 }}>
+                <div className="prestamos-seccion-cabeza u-sin-margen">
                   <h2 className="inventario-form-subtitulo">{vista === "saldados" ? "Préstamos saldados" : "Cada préstamo"}</h2>
                   {vista === "pendientes" && sinSaldar.length > 0 && <p>Marca con la casilla los que ya se pagaron y dale Saldar.</p>}
                 </div>

@@ -195,7 +195,7 @@ function RecepcionVerificacionPage({ sesion, onCerrarSesion, almacen }) {
                 )}
 
                 {c.hojasDisponibles.length > 1 && (
-                  <div className="recepcion-mapeo-campo" style={{ maxWidth: 320, marginBottom: "1rem" }}>
+                  <div className="recepcion-mapeo-campo u-campo-corto">
                     <label>Hoja del Excel</label>
                     <select
                       value={c.hojaActual}
@@ -474,7 +474,7 @@ function RecepcionVerificacionPage({ sesion, onCerrarSesion, almacen }) {
                       cualquier bodega. Cada vez que llegue una mula, subes sus rollos aquí, le das "Confirmar
                       recepción" y los marcas como llegados en la lista de abajo.
                     </p>
-                    <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <div className="recepcion-botones-cierre">
                       <button
                         className="recepcion-boton-secundario"
                         onClick={guardarEnCamino}

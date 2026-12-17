@@ -1,3 +1,4 @@
+import ESTILOS from "../Style/ImprimirCotizacion.css?raw";
 import { cerrarImpresion, ventanaParaImprimirEnLaPagina } from "./imprimirTraslados";
 // Hoja para imprimir una cotización SIN precios: encabezado (número, empresa,
 // cliente, fecha, vendedor, bodega) y la descripción de cada línea. Se abre en
@@ -44,26 +45,7 @@ export function imprimirCotizacion(ventana: Window, c: CotizacionParaImprimir) {
     ? `<div class="firmas"><div>Despachó</div><div>Conductor / placa</div><div>Recibió en ${escapar(c.trasladoA)}</div></div>` : "";
   ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8">
 <title>${tipo} ${escapar(c.numero)}</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 24px; font-size: 13px; }
-  header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 10px; }
-  h1 { font-size: 18px; margin: 0; }
-  .numero { font-size: 18px; font-weight: bold; text-align: right; }
-  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 12px 0 16px; }
-  .datos span { font-weight: bold; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border-bottom: 1px solid #bbb; padding: 7px 6px; text-align: left; vertical-align: top; }
-  th { background: #eee; font-size: 12px; text-transform: uppercase; }
-  td.num, th.num { width: 32px; text-align: center; }
-  td.cantidad, th.cantidad { width: 1%; white-space: nowrap; text-align: right; font-weight: bold; }
-  .detalle { font-size: 11px; color: #444; margin-top: 2px; }
-  .kilos { margin-top: 14px; font-size: 14px; }
-  .kilos span { font-size: 12px; color: #444; }
-  .firmas { display: flex; gap: 40px; margin-top: 48px; break-inside: avoid; }
-  .firmas div { flex: 1; border-top: 1px solid #111; padding-top: 4px; font-size: 12px; }
-  @page { margin: 14mm; }
-</style></head><body>
+<style>${ESTILOS}</style></head><body>
 <header><h1>${escapar(c.empresa)}</h1><div class="numero">${tipo} ${escapar(c.numero)}</div></header>
 <div class="datos">
   ${datos}

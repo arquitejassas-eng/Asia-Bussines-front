@@ -74,14 +74,13 @@ export default function PanelMermaRollo({ bodegas = [], alCambiar }: { bodegas?:
   return (
     <section className="produccion-tarjeta">
       <h2>Merma / sobrante de rollo</h2>
-      <p className="produccion-vacio" style={{ marginBottom: "0.75rem" }}>
+      <p className="produccion-vacio u-abajo-075">
         Busca el rollo por referencia o kilos. <strong>Terminar rollo</strong>: lo que le queda en el sistema sale como
         merma y queda agotado. <strong>Sobrante</strong>: súmale los metros de más antes de registrar la producción.
       </p>
-      <form onSubmit={buscar} style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+      <form onSubmit={buscar} className="u-fila-flexible">
         <input
-          className="produccion-input"
-          style={{ flex: "1 1 240px" }}
+          className="produccion-input u-crece-240"
           placeholder="Referencia o kilos del rollo, ej. ABG1LR30020,33-13 o 4484"
           value={referencia}
           onChange={(e) => setReferencia(e.target.value)}
@@ -108,8 +107,8 @@ export default function PanelMermaRollo({ bodegas = [], alCambiar }: { bodegas?:
       )}
 
       {rollo && (
-        <div style={{ marginTop: "0.75rem" }}>
-          <p style={{ margin: "0 0 0.5rem" }}>
+        <div className="u-arriba-075">
+          <p className="u-solo-abajo-050">
             <strong>{rollo.identificadorRollo}</strong> · {rollo.codigoInterno} · {nombreEmpresa(rollo.empresa)}
             {bodega && ` · ${bodega}`} · {ESTADOS[rollo.estado] || rollo.estado}
             <br />
@@ -118,13 +117,12 @@ export default function PanelMermaRollo({ bodegas = [], alCambiar }: { bodegas?:
             Merma <strong>{rollo.mermaMetros || 0} m</strong> · metros de más <strong>{rollo.sobranteMetros || 0} m</strong>
           </p>
           <input
-            className="produccion-input"
+            className="produccion-input u-abajo-050"
             placeholder="Observaciones (opcional)"
             value={observaciones}
             onChange={(e) => setObservaciones(e.target.value)}
-            style={{ marginBottom: "0.5rem" }}
           />
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+          <div className="u-fila-flexible-centrada">
             <button
               type="button"
               className="produccion-boton-primario"
@@ -138,7 +136,7 @@ export default function PanelMermaRollo({ bodegas = [], alCambiar }: { bodegas?:
             >
               Terminar rollo{rollo.metrosDisponibles > 0 ? ` (merma ${rollo.metrosDisponibles} m)` : ""}
             </button>
-            <span style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
+            <span className="merma-acciones">
               <input
                 type="number" min="0" step="0.01"
                 className="produccion-input-metros"

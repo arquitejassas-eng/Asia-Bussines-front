@@ -24,9 +24,9 @@ export default class ErrorDePantalla extends Component<Props, Estado> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <main style={{ padding: "3rem 1.5rem", maxWidth: 520, margin: "0 auto", textAlign: "center", fontFamily: "inherit" }}>
-        <h1 style={{ fontSize: "1.3rem", marginBottom: "0.75rem" }}>No se pudo abrir esta pantalla</h1>
-        <p style={{ marginBottom: "1.5rem", color: "#555" }}>
+      <main className="error-pantalla">
+        <h1 className="error-pantalla-titulo">No se pudo abrir esta pantalla</h1>
+        <p className="error-pantalla-texto">
           Puede que la aplicación se haya actualizado mientras la tenías abierta, o que se haya
           cortado el internet. Recarga para continuar.
         </p>

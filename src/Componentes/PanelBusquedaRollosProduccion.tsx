@@ -28,18 +28,16 @@ function PanelBusquedaRollosProduccion({
   return (
     <section className="produccion-tarjeta">
       <h2>3. Buscar por código de clasificación, rollo o kilos</h2>
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+      <div className="u-fila-flexible">
         <input
           type="text"
-          className="produccion-input"
-          style={{ flex: "1 1 220px" }}
+          className="produccion-input u-crece-220"
           placeholder="Código, rollo o kilos. Ej. LA50030,25 · R-0042 · 4466"
           value={codigoBusqueda}
           onChange={(e) => setCodigoBusqueda(e.target.value)}
         />
         <select
-          className="produccion-input"
-          style={{ flex: "0 1 200px" }}
+          className="produccion-input busqueda-rollos-estado"
           aria-label="Empresa del rollo"
           value={empresaFiltro}
           onChange={(e) => setEmpresaFiltro(e.target.value)}

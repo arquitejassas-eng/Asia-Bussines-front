@@ -10,7 +10,7 @@ export function TotalesEmpresaTarjeta({ totales }: { totales: Record<string, num
     <>
       {siglas.map((sigla) => (
         <div key={sigla} className="inventario-grupo-cantidad">
-          <span className="numero" style={{ color: totales[sigla] < 0 ? "#b3261e" : undefined }}>{totales[sigla]}</span>
+          <span className={totales[sigla] < 0 ? "numero u-rojo" : "numero"}>{totales[sigla]}</span>
           <span>{NOMBRE_CORTO_EMPRESA[sigla] ?? sigla}</span>
         </div>
       ))}
@@ -25,12 +25,12 @@ export function DetalleEmpresaCelda({ porEmpresa }: { porEmpresa?: Record<string
     .filter((sigla) => Math.abs(porEmpresa?.[sigla] || 0) > 0.005);
   if (!porEmpresa || siglas.length === 0) return null;
   return (
-    <span className="rollos-texto-ayuda" style={{ margin: 0, display: "block", whiteSpace: "nowrap" }}>
+    <span className="rollos-texto-ayuda u-bloque-sin-margen-ni-partir">
       {siglas.map((sigla, i) => (
         <span key={sigla}>
           {i > 0 && " · "}
           {sigla || "Sin emp."}{" "}
-          <span style={{ color: porEmpresa[sigla] < 0 ? "#b3261e" : undefined }}>{porEmpresa[sigla]}</span>
+          <span className={porEmpresa[sigla] < 0 ? "u-rojo" : undefined}>{porEmpresa[sigla]}</span>
         </span>
       ))}
     </span>

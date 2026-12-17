@@ -5,10 +5,10 @@
 export default function CeldaApartado({ reservado, libre, unidad }: { reservado?: number; libre?: number; unidad: string }) {
   if (!reservado) return null;
   return (
-    <span className="rollos-texto-ayuda" style={{ margin: 0, display: "block" }}>
+    <span className="rollos-texto-ayuda u-bloque-sin-margen">
       Apartado: {reservado}{unidad}
       <br />
-      <strong style={{ color: (libre ?? 0) < 0 ? "#b3261e" : undefined }}>Libre: {libre}{unidad}</strong>
+      <strong className={(libre ?? 0) < 0 ? "u-rojo" : undefined}>Libre: {libre}{unidad}</strong>
     </span>
   );
 }

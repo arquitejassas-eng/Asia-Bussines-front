@@ -38,9 +38,8 @@ export default function ModalPedirTraslado({ rollo, bodegas, alCerrar, alPedir }
 
   return (
     <div className="rollos-modal-fondo" onClick={alCerrar}>
-      <form className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="pedir-traslado-titulo"
-        onClick={(e) => e.stopPropagation()} onSubmit={pedir} noValidate
-        style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+      <form className="rollos-modal u-modal-con-scroll" role="dialog" aria-modal="true" aria-labelledby="pedir-traslado-titulo"
+        onClick={(e) => e.stopPropagation()} onSubmit={pedir} noValidate>
         <h3 id="pedir-traslado-titulo">Pedir el rollo {rollo.identificadorRollo}</h3>
         <p className="rollos-texto-ayuda">
           Está en <strong>{origen}</strong> con {rollo.metrosDisponibles} m.

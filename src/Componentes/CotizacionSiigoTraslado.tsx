@@ -13,8 +13,8 @@ async function buscar(empresa: string, numero: string): Promise<CotizacionSiigo 
 /** Lo que dice la cotización de Siigo: cliente, líneas y total. */
 function DetalleCotizacionSiigo({ cotizacion }: { cotizacion: CotizacionSiigo }) {
   return (
-    <div className="inventario-tabla-contenedor" style={{ marginTop: "0.5rem" }}>
-      <p style={{ margin: "0 0 0.4rem" }}>
+    <div className="inventario-tabla-contenedor u-arriba-050">
+      <p className="u-solo-abajo-040">
         <strong>{cotizacion.numero}</strong> · {cotizacion.fecha} · {cotizacion.cliente || cotizacion.cliente_identificacion || "Sin cliente"}
         {cotizacion.total != null && <> · Total {cotizacion.total.toLocaleString("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 })}</>}
         {cotizacion.enlace && <> · <a href={cotizacion.enlace} target="_blank" rel="noreferrer">Abrir en Siigo</a></>}
@@ -58,10 +58,10 @@ export function CampoCotizacionSiigoTraslado({ empresa, numero, alCambiar }: { e
   }
 
   return (
-    <div style={{ gridColumn: "1 / -1" }}>
+    <div className="u-fila-completa">
       <label htmlFor="traslado-siigo">Cotización en Siigo</label>
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        <input id="traslado-siigo" maxLength={30} placeholder="Ej. 4140 o C-1-4140" value={numero} style={{ maxWidth: 220 }}
+      <div className="u-fila-flexible">
+        <input id="traslado-siigo" maxLength={30} placeholder="Ej. 4140 o C-1-4140" value={numero} className="siigo-traslado-campo"
           onChange={(e) => { alCambiar(e.target.value); setCotizacion(null); setError(""); }} />
         <button type="button" className="apartados-limpiar" onClick={ver} disabled={cargando}>
           {cargando ? "Buscando en Siigo..." : "Ver en Siigo"}
@@ -92,7 +92,7 @@ export function VerCotizacionSiigoTraslado({ empresa, numero }: { empresa: strin
 
   return (
     <>
-      <button type="button" className="siigo-etiqueta" style={{ cursor: "pointer", border: "none" }} onClick={abrir}
+      <button type="button" className="siigo-etiqueta siigo-traslado-etiqueta" onClick={abrir}
         title="Ver la cotización de Siigo de este traslado">
         Siigo {numero}
       </button>
@@ -134,7 +134,7 @@ export function ModalConectarSiigoTraslado({ traslado, alCerrar, alGuardar }: {
         <h3>Cotización de Siigo del traslado {traslado.numeroCotizacion}</h3>
         <CampoCotizacionSiigoTraslado empresa={traslado.empresa} numero={numero} alCambiar={setNumero} />
         {error && <p className="inventario-error">{error}</p>}
-        <div style={{ display: "flex", gap: "0.5rem", marginTop: "1rem", flexWrap: "wrap" }}>
+        <div className="siigo-traslado-acciones">
           <button type="button" disabled={guardando || !numero.trim()} onClick={() => guardar(numero)}>
             {guardando ? "Guardando..." : "Conectar"}
           </button>

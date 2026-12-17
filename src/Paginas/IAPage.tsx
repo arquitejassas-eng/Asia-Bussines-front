@@ -142,7 +142,7 @@ function IAPage({ sesion, onCerrarSesion }: { sesion: Sesion; onCerrarSesion: ()
             <div className="ia-estado"><span className="ia-estado-punto" /> Disponible ahora</div>
           </header>
 
-          {ia.errorAlertas && <p className="inventario-error" style={{ margin: "0 0 1rem" }}>{ia.errorAlertas}</p>}
+          {ia.errorAlertas && <p className="inventario-error u-solo-abajo-100">{ia.errorAlertas}</p>}
           {alertasCriticas.length > 0 && (
             <section className="ia-alerta-banner">
               <button className="ia-alerta-banner-boton" onClick={() => setAlertaExpandida((valor) => !valor)}>

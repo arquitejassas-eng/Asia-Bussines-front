@@ -91,15 +91,15 @@ function CompletarConStock({ itemId, descripcion, alTerminar, alCerrar }: {
 
   return (
     <div className="produccion-completar-stock">
-      <p style={{ margin: "0 0 0.5rem" }}>
+      <p className="u-solo-abajo-050">
         <strong>Completar con stock:</strong> {descripcion}. A esta línea le faltan <strong>{maxUnidades}</strong> por producir.
         Las que salgan de stock se quitan de la línea y quedan apartadas en la cotización; se descuentan del stock al
         marcar la producción terminada.
         {empresa && <> Solo sale stock de <strong>{EMPRESAS[empresa] || empresa}</strong> (la empresa del material de esta línea).</>}
       </p>
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
+      <div className="completar-buscador">
         <input placeholder="Buscar otro producto por código o descripción..." value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)} style={{ flex: "1 1 220px" }} />
+          onChange={(e) => setBusqueda(e.target.value)} className="u-crece-220" />
         <button type="button" className="produccion-boton-secundario" onClick={() => cargar(busqueda)}>Buscar</button>
       </div>
       {cargando ? <p className="produccion-vacio">Buscando stock...</p> : productos.length === 0 ? (
@@ -108,33 +108,29 @@ function CompletarConStock({ itemId, descripcion, alTerminar, alCerrar }: {
         <ul className="apartado-lineas">
           {productos.map((p) => (
             <li key={p.id}>
-              <label style={{ display: "flex", gap: "0.5rem", alignItems: "center", cursor: "pointer" }}>
+              <label className="completar-opcion">
                 <input type="radio" name={`completar-${itemId}`} checked={elegido?.id === p.id} onChange={() => elegir(p)} />
                 <span>
                   <strong>{p.codigo}</strong> — {p.descripcion} ·{" "}
                   {p.disponible > 0.005
                     ? <em>{p.disponible} libres</em>
-                    : <em className="produccion-error" style={{ display: "inline" }}>el sistema dice {p.disponible}</em>}
+                    : <em className="produccion-error completar-error">el sistema dice {p.disponible}</em>}
                 </span>
               </label>
             </li>
           ))}
         </ul>
       )}
-      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap", marginTop: "0.5rem" }}>
+      <div className="u-fila-flexible-centrada-arriba-050">
         <label>¿Cuántas salen de stock?</label>
         <input type="number" min="1" max={maxUnidades || undefined} step="1" value={cantidad}
-          onChange={(e) => setCantidad(e.target.value)} style={{ width: "6rem" }} />
+          onChange={(e) => setCantidad(e.target.value)} className="u-ancho-6" />
       </div>
       {/* Antes de los botones y resaltado: abajo de "Completar" nadie lo veía. */}
       {sinExistencia && elegido && (
-        <label style={{
-          display: "flex", gap: "0.6rem", alignItems: "flex-start", cursor: "pointer", margin: "0.6rem 0",
-          padding: "0.7rem 0.8rem", borderRadius: "8px", border: "2px solid var(--at-terra, #b7451f)",
-          background: "color-mix(in srgb, var(--at-terra, #b7451f) 8%, transparent)",
-        }}>
+        <label className="completar-confirmar">
           <input type="checkbox" checked={hayFisico} onChange={(e) => setHayFisico(e.target.checked)}
-            style={{ width: "1.3rem", height: "1.3rem", marginTop: "0.1rem", flex: "0 0 auto" }} />
+            className="completar-confirmar-casilla" />
           <span>
             El sistema tiene <strong>{Math.max(elegido.disponible, 0)}</strong> libres de {elegido.codigo} y vas a sacar{" "}
             <strong>{n}</strong>. <strong>Marca aquí si sí las tienes en la bodega:</strong> salen de una vez para esta
@@ -142,7 +138,7 @@ function CompletarConStock({ itemId, descripcion, alTerminar, alCerrar }: {
           </span>
         </label>
       )}
-      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap", marginTop: "0.5rem" }}>
+      <div className="u-fila-flexible-centrada-arriba-050">
         <button type="button" className="produccion-boton-primario" disabled={guardando || !elegido} onClick={completar}>
           {guardando ? "Guardando..." : "Completar"}
         </button>

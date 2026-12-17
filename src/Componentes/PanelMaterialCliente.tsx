@@ -20,11 +20,6 @@ type Apartado = {
 const ACTIVAS = ["apartado", "enviado_a_produccion", "en_produccion"];
 // Ya no se va a fabricar más: lo que sobre se puede devolver (igual que el backend).
 const PARA_DEVOLVER = ["produccion_terminada", "entregado", "cancelado"];
-// Compacto: letra pequeña y color neutro (no es un error).
-const CAJA = { marginTop: "0.4rem", padding: "0.35rem 0.5rem", fontSize: "0.76rem", lineHeight: 1.35,
-  border: "1px solid #e6dccb", borderRadius: 6, background: "#fbf8f2", color: "#4a3d30" } as const;
-const ENLACE = { background: "none", border: "none", padding: 0, color: "#9a4a1f", cursor: "pointer", fontSize: "0.74rem", textDecoration: "underline" } as const;
-const BOTON = { padding: "0.2rem 0.55rem", fontSize: "0.74rem", border: "1px solid #c9b89c", borderRadius: 6, background: "#fff", color: "#6b3f1d", cursor: "pointer" } as const;
 const num = (n: number | null | undefined, decimales = 2) =>
   n == null ? "—" : n.toLocaleString("es-CO", { maximumFractionDigits: decimales });
 
@@ -72,18 +67,18 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
   }
 
   return (
-    <div style={CAJA}>
+    <div className="material-cliente">
       {/* Una línea de resumen; el detalle (rollos y cuadre) solo si se abre. */}
-      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+      <div className="material-cliente-resumen">
         <span>🧱 <strong>Material del cliente:</strong> {resumen()}</span>
         {material && material.rollos.length > 0 && (
-          <button type="button" onClick={() => setVerDetalle((v) => !v)} style={ENLACE}>
+          <button type="button" onClick={() => setVerDetalle((v) => !v)} className="material-cliente-enlace">
             {verDetalle ? "Ocultar ▲" : "Ver detalle ▼"}
           </button>
         )}
       </div>
       {verDetalle && material && material.rollos.length > 0 && (
-        <div style={{ marginTop: "0.25rem" }}>
+        <div className="u-arriba-025">
           {material.rollos.map((r) => (
             <div key={r.id}>
               · {r.referencia} ({r.codigo}): trajo {num(r.metrosRecibidos)} m{r.kilosRecibidos ? ` (${num(r.kilosRecibidos, 0)} kg)` : ""}
@@ -91,7 +86,7 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
               {r.metrosQuedan > 0 ? ` · quedan ${num(r.metrosQuedan)} m` : ""}
             </div>
           ))}
-          <div style={{ marginTop: "0.15rem" }}>
+          <div className="u-arriba-015">
             Cuadre: trajo {num(material.metrosRecibidos)} m{conKilos ? ` (${num(material.kilosRecibidos, 1)} kg)` : ""}
             {" "}= fabricado {num(material.metrosUsados)} m{conKilos ? ` (${num(material.kilosUsados, 1)} kg)` : ""}
             {" "}+ devuelto {num(material.metrosDevueltos)} m{conKilos ? ` (${num(material.kilosDevueltos, 1)} kg)` : ""}
@@ -100,17 +95,17 @@ export default function PanelMaterialCliente({ apartado, puedeRegistrar, alCambi
           </div>
         </div>
       )}
-      {aviso && <div role="status" style={{ marginTop: "0.25rem", color: "#1e6b3a" }}>{aviso}</div>}
-      {error && <div role="alert" style={{ marginTop: "0.25rem", color: "#b3261e" }}>{error}</div>}
+      {aviso && <div role="status" className="material-cliente-cuadra">{aviso}</div>}
+      {error && <div role="alert" className="material-cliente-error">{error}</div>}
       {puedeRegistrar && (activa || puedeDevolver) && (
-        <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.3rem" }}>
+        <div className="material-cliente-acciones">
           {activa && (
-            <button type="button" style={BOTON} onClick={() => setRecibiendo(true)}>
+            <button type="button" className="material-cliente-boton" onClick={() => setRecibiendo(true)}>
               {material && material.rollos.length > 0 ? "+ Recibir otro rollo" : "+ Recibir material"}
             </button>
           )}
           {puedeDevolver && (
-            <button type="button" style={BOTON} onClick={() => setDevolviendo(true)}>
+            <button type="button" className="material-cliente-boton" onClick={() => setDevolviendo(true)}>
               ↩ Devolver lo que sobró ({num(quedan)} m)
             </button>
           )}
@@ -181,9 +176,8 @@ function ModalRecibirMaterial({ apartado, codigos, estadoPorCodigo, alCerrar, al
 
   return (
     <div className="rollos-modal-fondo" onClick={alCerrar}>
-      <form className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="recibir-material-titulo"
-        onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate
-        style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+      <form className="rollos-modal u-modal-con-scroll" role="dialog" aria-modal="true" aria-labelledby="recibir-material-titulo"
+        onClick={(e) => e.stopPropagation()} onSubmit={guardar} noValidate>
         <h3 id="recibir-material-titulo">Recibir material del cliente</h3>
         {(apartado.materialCliente?.rollos.length ?? 0) > 0 && (
           <p className="rollos-texto-ayuda">
@@ -191,8 +185,7 @@ function ModalRecibirMaterial({ apartado, codigos, estadoPorCodigo, alCerrar, al
           </p>
         )}
         {elegido && elegido.pide > 0.005 && elegido.hay + 0.005 >= elegido.pide && (
-          <p role="status" style={{ margin: "0.3rem 0", padding: "0.3rem 0.5rem", fontSize: "0.78rem", lineHeight: 1.35,
-            color: "#8a5a00", background: "#fff6e0", border: "1px solid #f0d9a0", borderRadius: 6 }}>
+          <p role="status" className="material-cliente-aviso">
             ⚠ Ya hay material suficiente de {codigo}: falta fabricar {num(elegido.pide)} m y ya hay {num(elegido.hay)} m del cliente.
             Regístralo solo si el cliente de verdad trajo otro rollo.
           </p>

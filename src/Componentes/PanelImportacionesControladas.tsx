@@ -52,19 +52,19 @@ export default function PanelImportacionesControladas() {
       </p>
       {error && <p className="inventario-error">{error}</p>}
       {aviso && <p className="recepcion-exito">{aviso}</p>}
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
-        <input style={{ width: "10rem" }} placeholder="Ej. 17AR" aria-label="Importación a marcar" value={nuevaClave}
+      <div className="u-fila-flexible-centrada">
+        <input className="u-ancho-10" placeholder="Ej. 17AR" aria-label="Importación a marcar" value={nuevaClave}
           onChange={(e) => setNuevaClave(e.target.value)} maxLength={20} />
         <button type="button" className="inventario-boton" disabled={ocupado || !nuevaClave.trim()}
           onClick={() => { const clave = nuevaClave.trim().toUpperCase(); ejecutar(async () => { await api.post("/importaciones-controladas", { clave }); setNuevaClave(""); }, `${clave} quedó marcada como solo rollo completo.`); }}>
           Marcar como solo rollo completo
         </button>
-        <span className="recepcion-texto-ayuda" style={{ margin: 0 }}>Es el inicio de la referencia de sus rollos: 17AR = importación 17 de Arquitejas.</span>
+        <span className="recepcion-texto-ayuda u-sin-margen">Es el inicio de la referencia de sus rollos: 17AR = importación 17 de Arquitejas.</span>
       </div>
       {importaciones.length > 0 && (
-        <ul style={{ marginTop: "0.75rem" }}>
+        <ul className="u-arriba-075">
           {importaciones.map((i) => (
-            <li key={i.id} style={{ opacity: i.activa ? 1 : 0.6, marginBottom: "0.35rem" }}>
+            <li key={i.id} className={i.activa ? "importacion-fila" : "importacion-fila importacion-desmarcada"}>
               <strong>{i.clave}</strong> · {i.nombre} · {i.rollos} rollo{i.rollos === 1 ? "" : "s"} ({m(i.metros)}){i.activa ? "" : " · desmarcada"}{" "}
               {i.activa ? (
                 <button type="button" className="apartados-limpiar" disabled={ocupado} onClick={() => setConfirmar(i)}>Quitar marca</button>

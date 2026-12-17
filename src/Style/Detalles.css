@@ -1,0 +1,317 @@
+/* Ajustes propios de cada pantalla o panel, agrupados por el archivo que los usa.
+ * Llevan "#root" por la misma razón que Utilidades.css. */
+
+/* AdminInventarioPage */
+#root .admin-inv-boton-corto { padding: 0.3rem 0.6rem; }
+#root .admin-inv-detalle { font-size: 0.82rem; line-height: 1.45; }
+#root .admin-inv-detalle-nota { color: #7c6a56; font-size: 0.76rem; margin: 0.1rem 0 0.3rem; }
+#root .admin-inv-detalle-enlace {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #9a4a1f;
+  cursor: pointer;
+  font-size: 0.76rem;
+  text-decoration: underline;
+}
+
+/* ApartadosPage */
+#root .apartado-resultado { display: block; width: 100%; text-align: left; padding: 0.4rem; opacity: 1; }
+#root .apartado-resultado-sin-stock { opacity: 0.85; }
+#root .apartado-resultado-agotado { opacity: 0.55; }
+#root .apartado-resultado-nota { display: block; font-size: 0.8rem; }
+#root .apartado-nota-suave { display: block; font-size: 0.75rem; opacity: 0.75; }
+#root .apartado-chip-alerta { color: #b3261e; font-weight: 700; }
+#root .apartado-ayuda-cabecera { display: flex; justify-content: space-between; align-items: center; }
+#root .apartado-resultados { max-height: 180px; overflow-y: auto; }
+#root .apartado-resultado-aviso { display: block; font-size: 0.8rem; }
+#root .apartado-otra-bodega-opcion { display: flex; gap: 0.5rem; align-items: flex-start; cursor: pointer; }
+#root .apartado-error-lista { color: #b3261e; font-size: 0.9rem; margin: 0 0 0.75rem; }
+#root .apartado-nota-fuerte { display: block; font-size: 0.75rem; font-weight: 600; }
+#root .apartado-col-productos { min-width: 340px; }
+
+/* CompletarConStock */
+#root .completar-buscador { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+#root .completar-opcion { display: flex; gap: 0.5rem; align-items: center; cursor: pointer; }
+#root .completar-error { display: inline; }
+#root .completar-confirmar {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  cursor: pointer;
+  margin: 0.6rem 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 8px;
+  border: 2px solid var(--at-terra, #b7451f);
+  background: color-mix(in srgb, var(--at-terra, #b7451f) 8%, transparent);
+}
+#root .completar-confirmar-casilla { width: 1.3rem; height: 1.3rem; margin-top: 0.1rem; flex: 0 0 auto; }
+
+/* CotizacionSiigoTraslado */
+#root .siigo-traslado-campo { max-width: 220px; }
+#root .siigo-traslado-etiqueta { cursor: pointer; border: none; }
+#root .siigo-traslado-acciones { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+
+/* CuadreRollosPrestados */
+#root .cuadre-filtros { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+#root .cuadre-factura { display: flex; gap: 0.35rem; margin-top: 0.35rem; }
+
+/* ErrorDePantalla */
+#root .error-pantalla {
+  padding: 3rem 1.5rem;
+  max-width: 520px;
+  margin: 0 auto;
+  text-align: center;
+  font-family: inherit;
+}
+#root .error-pantalla-titulo { font-size: 1.3rem; margin-bottom: 0.75rem; }
+#root .error-pantalla-texto { margin-bottom: 1.5rem; color: #555; }
+
+/* HojaVidaPage */
+#root .hv-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  margin-right: 1rem;
+}
+#root .hv-acciones { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+#root .hv-campo-ancho { min-width: 220px; }
+#root .hv-campo-medio { min-width: 160px; }
+#root .hv-filtro-final { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+#root .hv-rollo-cabecera { padding: 1rem 1.25rem; border-bottom: 1px solid var(--at-border-soft, #EBE2D2); }
+#root .hv-tabla-ajustada { min-width: 0; }
+
+/* InventarioPage */
+#root .inventario-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.75rem;
+}
+
+/* PanelAdminEquivalencias */
+#root .equivalencias-error { flex-basis: 100%; }
+
+/* PanelAdminUnidadesFamilia */
+#root .unidades-familia-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1 1 100%;
+  font-size: 0.85rem;
+}
+#root .unidades-familia-casilla { width: auto; flex: none; }
+
+/* PanelAgrupacionRollos */
+#root .agrupacion-familia-campo { max-width: 90px; }
+#root .agrupacion-acciones { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+/* PanelAlertasImportacion */
+#root .alerta-imp {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  background: var(--at-tarjeta, #fff);
+  border: 1px solid #e2d9cc;
+}
+#root .alerta-imp-pendiente { background: #fdf1ef; border-color: #e7b4ad; }
+#root .alerta-imp-fila { margin: 0.15rem 0; font-size: 0.88rem; }
+#root .alerta-imp-titulo { font-size: 0.9rem; }
+#root .alerta-imp-donde-hay { color: #555; font-size: 0.82rem; }
+#root .alerta-imp-nota { color: #777; font-size: 0.8rem; }
+#root .alerta-imp-rollo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.82rem; }
+#root .alerta-imp-escogidos { margin: 0.25rem 0; font-size: 0.9rem; }
+#root .alerta-imp-boton { padding: 0.2rem 0.6rem; font-size: 0.8rem; min-height: 0; }
+#root .alerta-imp-autorizar { background: #1b7a3a; }
+#root .alerta-imp-ver-rollos {
+  background: transparent;
+  border: 1px solid #c9b8a6;
+  border-radius: 6px;
+  color: #4A392C;
+  font-weight: 600;
+  cursor: pointer;
+}
+#root .alerta-imp-cabecera {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#root .alerta-imp-ver-decididas { font-size: 0.8rem; }
+#root .alerta-imp-cotizacion { border-top: 1px solid #ead9d4; margin-top: 0.45rem; padding-top: 0.45rem; }
+#root .alerta-imp-acciones {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+  align-items: center;
+}
+#root .alerta-imp-opciones { display: grid; gap: 0.3rem; margin: 0.5rem 0; }
+#root .alerta-imp-opcion { font-size: 0.9rem; }
+
+/* PanelBusquedaRollosProduccion */
+#root .busqueda-rollos-estado { flex: 0 1 200px; }
+
+/* PanelCargaMasivaRollos */
+#root .carga-rollos-cabecera { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+/* PanelHistorialInventario */
+#root .historial-detalle { opacity: 0.8; font-size: 0.92em; }
+#root .historial-detalle-sangria { padding-left: 1.6rem; }
+#root .historial-grupo { cursor: pointer; font-weight: 600; }
+
+/* PanelImportacionesControladas */
+#root .importacion-fila { margin-bottom: 0.35rem; }
+#root .importacion-desmarcada { opacity: 0.6; }
+
+/* PanelImportarCotizaciones */
+#root .importar-cot-tabla { max-height: 420px; overflow-y: auto; }
+#root .importar-cot-quitar { padding: 0.2rem 0.5rem; }
+#root .importar-cot-avisos { margin: 0.25rem 0 0; padding-left: 1rem; }
+
+/* PanelMaterialCliente */
+/* Compacto: letra pequeña y color neutro (no es un error). */
+#root .material-cliente {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  border: 1px solid #e6dccb;
+  border-radius: 6px;
+  background: #fbf8f2;
+  color: #4a3d30;
+}
+#root .material-cliente-enlace {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #9a4a1f;
+  cursor: pointer;
+  font-size: 0.74rem;
+  text-decoration: underline;
+}
+#root .material-cliente-boton {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.74rem;
+  border: 1px solid #c9b89c;
+  border-radius: 6px;
+  background: #fff;
+  color: #6b3f1d;
+  cursor: pointer;
+}
+#root .material-cliente-resumen { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+#root .material-cliente-cuadra { margin-top: 0.25rem; color: #1e6b3a; }
+#root .material-cliente-error { margin-top: 0.25rem; color: #b3261e; }
+#root .material-cliente-acciones { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.3rem; }
+#root .material-cliente-aviso {
+  margin: 0.3rem 0;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #8a5a00;
+  background: #fff6e0;
+  border: 1px solid #f0d9a0;
+  border-radius: 6px;
+}
+
+/* PanelMaterialEnCamino */
+#root .material-camino-por-recibir { color: #B8720A; }
+#root .material-camino-casilla {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0 0 0.5rem;
+}
+
+/* PanelMermaRollo */
+#root .merma-acciones { display: flex; gap: 0.35rem; align-items: center; }
+
+/* PanelMovimientosInventario */
+#root .buscador-producto { position: relative; }
+#root .buscador-producto-fila { display: flex; gap: 0.5rem; align-items: center; }
+#root .buscador-producto-campo { flex: 1; }
+#root .buscador-producto-lista {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  background: var(--at-surface, #FFFFFF);
+  border: 1px solid var(--at-border-soft, #EBE2D2);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(37,28,20,0.12);
+}
+#root .buscador-producto-aviso { margin: 0; padding: 0.6rem 0.75rem; }
+#root .buscador-producto-opcion {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-bottom: 1px solid var(--at-border-soft, #EBE2D2);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+#root .buscador-producto-detalle { color: var(--at-muted, #7C6A56); }
+#root .buscador-producto-nota { margin: 0; padding: 0.5rem 0.75rem; }
+#root .movimientos-acciones { display: flex; gap: 0.5rem; }
+
+/* PanelNuevoProducto */
+#root .producto-campo-falta { border-color: var(--color-error, #c0392b); }
+
+/* PanelProduccionConfirmada */
+#root .produccion-confirmada-nota { white-space: pre-line; }
+
+/* PanelProductosInventario */
+#root .productos-acciones { display: flex; gap: 0.6rem; }
+#root .productos-vacio { padding: 1.5rem; }
+
+/* PanelReportesInventario */
+#root .reportes-acciones { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+#root .reportes-apartado { color: var(--at-terra, #B7451F); }
+#root .reportes-acciones-abajo { display: flex; gap: 12px; margin-bottom: 1rem; flex-wrap: wrap; }
+
+/* PanelRollosPrestados */
+#root .rollos-prestados-error { margin: 0 1.1rem 0.75rem; }
+
+/* PanelSolicitudesPendientes */
+#root .solicitudes-cabecera {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+#root .solicitudes-subtitulo { margin: 1rem 0 0.25rem; }
+#root .solicitudes-faltante { display: inline; font-weight: 700; }
+
+/* PanelStockAdicionalProduccion */
+#root .stock-adicional-linea { margin-top: 0.85rem; align-items: end; }
+
+/* PrestamosPage */
+#root .prestamos-lista { margin: 0; padding-left: 1.2rem; }
+
+/* RecepcionverificacionPage */
+#root .recepcion-botones-cierre { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+
+/* ReportesPage */
+#root .reportes-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+#root .reportes-filtro-acciones { display: flex; gap: 12px; margin-top: 12px; }
+
+/* UsuariosPage */
+#root .usuarios-nota { display: block; opacity: 0.75; }
+#root .usuarios-subtitulo { font-size: 1.3rem; }
+
+/* imprimirTraslados */
+/* Marco invisible de impresión: va pegado a la página, fuera de #root. */
+#marco-impresion { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden; }

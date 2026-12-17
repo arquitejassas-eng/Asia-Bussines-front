@@ -141,7 +141,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
 
       <div className="layout-contenido">
         <div className="reportes-page">
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "1rem" }}>
+          <div className="reportes-cabecera">
             <div>
               <h1 className="reportes-titulo">Reportes</h1>
             </div>
@@ -295,7 +295,7 @@ function ReportesPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                 />
               </div>
             </div>
-            <div style={{ display: "flex", gap: "12px", marginTop: "12px" }}>
+            <div className="reportes-filtro-acciones">
               <button className="reportes-boton-secundario" onClick={r.limpiarFiltros}>
                 Limpiar filtros
               </button>

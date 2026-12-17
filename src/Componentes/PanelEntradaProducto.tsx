@@ -124,15 +124,15 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
 
   if (!abierto) {
     return (
-      <div style={{ margin: "0 0 1rem" }}>
+      <div className="u-solo-abajo-100">
         <button type="button" className="inventario-boton" onClick={() => setAbierto(true)}>Dar entrada a un producto</button>
       </div>
     );
   }
 
   return (
-    <form className="inventario-form" onSubmit={guardar} noValidate style={{ margin: "0 0 1rem" }}>
-      <h3 style={{ marginTop: 0 }}>Dar entrada a un producto</h3>
+    <form className="inventario-form u-solo-abajo-100" onSubmit={guardar} noValidate>
+      <h3 className="u-arriba-0">Dar entrada a un producto</h3>
       <div className="inventario-form-grid">
         <div>
           <label>Bodega *</label>
@@ -149,7 +149,7 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
       </div>
 
       {bodegaId && !elegido && (
-        <div style={{ margin: "0.5rem 0" }}>
+        <div className="u-vertical-050">
           {buscando ? <p className="inventario-cargando">Buscando...</p>
             : resultados.length === 0 && deOtras.length === 0 ? <p className="inventario-carga-ayuda">No existe. Créalo con «Nuevo producto».</p>
             : (

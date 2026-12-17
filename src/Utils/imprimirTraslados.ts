@@ -1,3 +1,4 @@
+import ESTILOS from "../Style/ImprimirTraslados.css?raw";
 // Hojas de Reportes > Traslados entre bodegas para imprimir: lo que está por
 // salir (para alistar el camión, agrupado por origen → destino) y lo que
 // quedó en el filtro. Se abren en una ventana aparte, como la cotización
@@ -11,25 +12,6 @@ export type FilaTraslado = {
 const escapar = (texto: string) =>
   texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const ESTILOS = `
-  * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 24px; font-size: 12px; }
-  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 8px; }
-  h1 { font-size: 18px; margin: 0; }
-  .sub { font-size: 12px; color: #333; margin: 8px 0 14px; }
-  h2 { font-size: 14px; margin: 18px 0 6px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border-bottom: 1px solid #bbb; padding: 6px 5px; text-align: left; vertical-align: top; }
-  th { background: #eee; font-size: 11px; text-transform: uppercase; }
-  td.num, th.num { text-align: right; white-space: nowrap; }
-  td.n { width: 28px; text-align: center; }
-  .nota { font-size: 11px; color: #444; }
-  .firmas { display: flex; gap: 48px; margin-top: 28px; }
-  .firmas div { flex: 1; border-top: 1px solid #111; padding-top: 4px; font-size: 11px; }
-  tr, .firmas { break-inside: avoid; }
-  @page { margin: 12mm; }
-`;
-
 /** Un marco invisible dentro de la misma página para imprimir: el cuadro de
  * impresión sale encima de la app. Antes se abría otra ventana que muchas
  * veces quedaba detrás, y mientras esperaba la impresión Chrome dejaba la
@@ -39,7 +21,6 @@ export function ventanaParaImprimirEnLaPagina(): Window | null {
   const marco = document.createElement("iframe");
   marco.id = "marco-impresion";
   marco.setAttribute("aria-hidden", "true");
-  marco.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
   document.body.appendChild(marco);
   return marco.contentWindow;
 }

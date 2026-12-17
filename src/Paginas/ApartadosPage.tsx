@@ -356,10 +356,10 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     const enCamino = datos.metrosEnCamino ?? 0;
     const porRepartir = datos.metrosPorRepartir ?? 0;
     if (rollos === 0 && !enCamino && !porRepartir) {
-      return <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{bodega} no tiene rollos de {empresa} con este código.</p>;
+      return <p className="inventario-error u-solo-arriba-025">{bodega} no tiene rollos de {empresa} con este código.</p>;
     }
     return (
-      <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>
+      <p className="inventario-carga-ayuda u-solo-arriba-025">
         {rollos === 0
           ? <>{bodega} no tiene rollos de {empresa} con este código.</>
           : libre > 0.005
@@ -1019,7 +1019,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           </span>
         )}
         {esperandoDecision.has(ap.id) && (
-          <span className="apartado-chip" style={{ color: "#b3261e", fontWeight: 700 }} title={esperandoDecision.get(ap.id)}>
+          <span className="apartado-chip apartado-chip-alerta" title={esperandoDecision.get(ap.id)}>
             ⚠ Esperando autorización de Admin Inventario
           </span>
         )}
@@ -1649,7 +1649,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   </div>
                   <div className="inventario-form-grid apartado-item-campos">
                   {a.formulario.ordenInterna && !item.id && (
-                    <div style={{ gridColumn: "1 / -1" }}>
+                    <div className="u-fila-completa">
                       <label>Qué hace esta línea</label>
                       <div className="apartado-tipos" role="group" aria-label="Qué hace esta línea">
                         <button type="button" className={`apartado-tipo-boton ${item.modalidad === "por_rollo" ? "apartado-tipo-activo" : ""}`}
@@ -1663,7 +1663,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       </div>
                     </div>
                   )}
-                  <div style={{ gridColumn: "1 / -1", display: item.id || a.formulario.ordenInterna || a.formulario.maquila ? "none" : undefined }}>
+                  <div className={item.id || a.formulario.ordenInterna || a.formulario.maquila ? "u-fila-completa u-oculto" : "u-fila-completa"}>
                     <label>Tipo de material</label>
                     <div className="apartado-tipos" role="group" aria-label="Tipo de material">
                       <button
@@ -1702,17 +1702,17 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         onBlur={(e) => a.consultarDisponibilidadItem(indice, e.target.value.toUpperCase())}
                       />
                       {disponibilidadItems[indice]?.sinBodega && (
-                        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                        <p className="inventario-error u-solo-arriba-025">
                           Elige primero la bodega para ver el material disponible.
                         </p>
                       )}
                       {disponibilidadItems[indice]?.cargando && (
-                        <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>
+                        <p className="inventario-carga-ayuda u-solo-arriba-025">
                           Consultando material disponible...
                         </p>
                       )}
                       {disponibilidadItems[indice]?.error && (
-                        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                        <p className="inventario-error u-solo-arriba-025">
                           No se pudo consultar el material disponible.
                         </p>
                       )}
@@ -1757,7 +1757,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                     <div className="apartado-campo-ancho">
                       <label>Producto *</label>
                       {item.productoId ? (
-                        <div className="inventario-carga-ayuda" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div className="inventario-carga-ayuda apartado-ayuda-cabecera">
                           <span>{item.productoCodigo && <strong>{item.productoCodigo} — </strong>}{item.productoDescripcion}</span>
                           {!(item.id && item.stockDescontado) && (
                             <button type="button" className="inventario-boton-cancelar" onClick={() => a.cambiarModalidadItem(indice, "por_stock")}>
@@ -1781,13 +1781,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                             const yaExiste = resultados?.some((p) => String(p.codigo ?? "").toUpperCase() === texto.toUpperCase());
                             if (texto.length < 2 || !resultados || resultados.length > 0 || yaExiste) return null;
                             return (
-                              <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                              <p className="inventario-error u-solo-arriba-025">
                                 Ese producto no está en el inventario. Créalo primero en Inventario y luego vuelve a la cotización.
                               </p>
                             );
                           })()}
                           {a.resultadosBusquedaProducto[indice]?.length > 0 && (
-                            <div className="inventario-tabla-contenedor" style={{ maxHeight: "180px", overflowY: "auto" }}>
+                            <div className="inventario-tabla-contenedor apartado-resultados">
                               {a.resultadosBusquedaProducto[indice].map((p: Record<string, any>) => {
                                 // Sin stock en el sistema: solo se puede escoger el de ESTA bodega
                                 // (no se deja guardar: hay que darle entrada primero).
@@ -1797,15 +1797,14 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                                 <button
                                   type="button"
                                   key={p.id}
-                                  className="inventario-resultado-busqueda"
-                                  style={{ display: "block", width: "100%", textAlign: "left", padding: "0.4rem", opacity: !sinStock ? 1 : deEstaBodega ? 0.85 : 0.55 }}
+                                  className={`inventario-resultado-busqueda apartado-resultado${!sinStock ? "" : deEstaBodega ? " apartado-resultado-sin-stock" : " apartado-resultado-agotado"}`}
                                   disabled={sinStock && !deEstaBodega}
                                   title={sinStock ? (deEstaBodega ? "Sin stock en el sistema: dale entrada primero" : "No hay de este producto sin prometer en toda la empresa") : undefined}
                                   onClick={() => a.seleccionarProductoParaItem(indice, p)}
                                 >
                                   <strong>{p.codigo}</strong> — {p.descripcion} · {EMPRESAS[p.empresa] || p.empresa || "sin empresa"} (stock: {p.stock})
                                   {p.disponible_empresa != null && (
-                                    <em style={{ display: "block", fontSize: "0.8rem", color: p.disponible_empresa > 0 ? undefined : "#b3261e" }}>
+                                    <em className={p.disponible_empresa > 0 ? "apartado-resultado-nota" : "apartado-resultado-nota u-rojo"}>
                                       {p.disponible_empresa > 0
                                         ? `Disponible en toda la empresa: ${p.disponible_empresa}`
                                         : deEstaBodega
@@ -1814,7 +1813,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                                     </em>
                                   )}
                                   {!deEstaBodega && (
-                                    <em style={{ display: "block", fontSize: "0.8rem" }}>
+                                    <em className="apartado-resultado-aviso">
                                       Está en {almacen.bodegas.find((b) => b.id === p.bodega_id)?.nombre || "otra bodega"}: se pide con un traslado.
                                     </em>
                                   )}
@@ -1826,17 +1825,17 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         </>
                       )}
                       {disponibilidadItems[indice]?.cargando && (
-                        <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>
+                        <p className="inventario-carga-ayuda u-solo-arriba-025">
                           Consultando disponibilidad...
                         </p>
                       )}
                       {disponibilidadItems[indice]?.error && (
-                        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                        <p className="inventario-error u-solo-arriba-025">
                           No se pudo consultar la disponibilidad de ese producto.
                         </p>
                       )}
                       {disponibilidadItems[indice]?.datos && item.modalidad === "por_stock" && (
-                        <p className="inventario-carga-ayuda" style={{ margin: "0.25rem 0 0" }}>
+                        <p className="inventario-carga-ayuda u-solo-arriba-025">
                           Esta bodega tiene <strong>{num(Math.max(disponibilidadItems[indice].datos.cantidadDisponible ?? 0, 0))}{enMetros(item) ? " m" : ""} disponibles</strong>
                           {" "}de este producto (hay {num(disponibilidadItems[indice].datos.stock)}{enMetros(item) ? " m" : ""} y {num(disponibilidadItems[indice].datos.cantidadReservada)}{enMetros(item) ? " m" : ""} ya
                           están reservados para otras cotizaciones).
@@ -1852,7 +1851,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       {/* Ya no se aparta lo que el sistema no tiene: la casilla solo queda
                           en líneas viejas que la tenían (se puede quitar, no poner). */}
                       {item.modalidad === "por_stock" && item.productoId && !item.stockDescontado && item.id && item.hayFisicoOriginal && (
-                        <label className="apartado-aviso-otra-bodega" style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start", cursor: "pointer" }}>
+                        <label className="apartado-aviso-otra-bodega apartado-otra-bodega-opcion">
                           <input type="checkbox" checked={Boolean(item.hayFisico)}
                             onChange={(e) => a.actualizarItemApartado(indice, "hayFisico", e.target.checked)} />
                           <span>
@@ -1863,7 +1862,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       )}
                       {item.modalidad === "por_stock" && item.productoId && !item.stockDescontado && !item.hayFisico
                         && (disponibilidadItems[indice]?.datos?.cantidadDisponible ?? Infinity) + 0.005 < (Number(item.cantidad) || 1) && (
-                        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                        <p className="inventario-error u-solo-arriba-025">
                           Esta bodega solo tiene {num(Math.max(disponibilidadItems[indice]?.datos?.cantidadDisponible ?? 0, 0))} disponibles
                           de este producto: no alcanza. Dale entrada en Inventario o escoge otra bodega.
                         </p>
@@ -1929,7 +1928,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         )}
                       </div>
                       {problemaDesarrollo(item) && Number(desarrolloEnTexto(item.descripcion)) > 0 && (
-                        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{problemaDesarrollo(item)}</p>
+                        <p className="inventario-error u-solo-arriba-025">{problemaDesarrollo(item)}</p>
                       )}
                     </div>
                   )}
@@ -1947,7 +1946,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                     </div>
                   )}
                   {item.modalidad === "por_rollo" && item.tipoProducto === "lamina_lisa" && !a.formulario.ordenInterna && Number(item.cantidad) > 0 && Number(item.medida) > 0 && (
-                    <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
+                    <p className="inventario-carga-ayuda u-fila-completa-sin-margen">
                       Se apartan <strong>{metrosDeLinea(Number(item.cantidad), Number(item.medida)).metros} m de lámina</strong>: {item.cantidad} láminas
                       lisas de {item.medida} m. Van lisas, sin convertir.
                     </p>
@@ -1980,13 +1979,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         </select>
                       </div>}
                       {Number(item.cantidad) > 0 && Number(item.medida) > 0 && item.convertirEn === "lisa" && (
-                        <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
+                        <p className="inventario-carga-ayuda u-fila-completa-sin-margen">
                           Se apartan <strong>{metrosDeLinea(Number(item.cantidad), Number(item.medida)).metros} m de lámina</strong>: quedan {item.cantidad} láminas
                           lisas de {item.medida} m en el inventario, sin convertir.
                         </p>
                       )}
                       {Number(item.cantidad) > 0 && Number(item.medida) > 0 && item.convertirEn !== "lisa" && (
-                        <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
+                        <p className="inventario-carga-ayuda u-fila-completa-sin-margen">
                           Se apartan <strong>{metrosDeLinea(Number(item.cantidad), Number(item.medida)).metros} m de lámina</strong>: {item.cantidad} láminas
                           de {item.medida} m = {Number(item.cantidad) * ((item.convertirEn || "caballete") === "flanche" ? 5 : 3)}{" "}
                           {item.convertirEn === "desarrollo40"
@@ -1997,7 +1996,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                     </>
                   )}
                   {item.modalidad === "por_rollo" && !item.tipoProducto && esColonial(item.descripcion) && Number(item.cantidad) > 0 && Number(item.medida) > 0 && (
-                    <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
+                    <p className="inventario-carga-ayuda u-fila-completa-sin-margen">
                       Teja colonial: se apartan <strong>{String(metrosDeLinea(Number(item.cantidad), Number(item.medida), "", item.descripcion).metros).replace(".", ",")} m de lámina</strong>{" "}
                       ({item.cantidad} × {String(item.medida).replace(".", ",")} m + 6 %). En Siigo va por {String(Math.round(Number(item.cantidad) * Number(item.medida) * 100) / 100).replace(".", ",")} m.
                     </p>
@@ -2005,7 +2004,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                   {item.modalidad === "por_rollo" && item.tipoProducto && item.tipoProducto !== "lamina_lisa" && Number(item.cantidad) > 0 && Number(item.medida) > 0 && (() => {
                     const { metros, cortes, sobrantes } = metrosDeLinea(Number(item.cantidad), Number(item.medida), item.tipoProducto, item.descripcion);
                     return (
-                      <p className="inventario-carga-ayuda" style={{ gridColumn: "1 / -1", margin: 0 }}>
+                      <p className="inventario-carga-ayuda u-fila-completa-sin-margen">
                         Se apartan <strong>{metros} m de lámina</strong>: {cortes} corte{cortes === 1 ? "" : "s"} de {item.medida} m
                         {sobrantes > 0 && <> · sobra{sobrantes === 1 ? "" : "n"} {sobrantes} {item.tipoProducto}{sobrantes === 1 ? "" : "s"} que queda{sobrantes === 1 ? "" : "n"} como stock</>}.
                       </p>
@@ -2039,7 +2038,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         )}
                       </div>
                       {problemaDesarrollo(item) && Number(desarrolloEnTexto(item.descripcion)) > 0 && (
-                        <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{problemaDesarrollo(item)}</p>
+                        <p className="inventario-error u-solo-arriba-025">{problemaDesarrollo(item)}</p>
                       )}
                     </div>
                   )}
@@ -2061,7 +2060,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                     })()}
                   </>)}
                   {esTejaGuiada(item, a.formulario) ? (
-                  <div style={{ gridColumn: "1 / -1" }}>
+                  <div className="u-fila-completa">
                     <label>Detalle</label>
                     <input
                       type="text"
@@ -2070,22 +2069,22 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       onChange={(e) => a.actualizarItemApartado(indice, "detalleTeja", e.target.value)}
                     />
                     {cantidadEnDetalle(item.detalleTeja || "") && (
-                      <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                      <p className="inventario-error u-solo-arriba-025">
                         Quita «{cantidadEnDetalle(item.detalleTeja || "")}»: la cantidad y la medida van en sus campos.
                       </p>
                     )}
                     {modeloQueNoCuadra(item.modeloTeja || "", item.codigoInterno) && (
-                      <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>{modeloQueNoCuadra(item.modeloTeja || "", item.codigoInterno)}</p>
+                      <p className="inventario-error u-solo-arriba-025">{modeloQueNoCuadra(item.modeloTeja || "", item.codigoInterno)}</p>
                     )}
                     <p className="apartado-descripcion-armada"><strong>Descripción:</strong> {item.descripcion || "—"}</p>
                     {calibreQueNoCuadra(item.codigoInterno, item.descripcion) && (
-                      <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                      <p className="inventario-error u-solo-arriba-025">
                         {calibreQueNoCuadra(item.codigoInterno, item.descripcion)}
                       </p>
                     )}
                   </div>
                   ) : (
-                  <div style={{ gridColumn: "1 / -1" }}>
+                  <div className="u-fila-completa">
                     <label>Descripción{a.siigo.enSiigo && item.modalidad === "por_rollo" ? " *" : ""}</label>
                     {/* Ancha y de dos renglones: las descripciones de las cotizaciones son largas. */}
                     <textarea
@@ -2099,7 +2098,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       onChange={(e) => a.actualizarItemApartado(indice, "descripcion", e.target.value)}
                     />
                     {item.modalidad === "por_rollo" && calibreQueNoCuadra(item.codigoInterno, item.descripcion) && (
-                      <p className="inventario-error" style={{ margin: "0.25rem 0 0" }}>
+                      <p className="inventario-error u-solo-arriba-025">
                         {calibreQueNoCuadra(item.codigoInterno, item.descripcion)}
                       </p>
                     )}
@@ -2115,7 +2114,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
 
               <h3 className="apartado-form-seccion"><span className="apartado-form-paso">3</span> Observaciones <span className="apartado-form-opcional">(opcional)</span></h3>
               <div className="inventario-form-grid">
-                <div style={{ gridColumn: "1 / -1" }}>
+                <div className="u-fila-completa">
                   <textarea
                     rows={3}
                     aria-label="Observaciones"
@@ -2127,13 +2126,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               </div>
 
               {ofrecerMaterialEnCamino && (
-                <p className="inventario-carga-ayuda" style={{ margin: "0.75rem 0" }}>
+                <p className="inventario-carga-ayuda u-vertical-075">
                   <strong>Alguna línea no tiene suficiente material en su bodega.</strong>
                 </p>
               )}
 
               {quitaEstaParte && (
-                <p style={{ color: "#b3261e", fontSize: "0.9rem", margin: "0 0 0.75rem" }}>
+                <p className="apartado-error-lista">
                   Quitaste todas las líneas: al guardar se quita la cotización {a.formulario.numeroCotizacion} de{" "}
                   <strong>{a.parteEditada.bodega}</strong>. Sigue activa en <strong>{a.parteEditada.otrasPartes.join(", ")}</strong>.
                 </p>
@@ -2253,7 +2252,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                 </button>
               </div>
               {!a.cargandoApartados && (
-                <p className="inventario-carga-ayuda" style={{ margin: "0 0 0.5rem" }}>
+                <p className="inventario-carga-ayuda u-solo-abajo-050">
                   {pestana === "pendientes_salida"
                     ? `${apartadosFiltrados.length} ${apartadosFiltrados.length === 1 ? "cotización" : "cotizaciones"} por dar salida.`
                     : pestana === "entregadas"
@@ -2267,10 +2266,10 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
               {!a.cargandoApartados && codigosBuscados.length > 0 && pestana === "cotizaciones" && (
                 <div className="apartados-falta-producir" role="status">
                   {faltaPorProducir.length === 0 ? (
-                    <p style={{ margin: 0 }}>Nada de <strong>{filtroCodigo.trim().toUpperCase()}</strong> por producir: todo lo apartado ya se produjo.</p>
+                    <p className="u-sin-margen">Nada de <strong>{filtroCodigo.trim().toUpperCase()}</strong> por producir: todo lo apartado ya se produjo.</p>
                   ) : (
                     <>
-                      <p style={{ margin: "0 0 0.4rem" }}>
+                      <p className="u-solo-abajo-040">
                         <strong>Falta por producir de {filtroCodigo.trim().toUpperCase()}:</strong>{" "}
                         {formatoMetros(faltaPorProducir.reduce((suma, g) => suma + g.metros, 0))} m en total
                       </p>
@@ -2362,20 +2361,20 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                                 </span>
                               )}
                               {ap.ordenInterna && (
-                                <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 600 }}>Orden interna</span>
+                                <span className="apartado-nota-fuerte">Orden interna</span>
                               )}
                               {variasBodegas && (
-                                <span style={{ display: "block", fontSize: "0.75rem", opacity: 0.75 }}>Sale de {grupo.length} bodegas</span>
+                                <span className="apartado-nota-suave">Sale de {grupo.length} bodegas</span>
                               )}
                               {otrasFuera.length > 0 && (
-                                <span style={{ display: "block", fontSize: "0.75rem", opacity: 0.75 }} title="Otras partes activas de esta misma cotización">
+                                <span className="apartado-nota-suave" title="Otras partes activas de esta misma cotización">
                                   También en: {otrasFuera.join(", ")}
                                 </span>
                               )}
                             </td>
                             <td className="ap-col-empresa" data-etiqueta="Empresa">{EMPRESAS[ap.empresa] || ap.empresa || "—"}</td>
                             <td className="ap-col-cliente">{ap.cliente || "—"}</td>
-                            <td className="ap-col-productos" style={{ minWidth: 340 }}>
+                            <td className="ap-col-productos apartado-col-productos">
                               {variasBodegas ? lineasDeParte(unida, parteDeLinea) : lineasDeParte(ap)}
                             </td>
                             <td className="ap-col-estado">
@@ -2388,7 +2387,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                                   </div>
                                 ))}
                             </td>
-                            <td className="ap-col-fecha" data-etiqueta="Creado" style={{ whiteSpace: "nowrap" }}>{formatearFechaColombia(ap.fechaCreacion, false)}</td>
+                            <td className="ap-col-fecha u-sin-partir" data-etiqueta="Creado">{formatearFechaColombia(ap.fechaCreacion, false)}</td>
                             <td className="inventario-acciones ap-col-acciones">
                               {/* Ya enviada a producción (cualquiera de sus partes) solo la corrige Admin Inventario. */}
                               {a.puedeEditarApartados && !ap.trasladoA && partesActivas.length > 0 && (esAdminInventario || partesActivas.every((parte) => parte.estado === "apartado")) && (

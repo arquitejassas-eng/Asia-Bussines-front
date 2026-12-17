@@ -93,8 +93,8 @@ function InventarioPage({ sesion, onCerrarSesion, almacen }) {
 
       <div className="layout-contenido">
         <div className="inventario-page">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.75rem" }}>
-          <div className="inventario-pestanas" style={{ marginBottom: 0 }}>
+          <div className="inventario-cabecera">
+          <div className="inventario-pestanas u-abajo-0">
         <button
           className={`inventario-pestana-boton ${
             pestanaActiva === "productos" ? "inventario-pestana-activa" : ""

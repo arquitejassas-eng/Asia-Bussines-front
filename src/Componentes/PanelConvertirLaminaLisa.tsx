@@ -102,7 +102,7 @@ function PanelConvertirLaminaLisa() {
       <h2>Convertir lámina lisa (órdenes internas)</h2>
       {pendientes.length > 0 && (
         <div className="produccion-form-grid">
-          <div style={{ gridColumn: "1 / -1" }}>
+          <div className="u-fila-completa">
             <label className="produccion-label" htmlFor="lisa-orden">Orden</label>
             <select id="lisa-orden" className="produccion-input" value={itemId} onChange={(e) => elegirLinea(e.target.value)}>
               <option value="">Escoge la orden...</option>
@@ -115,7 +115,7 @@ function PanelConvertirLaminaLisa() {
             </select>
           </div>
           {linea && (
-            <div style={{ gridColumn: "1 / -1" }}>
+            <div className="u-fila-completa">
               <label className="produccion-label" htmlFor="lisa-producto">{sonTiras ? "Tiras de tu bodega" : "Lámina lisa de tu bodega"}</label>
               {linea.laminas.length === 0 ? (
                 <p className="produccion-error">
@@ -163,7 +163,7 @@ function PanelConvertirLaminaLisa() {
         </div>
       )}
       {linea && numero > 0 && (
-        <p className="produccion-resumen" style={{ marginTop: "1rem" }}>
+        <p className="produccion-resumen u-arriba-100">
           {numero} {sonTiras ? `tira${numero === 1 ? "" : "s"}` : `lámina${numero === 1 ? "" : "s"}`} de {metros(linea.medida)} m = <strong>{piezas} {nombre}</strong> de {metros(linea.medida)} m
           {deSegunda > 0 && deSegunda <= piezas ? <>: <strong>{piezas - deSegunda} de primera</strong> y <strong>{deSegunda} de segunda</strong></> : ""}.
         </p>

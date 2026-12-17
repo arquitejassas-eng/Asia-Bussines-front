@@ -60,10 +60,10 @@ function PanelAdminUnidadesFamilia({ unidadesFamilia, guardarUnidadFamilia }: {
           value={form.unidad}
           onChange={(e) => setForm({ ...form, unidad: e.target.value })}
         />
-        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", flex: "1 1 100%", fontSize: "0.85rem" }}>
+        <label className="unidades-familia-opcion">
           <input
             type="checkbox"
-            style={{ width: "auto", flex: "none" }}
+            className="unidades-familia-casilla"
             checked={form.permiteDecimales}
             onChange={(e) => setForm({ ...form, permiteDecimales: e.target.checked })}
           />

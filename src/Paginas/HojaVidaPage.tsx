@@ -288,7 +288,7 @@ export default function HojaVidaPage({ sesion, onCerrarSesion, almacen }: {
                   : ""}
               </p>
               {(cotizacionFiltro || rolloBuscado || codigoBuscado) && (
-                <div className="hv-no-imprimir" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+                <div className="hv-no-imprimir hv-acciones">
                   <button type="button" className="inventario-boton" onClick={() => window.print()} disabled={totalProducciones === 0}>
                     Imprimir
                   </button>
@@ -300,18 +300,18 @@ export default function HojaVidaPage({ sesion, onCerrarSesion, almacen }: {
                   </button>
                 </div>
               )}
-              <label className="hv-no-imprimir" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem", marginRight: "1rem" }}>
+              <label className="hv-no-imprimir hv-filtro">
                 Rollo
                 <input type="search" value={rolloFiltro} onChange={(e) => setRolloFiltro(e.target.value)}
-                  placeholder="Referencia o kilos (ej. 4458)" aria-label="Filtrar por rollo: referencia o kilos" style={{ minWidth: 220 }} />
+                  placeholder="Referencia o kilos (ej. 4458)" aria-label="Filtrar por rollo: referencia o kilos" className="hv-campo-ancho" />
               </label>
-              <label className="hv-no-imprimir" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem", marginRight: "1rem" }}>
+              <label className="hv-no-imprimir hv-filtro">
                 Código
                 <input type="search" value={codigoFiltro} onChange={(e) => setCodigoFiltro(e.target.value)}
-                  placeholder="Ej. LR30020,33" aria-label="Filtrar por código del material" style={{ minWidth: 160 }} />
+                  placeholder="Ej. LR30020,33" aria-label="Filtrar por código del material" className="hv-campo-medio" />
               </label>
               {esAdminInventario && !cotizacionFiltro && (
-                <label style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem" }}>
+                <label className="hv-filtro-final">
                   Bodega
                   <select value={bodegaFiltro} onChange={(e) => setBodegaFiltro(e.target.value)}>
                     <option value="">Todas</option>
@@ -334,9 +334,9 @@ export default function HojaVidaPage({ sesion, onCerrarSesion, almacen }: {
           {totalProducciones > 0 ? (
             <section className="hv-card">
               {rolloBuscado && resumenRollos.length > 0 && (
-                <div className="hv-resumen-rollo" style={{ padding: "1rem 1.25rem", borderBottom: "1px solid var(--at-border-soft, #EBE2D2)" }}>
-                  <h2 style={{ margin: "0 0 0.5rem" }}>Lo que salió del rollo</h2>
-                  <table className="hv-tabla" style={{ minWidth: 0 }}>
+                <div className="hv-resumen-rollo hv-rollo-cabecera">
+                  <h2 className="u-solo-abajo-050">Lo que salió del rollo</h2>
+                  <table className="hv-tabla hv-tabla-ajustada">
                     <thead>
                       <tr><th>Rollo</th><th className="num">Kilos al llegar</th><th className="num">Producciones</th><th className="num">Metros que se le sacaron</th></tr>
                     </thead>
@@ -351,7 +351,7 @@ export default function HojaVidaPage({ sesion, onCerrarSesion, almacen }: {
                       ))}
                     </tbody>
                   </table>
-                  <p className="hv-sub" style={{ marginTop: "0.5rem" }}>
+                  <p className="hv-sub u-arriba-050">
                     Abajo, en la columna Rollo, cada producción dice cuántos metros salieron de cada rollo (si usó dos rollos, salen los dos).
                   </p>
                 </div>

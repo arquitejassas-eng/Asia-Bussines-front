@@ -74,7 +74,7 @@ export default function PanelImportarCotizaciones({ alTerminar, alCerrar }: { al
 
       {previa && (
         <>
-          <p className="inventario-exito" style={{ display: "block" }}>
+          <p className="inventario-exito u-bloque">
             Se van a cargar <strong>{previa.total_apartados} cotizaciones</strong> ({previa.total_lineas} líneas)
             {(previa.mermas?.length ?? 0) > 0 && <> y la <strong>merma de {previa.mermas?.length} rollos</strong></>}.
             {(previa.total_salida_pendiente ?? 0) > 0 && (
@@ -82,7 +82,7 @@ export default function PanelImportarCotizaciones({ alTerminar, alCerrar }: { al
               de qué rollo (REFERENCIA "SI"): quedan en "Pendientes por dar salida".</>
             )}
             <br />
-            <span style={{ fontWeight: 400 }}>
+            <span className="u-letra-normal">
               No se cargan: {previa.lineas_producidas} líneas que ya salieron (REFERENCIA con el rollo o "SI"), {previa.lineas_stock_ajuste} de STOCK/AJUSTE, {previa.lineas_traslado ?? 0} traslados entre bodegas y {previa.lineas_producto ?? 0} de productos de stock (tornillos, caballetes, perfiles…).
               {((previa.mermas_ya_registradas ?? 0) > 0 || (previa.mermas_sin_rollo ?? 0) > 0) && (
                 <> Mermas: {previa.mermas_ya_registradas ?? 0} ya estaban registradas y {previa.mermas_sin_rollo ?? 0} son de rollos que no están en la app (agotados).</>
@@ -90,16 +90,16 @@ export default function PanelImportarCotizaciones({ alTerminar, alCerrar }: { al
             </span>
           </p>
           {previa.omitidas.length > 0 && (
-            <div className="inventario-error" style={{ display: "block" }}>
+            <div className="inventario-error u-bloque">
               <strong>{previa.omitidas.length} líneas no se pueden cargar</strong> (corrígelas en el Excel y vuelve a subirlo si las necesitas):
-              <ul style={{ margin: "0.25rem 0 0" }}>
+              <ul className="u-solo-arriba-025">
                 {previa.omitidas.map((o) => (
                   <li key={`${o.fila}-${o.codigo}`}>Fila {o.fila} · cotización {o.cotizacion}{o.codigo ? ` · ${o.codigo}` : ""}: {o.motivo}</li>
                 ))}
               </ul>
             </div>
           )}
-          <div className="inventario-tabla-contenedor" style={{ maxHeight: 420, overflowY: "auto" }}>
+          <div className="inventario-tabla-contenedor importar-cot-tabla">
             <table className="inventario-tabla">
               <thead>
                 <tr><th>Cotización</th><th>Fecha</th><th>Bodega</th><th>Empresa</th><th>Cliente</th><th>Líneas</th></tr>
@@ -108,7 +108,7 @@ export default function PanelImportarCotizaciones({ alTerminar, alCerrar }: { al
                 {previa.apartados.map((a) => (
                   <tr key={`${a.bodega_nombre}-${a.numero_cotizacion}`}>
                     <td>
-                      <button type="button" className="inventario-boton-cancelar" style={{ padding: "0.2rem 0.5rem" }}
+                      <button type="button" className="inventario-boton-cancelar importar-cot-quitar"
                         onClick={() => setAbierta(abierta === a.numero_cotizacion + a.bodega_nombre ? null : a.numero_cotizacion + a.bodega_nombre)}>
                         {abierta === a.numero_cotizacion + a.bodega_nombre ? "▲" : "▼"} {a.numero_cotizacion}
                       </button>
@@ -120,7 +120,7 @@ export default function PanelImportarCotizaciones({ alTerminar, alCerrar }: { al
                     <td>
                       {a.lineas.length}
                       {abierta === a.numero_cotizacion + a.bodega_nombre && (
-                        <ul style={{ margin: "0.25rem 0 0", paddingLeft: "1rem" }}>
+                        <ul className="importar-cot-avisos">
                           {a.lineas.map((l) => (
                             <li key={l.fila}>
                               {l.codigo}: {l.cantidad}{l.modalidad === "por_rollo" ? " m" : " und"} — {l.descripcion}
