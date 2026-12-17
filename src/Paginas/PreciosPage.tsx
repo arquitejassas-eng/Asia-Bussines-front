@@ -25,7 +25,7 @@ function tonoDe(categoria: string) {
   if (categoria.startsWith("ROLLO")) return "rollo";
   if (["PERFIL", "TORNILLO", "OTROS", "FIBRA DE VIDRIO"].includes(categoria)) return "otros";
   if (categoria.startsWith("METALDECK")) return "acero";
-  if (categoria.includes("TERRACOTA")) return "terracota";
+  if (categoria.includes("TERRACOTA") || categoria.includes("TEXTURIZADO")) return "terracota";
   if (categoria.startsWith("COLONIAL")) return "colonial";
   return "teja";
 }

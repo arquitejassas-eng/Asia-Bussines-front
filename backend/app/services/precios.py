@@ -13,6 +13,9 @@ Qué es cada línea:
   ARQUI-SUPER-MASTER. Metros = cantidad × medida.
 - Flanche por producir (tipo flanche) o de stock FC24...: FLANCHE DESARROLLO
   24, por flanche de 3 m (otro largo, proporcional).
+- Caballete de lámina desarrollo 40, por producir o de stock: CABALLETE
+  DESARROLLO 40 (o TEXTURIZADO: color T o la descripción), por caballete de
+  3 m (otro largo, proporcional). Desarrollo 60 y segunda no se revisan.
 - Rollo completo: por metro del rollo; ROLLO TERRACOTA TEXTURIZADO (color T),
   ROLLO AZUL-ROJO (A o R) o ROLLO. El 0,29 no se vende en rollo cerrado: solo
   Admin Inventario lo guarda (autoriza).
@@ -42,6 +45,7 @@ from app.models.producto import Producto
 from app.models.rollo import Rollo
 from app.services.clasificacion import normalizar_texto
 from app.services.modelos_teja import modelo_en_descripcion
+from app.services.seccionados import desarrollo_en_texto
 
 # Categoría -> unidad del precio ("m", "und") y con qué se busca la fila:
 # "espesor", "detalle" (el texto de la columna calibre) o "unica".
@@ -61,6 +65,8 @@ CATEGORIAS_INFO = {
     "CANAL DESARROLLO 40": ("m", "espesor"),
     "CANAL DESARROLLO 60": ("m", "espesor"),
     "FLANCHE DESARROLLO 24": ("und", "espesor"),
+    "CABALLETE DESARROLLO 40": ("und", "espesor"),
+    "CABALLETE TEXTURIZADO DESARROLLO 40": ("und", "espesor"),
     "FIBRA DE VIDRIO": ("m", "unica"),
     "PERFIL": ("und", "detalle"),
     "TORNILLO": ("und", "detalle"),
@@ -72,6 +78,7 @@ CATEGORIAS_INFO = {
 CATEGORIAS = tuple(CATEGORIAS_INFO)
 NOMBRE_UNIDAD = {"m": "el metro", "und": "la unidad"}
 LARGO_FLANCHE = 3.0
+LARGO_CABALLETE = 3.0
 ESPESOR_SIN_ROLLO_CERRADO = 0.29
 TIPOS_CLIENTE = {"cliente_final": "cliente final", "mayorista": "mayorista", "exento": "exento"}
 CAMPO_POR_TIPO = {"cliente_final": "precio_cliente_final", "mayorista": "precio_mayorista", "exento": "precio_exento"}
@@ -172,6 +179,20 @@ _TORNILLO = re.compile(r"^T(\d)(?:-(1/2))?-12$")
 _OTROS = (("AMARRE", "AMARRE"), ("COPA", "COPA IMANTADA"), ("SOSCO", "SOSCO"), ("TAPA", "TAPA"))
 
 
+def categoria_caballete(codigo: str | None, descripcion: str | None) -> str:
+    """Caballete de lámina (LT80040,33 por producir o CT80040,33 de stock); "" si es desarrollo 60."""
+    codigo = (codigo or "").strip().upper()
+    if codigo.startswith("C60") or desarrollo_en_texto(descripcion) not in (None, 40):
+        return ""
+    texturizado = re.match(r"[LC]T\d", codigo) or "TEXTURIZ" in normalizar_texto(descripcion).upper()
+    return "CABALLETE TEXTURIZADO DESARROLLO 40" if texturizado else "CABALLETE DESARROLLO 40"
+
+
+def _es_de_segunda(producto: Producto) -> bool:
+    return (producto.calidad or "").lower() == "segunda" or bool(
+        re.search(r"\b2DA\b|SEGUNDA", normalizar_texto(producto.descripcion).upper()))
+
+
 def que_es_producto(producto: Producto, cantidad: float, medida: float | None) -> tuple[str, float | None, str, float] | None:
     """(categoría, espesor, detalle, cantidad en la unidad de la lista) de una
     línea de producto de stock, o None si no está en la lista."""
@@ -192,6 +213,11 @@ def que_es_producto(producto: Producto, cantidad: float, medida: float | None) -
             return "FLANCHE DESARROLLO 24", espesor_de_codigo(codigo), "", cantidad / LARGO_FLANCHE
         largo = largo_pieza(medida, producto.metros_por_unidad, None) or LARGO_FLANCHE
         return "FLANCHE DESARROLLO 24", espesor_de_codigo(codigo), "", cantidad * largo / LARGO_FLANCHE
+    if (producto.familia or "").strip().upper() == "CABALLETES":  # de lámina: en metros
+        # Sin código todavía (PROD-...): el del rollo de donde salió.
+        origen = codigo if espesor_de_codigo(codigo) else (producto.codigo_rollo_origen or "")
+        categoria = "" if _es_de_segunda(producto) else categoria_caballete(origen, producto.descripcion)
+        return (categoria, espesor_de_codigo(origen), "", cantidad / LARGO_CABALLETE) if categoria else None
     if m := _FIBRA.match(codigo):
         largo = largo_pieza(medida, producto.metros_por_unidad, None) or _largo_que_se_cobra(float(m.group(1).replace(",", ".")))
         return "FIBRA DE VIDRIO", None, "", cantidad * largo
@@ -315,6 +341,10 @@ def revisar_lineas(db: Session, tipo: str, siigo_iva: bool, lineas) -> list[dict
             rollo = rollos.get(linea.rollo_id)
             if rollo is not None and (q := que_es_rollo(rollo)):
                 que = (q[0], q[1], "", q[2])
+        elif (linea.tipo_producto or "") == "caballete":
+            if categoria := categoria_caballete(linea.codigo_interno, linea.descripcion):
+                metros = cantidad * (linea.medida or LARGO_CABALLETE)
+                que = ([categoria], espesor_de_codigo(linea.codigo_interno), "", metros / LARGO_CABALLETE)
         elif (linea.tipo_producto or "") == "flanche":
             # La lista es de flanche desarrollo 24: otro desarrollo no se revisa.
             desarrollo = DESARROLLO_EN_TEXTO.search(linea.descripcion or "")
