@@ -1,4 +1,4 @@
-"""Revisar un código en una bodega: su historial con el saldo de cada empresa
+"""Revisar un código en una bodega (o en todas juntas: bodega_id None): su historial con el saldo de cada empresa
 después de cada movimiento, y lo que parece error (para Admin Inventario).
 
 El saldo se calcula hacia atrás desde el stock de HOY con las mismas reglas
@@ -48,19 +48,21 @@ def _alertas(m: Movimiento, empresa: str, efecto: float, saldo: float, dos_empre
     return alertas
 
 
-def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
+def revisar_codigo(db: Session, codigo: str, bodega_id: int | None) -> dict:
     codigo = " ".join((codigo or "").split()).upper()
     if not codigo:
         raise HTTPException(status_code=400, detail="Escribe el código.")
-    bodega = db.get(Bodega, bodega_id)
-    if bodega is None:
+    nombres = {b.id: b.nombre for b in db.query(Bodega).all()}
+    if bodega_id is not None and bodega_id not in nombres:
         raise HTTPException(status_code=404, detail="Bodega no encontrada.")
+    # Todas: el total de todas las bodegas; un traslado sale de una y entra a otra.
+    todas = bodega_id is None
+    nombre_bodega = "Todas las bodegas" if todas else nombres[bodega_id]
 
-    productos = (
-        db.query(Producto)
-        .filter(Producto.bodega_id == bodega_id, func.upper(func.trim(Producto.codigo)) == codigo)
-        .all()
-    )
+    q_productos = db.query(Producto).filter(func.upper(func.trim(Producto.codigo)) == codigo)
+    if not todas:
+        q_productos = q_productos.filter(Producto.bodega_id == bodega_id)
+    productos = q_productos.all()
     stock_hoy: dict[str, float] = defaultdict(float)
     descripcion = ""
     for p in productos:
@@ -69,24 +71,22 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
     # Lámina (código de rollo): lo de hoy son los metros de sus rollos en la
     # bodega. Antes solo se miraban productos y un código como LA50170,29
     # arrancaba en 0 aunque hubiera un rollo con 625 m.
-    rollos = (
-        db.query(Rollo.empresa, func.sum(Rollo.metros_disponibles))
-        .filter(Rollo.bodega_id == bodega_id, func.upper(func.trim(Rollo.codigo_interno)) == codigo)
-        .group_by(Rollo.empresa).all()
-    )
+    q_rollos = db.query(Rollo.empresa, func.sum(Rollo.metros_disponibles)).filter(
+        func.upper(func.trim(Rollo.codigo_interno)) == codigo)
+    if not todas:
+        q_rollos = q_rollos.filter(Rollo.bodega_id == bodega_id)
+    rollos = q_rollos.group_by(Rollo.empresa).all()
     for empresa, metros in rollos:
         stock_hoy[empresa or SIN_EMPRESA] += float(metros or 0)
     empresas = set(stock_hoy)
 
-    movimientos = (
-        db.query(Movimiento)
-        .filter(func.upper(func.trim(Movimiento.producto_codigo)) == codigo,
-                or_(Movimiento.bodega_origen_id == bodega_id, Movimiento.bodega_destino_id == bodega_id))
-        .order_by(Movimiento.fecha.asc(), Movimiento.id.asc())
-        .all()
-    )
+    q_movimientos = db.query(Movimiento).filter(func.upper(func.trim(Movimiento.producto_codigo)) == codigo)
+    if not todas:
+        q_movimientos = q_movimientos.filter(
+            or_(Movimiento.bodega_origen_id == bodega_id, Movimiento.bodega_destino_id == bodega_id))
+    movimientos = q_movimientos.order_by(Movimiento.fecha.asc(), Movimiento.id.asc()).all()
     if not productos and not rollos and not movimientos:
-        raise HTTPException(status_code=404, detail=f"{codigo} no está en {bodega.nombre}.")
+        raise HTTPException(status_code=404, detail=f"{codigo} no está en {'ninguna bodega' if todas else nombre_bodega}.")
 
     # Empresa de cada movimiento: la única que tiene el código en la bodega, la
     # que dice el movimiento o la de su cotización; si nada lo dice, «sin empresa».
@@ -110,8 +110,11 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
         return de_la_cotizacion or SIN_EMPRESA
 
     efectos = []
+    bodegas_de: dict[int, str] = {}
     for m in movimientos:
-        cambio = sum(c for b, c in _efectos(m, False) if b == bodega_id)
+        partes = [(b, c) for b, c in _efectos(m, False) if todas or b == bodega_id]
+        cambio = sum(c for _, c in partes)
+        bodegas_de[m.id] = ", ".join(dict.fromkeys(nombres.get(b, "") for b, _ in partes if b in nombres))
         efectos.append((m, empresa_de(m), round(cambio, 2)))
         empresas.add(empresa_de(m))
         descripcion = descripcion or m.producto_descripcion or ""
@@ -131,6 +134,7 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
         filas.append({
             "id": m.id, "fecha": m.fecha, "tipo": m.tipo.value if hasattr(m.tipo, "value") else str(m.tipo),
             "motivo": m.motivo or "", "cotizacion": m.cotizacion or "", "empresa": empresa,
+            "bodega": bodegas_de.get(m.id, ""),
             "cantidad": float(m.cantidad or 0), "efecto": cambio, "saldos": saldos,
             "usuario": m.usuario or "", "observaciones": m.observaciones or "",
             "alertas": _alertas(m, empresa, cambio, saldos.get(empresa, 0.0), dos_empresas) if cambio else [],
@@ -139,7 +143,7 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
         })
     orden = sorted(empresas, key=lambda e: (e == SIN_EMPRESA, e))
     return {
-        "codigo": codigo, "descripcion": descripcion, "bodega": bodega.nombre, "empresas": orden,
+        "codigo": codigo, "descripcion": descripcion, "bodega": nombre_bodega, "todas": todas, "empresas": orden,
         "stock_hoy": {e: round(stock_hoy.get(e, 0.0), 2) for e in orden},
         "inicial": {e: inicial.get(e, 0.0) for e in orden},
         "movimientos": filas,

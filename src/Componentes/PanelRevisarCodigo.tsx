@@ -5,17 +5,18 @@ import { formatearFechaColombia } from "../Utils/fechas";
 import { NOMBRE_CORTO_EMPRESA } from "../Utils/empresas";
 
 type FilaRevision = {
-  id: number; fecha: string; tipo: string; motivo: string; cotizacion: string; empresa: string;
+  id: number; fecha: string; tipo: string; motivo: string; cotizacion: string; empresa: string; bodega: string;
   cantidad: number; efecto: number; saldos: Record<string, number>; usuario: string; observaciones: string; alertas: string[];
   es_ajuste: boolean; confirmacion: "" | "si" | "no"; confirmado_por: string; fecha_confirmado: string | null;
 };
 type Revision = {
-  codigo: string; descripcion: string; bodega: string; empresas: string[];
+  codigo: string; descripcion: string; bodega: string; todas: boolean; empresas: string[];
   stock_hoy: Record<string, number>; inicial: Record<string, number>; movimientos: FilaRevision[];
 };
 
 const numero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
 const conSigno = (n: number) => (n > 0 ? `+${numero.format(n)}` : numero.format(n));
+const TODAS = "todas";
 const empresaCorta = (sigla: string) => NOMBRE_CORTO_EMPRESA[sigla] ?? sigla;
 
 const MOTIVOS: Record<string, string> = {
@@ -45,7 +46,8 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
   const [cambiando, setCambiando] = useState<number | null>(null);
 
   async function cargar(conservar: boolean) {
-    const datos = await api.get(`/admin-inventario/revisar-codigo?codigo=${encodeURIComponent((revision?.codigo && conservar ? revision.codigo : codigo).trim())}&bodega_id=${bodegaId}`);
+    const texto = encodeURIComponent((revision?.codigo && conservar ? revision.codigo : codigo).trim());
+    const datos = await api.get(`/admin-inventario/revisar-codigo?codigo=${texto}${bodegaId === TODAS ? "" : `&bodega_id=${bodegaId}`}`);
     setRevision(datos as Revision);
     if (!conservar) { setConteo({}); setSoloAvisos(false); }
   }
@@ -78,6 +80,7 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
   }
 
   const r = revision;
+  const columnas = r ? 7 + r.empresas.length + (r.todas ? 1 : 0) : 0;
   const avisos = r ? r.movimientos.filter((f) => f.alertas.length).length : 0;
   const filas = r ? r.movimientos.filter((f) => f.efecto !== 0 && (!soloAvisos || f.alertas.length)) : [];
   const totalHoy = r ? r.empresas.reduce((s, e) => s + (r.stock_hoy[e] || 0), 0) : 0;
@@ -92,6 +95,7 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
           aria-label="Código" autoComplete="off" spellCheck={false} />
         <select value={bodegaId} onChange={(e) => setBodegaId(e.target.value)} aria-label="Bodega">
           <option value="">Bodega</option>
+          <option value={TODAS}>Todas</option>
           {bodegas.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
         </select>
         <button type="submit" className="inventario-boton" disabled={cargando}>{cargando ? "Revisando..." : "Revisar"}</button>
@@ -147,7 +151,7 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
             <table className="inventario-tabla revisar-codigo-tabla">
               <thead>
                 <tr>
-                  <th>Fecha</th><th>Movimiento</th><th>Cotización</th><th>Empresa</th><th>Cambio</th>
+                  <th>Fecha</th><th>Movimiento</th>{r.todas && <th>Bodega</th>}<th>Cotización</th><th>Empresa</th><th>Cambio</th>
                   {r.empresas.map((e) => <th key={e || "sin"}>Saldo {empresaCorta(e)}</th>)}
                   <th>Usuario</th><th>Observaciones</th>
                 </tr>
@@ -158,6 +162,7 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
                     <tr className={f.alertas.length ? "revisar-codigo-fila-aviso" : ""}>
                       <td>{formatearFechaColombia(f.fecha)}</td>
                       <td>{nombreMovimiento(f)}</td>
+                      {r.todas && <td>{f.bodega}</td>}
                       <td>{f.cotizacion}</td>
                       <td>{empresaCorta(f.empresa)}</td>
                       <td className={f.efecto < 0 ? "revisar-codigo-menos" : "revisar-codigo-mas"}>{conSigno(f.efecto)}</td>
@@ -172,7 +177,7 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
                       const quien = f.confirmacion ? ` · respondió ${f.confirmado_por}${f.fecha_confirmado ? ` el ${formatearFechaColombia(f.fecha_confirmado, false)}` : ""}` : "";
                       return (
                         <tr className={f.alertas.length ? "revisar-codigo-fila-aviso" : "revisar-codigo-fila-ok"}>
-                          <td colSpan={7 + r.empresas.length} className={f.alertas.length ? "revisar-codigo-aviso" : "revisar-codigo-ok"}>
+                          <td colSpan={columnas} className={f.alertas.length ? "revisar-codigo-aviso" : "revisar-codigo-ok"}>
                             {f.alertas.length > 0 ? `⚠ ${f.alertas.join(" · ")}` : "✓ Sí fue Admin Inventario"}{quien}
                             {preguntar ? (
                               <span className="revisar-codigo-fuiste">
@@ -190,7 +195,7 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
                   </Fragment>
                 ))}
                 {filas.length === 0 && (
-                  <tr><td colSpan={7 + r.empresas.length}>Sin movimientos.</td></tr>
+                  <tr><td colSpan={columnas}>Sin movimientos.</td></tr>
                 )}
               </tbody>
             </table>

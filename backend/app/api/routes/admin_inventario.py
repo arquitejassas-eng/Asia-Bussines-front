@@ -412,8 +412,8 @@ def traslados_de_rollos_en_curso(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.get("/revisar-codigo", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
-def revisar_codigo(codigo: str, bodega_id: int, db: Session = Depends(get_db)) -> dict:
-    """Historial de un código en una bodega con el saldo de cada empresa y lo que parece error."""
+def revisar_codigo(codigo: str, bodega_id: int | None = None, db: Session = Depends(get_db)) -> dict:
+    """Historial de un código en una bodega (sin bodega_id: todas juntas) con el saldo de cada empresa y lo que parece error."""
     return srv_revisar_codigo(db, codigo, bodega_id)
 
 
