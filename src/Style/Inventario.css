@@ -2467,3 +2467,16 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .apartado-desarrollo input {
   width: 5.5rem;
 }
+
+/* «¿Fuiste tú?» en los ajustes de Revisar código. */
+.revisar-codigo-fila-ok > td { background: #EEF7F0; }
+.revisar-codigo-ok { color: #1b7a3a; font-weight: 600; white-space: normal !important; }
+.revisar-codigo-fuiste { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: 0.8rem; color: var(--at-text, #251C14); }
+.revisar-codigo-fuiste button, .revisar-codigo-cambiar {
+  padding: 0.25rem 0.9rem; border-radius: var(--at-r-pill, 999px); font: inherit; font-weight: 700; cursor: pointer;
+  border: 1px solid var(--at-border, #E1D5C0); background: var(--at-surface, #FFFFFF); color: var(--at-text, #251C14);
+}
+.revisar-codigo-fuiste .revisar-codigo-si { background: #1b7a3a; border-color: #1b7a3a; color: #FFFFFF; }
+.revisar-codigo-fuiste .revisar-codigo-no { background: var(--at-red, #C23B2C); border-color: var(--at-red, #C23B2C); color: #FFFFFF; }
+.revisar-codigo-fuiste button:disabled { opacity: 0.6; cursor: wait; }
+.revisar-codigo-cambiar { margin-left: 0.8rem; font-weight: 600; font-size: 0.85rem; }

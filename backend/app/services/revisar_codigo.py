@@ -7,6 +7,7 @@ Lo que había antes del primer movimiento es lo que dejó la carga del Excel
 (o un cambio de stock que no dejó movimiento)."""
 
 from collections import defaultdict
+from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import func, or_
@@ -26,13 +27,18 @@ SIN_EMPRESA = ""
 _MOTIVOS_AJUSTE = {"ajuste", "ajuste_inventario", "correccion_empresa", "conteo_fisico"}
 
 
+def es_ajuste(m: Movimiento) -> bool:
+    return (m.usuario or "").strip().lower() == "correccion manual" or m.motivo in _MOTIVOS_AJUSTE
+
+
 def _alertas(m: Movimiento, empresa: str, efecto: float, saldo: float, dos_empresas: bool) -> list[str]:
     alertas = []
-    manual = (m.usuario or "").strip().lower() == "correccion manual"
-    if efecto > 0 and (manual or m.motivo in _MOTIVOS_AJUSTE):
-        alertas.append("Ajuste que sumó stock: ¿esas unidades estaban en físico?")
-    elif efecto < 0 and (manual or m.motivo in _MOTIVOS_AJUSTE):
-        alertas.append("Ajuste que restó stock")
+    # Ajuste: avisa hasta que Admin Inventario responda «¿Fuiste tú?». Con «Sí»
+    # deja de avisar; con «No» avisa que nadie lo reconoce.
+    if es_ajuste(m) and m.confirmacion == "no":
+        alertas.append("Nadie reconoce este ajuste")
+    elif es_ajuste(m) and m.confirmacion != "si":
+        alertas.append("Ajuste que sumó stock: ¿esas unidades estaban en físico?" if efecto > 0 else "Ajuste que restó stock")
     if m.motivo == "cancelacion_apartado" and efecto > 0:
         alertas.append("Anulación que devolvió material: ¿había salido de la bodega?")
     if empresa and saldo < -0.005:
@@ -128,6 +134,8 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
             "cantidad": float(m.cantidad or 0), "efecto": cambio, "saldos": saldos,
             "usuario": m.usuario or "", "observaciones": m.observaciones or "",
             "alertas": _alertas(m, empresa, cambio, saldos.get(empresa, 0.0), dos_empresas) if cambio else [],
+            "es_ajuste": es_ajuste(m), "confirmacion": m.confirmacion or "",
+            "confirmado_por": m.confirmado_por or "", "fecha_confirmado": m.fecha_confirmado,
         })
     orden = sorted(empresas, key=lambda e: (e == SIN_EMPRESA, e))
     return {
@@ -136,3 +144,16 @@ def revisar_codigo(db: Session, codigo: str, bodega_id: int) -> dict:
         "inicial": {e: inicial.get(e, 0.0) for e in orden},
         "movimientos": filas,
     }
+
+
+def responder_fuiste_tu(db: Session, movimiento_id: int, respuesta: str, correo: str) -> Movimiento:
+    """Admin Inventario responde «¿Fuiste tú?» a un ajuste. No toca stock. No hace commit."""
+    if respuesta not in ("si", "no"):
+        raise HTTPException(status_code=400, detail="La respuesta es sí o no.")
+    m = db.get(Movimiento, movimiento_id)
+    if m is None:
+        raise HTTPException(status_code=404, detail="Ese movimiento no existe.")
+    if not es_ajuste(m):
+        raise HTTPException(status_code=400, detail="Solo se pregunta en los ajustes.")
+    m.confirmacion, m.confirmado_por, m.fecha_confirmado = respuesta, correo, datetime.now(timezone.utc)
+    return m

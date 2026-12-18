@@ -20,7 +20,7 @@ from app.services.apartados import EMPRESA_DE_LINEA, ESTADOS_RESERVA_ACTIVA, de_
 from app.services.empresas import AMBAS_EMPRESAS, EMPRESAS_CONOCIDAS
 from app.services.clasificacion import formatear_calibre
 from app.services import codigo_provisional as srv_codigo
-from app.services.revisar_codigo import revisar_codigo as srv_revisar_codigo
+from app.services.revisar_codigo import responder_fuiste_tu, revisar_codigo as srv_revisar_codigo
 from app.services import transferencias as srv_transferencias
 from app.services.merma_rollo import asignar_merma_y_sobrante
 
@@ -415,6 +415,19 @@ def traslados_de_rollos_en_curso(db: Session = Depends(get_db)) -> list[dict]:
 def revisar_codigo(codigo: str, bodega_id: int, db: Session = Depends(get_db)) -> dict:
     """Historial de un código en una bodega con el saldo de cada empresa y lo que parece error."""
     return srv_revisar_codigo(db, codigo, bodega_id)
+
+
+class FuisteTuRequest(BaseModel):
+    respuesta: str  # "si" o "no"
+
+
+@router.post("/movimientos/{movimiento_id}/fuiste-tu", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])
+def fuiste_tu(movimiento_id: int, datos: FuisteTuRequest, db: Session = Depends(get_db),
+              usuario: Usuario = Depends(usuario_actual)) -> dict:
+    """«¿Fuiste tú?» en un ajuste de Revisar código: Sí deja de avisar, No avisa que nadie lo reconoce."""
+    m = responder_fuiste_tu(db, movimiento_id, datos.respuesta, usuario.correo)
+    db.commit()
+    return {"id": m.id, "confirmacion": m.confirmacion, "confirmado_por": m.confirmado_por, "fecha_confirmado": m.fecha_confirmado}
 
 
 @router.get("/productos-sin-codigo", dependencies=[Depends(requiere_rol(RolUsuario.ADMIN_INVENTARIO))])

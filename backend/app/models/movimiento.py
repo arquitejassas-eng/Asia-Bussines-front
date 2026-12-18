@@ -49,6 +49,11 @@ class Movimiento(Base):
     # al guardar (ver _empresa_de_movimientos): un mismo código puede ser de las
     # dos empresas en una bodega y el inventario a una fecha las separa con esto.
     empresa: Mapped[str] = mapped_column(String(10), default="", server_default="", nullable=False)
+    # Revisar código: Admin Inventario responde «¿Fuiste tú?» en los ajustes
+    # ("si" / "no"; "" = sin responder), quién respondió y cuándo.
+    confirmacion: Mapped[str] = mapped_column(String(10), default="", server_default="", nullable=False)
+    confirmado_por: Mapped[str] = mapped_column(String(150), default="", server_default="", nullable=False)
+    fecha_confirmado: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 @event.listens_for(Session, "before_flush")

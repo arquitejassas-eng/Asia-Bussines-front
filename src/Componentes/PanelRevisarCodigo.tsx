@@ -7,6 +7,7 @@ import { NOMBRE_CORTO_EMPRESA } from "../Utils/empresas";
 type FilaRevision = {
   id: number; fecha: string; tipo: string; motivo: string; cotizacion: string; empresa: string;
   cantidad: number; efecto: number; saldos: Record<string, number>; usuario: string; observaciones: string; alertas: string[];
+  es_ajuste: boolean; confirmacion: "" | "si" | "no"; confirmado_por: string; fecha_confirmado: string | null;
 };
 type Revision = {
   codigo: string; descripcion: string; bodega: string; empresas: string[];
@@ -39,14 +40,35 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
   const [soloAvisos, setSoloAvisos] = useState(false);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+  // «¿Fuiste tú?» de los ajustes: cuál se está respondiendo, cuál se reabrió con «Cambiar».
+  const [respondiendo, setRespondiendo] = useState<number | null>(null);
+  const [cambiando, setCambiando] = useState<number | null>(null);
+
+  async function cargar(conservar: boolean) {
+    const datos = await api.get(`/admin-inventario/revisar-codigo?codigo=${encodeURIComponent((revision?.codigo && conservar ? revision.codigo : codigo).trim())}&bodega_id=${bodegaId}`);
+    setRevision(datos as Revision);
+    if (!conservar) { setConteo({}); setSoloAvisos(false); }
+  }
+
+  async function responder(f: FilaRevision, respuesta: "si" | "no") {
+    setRespondiendo(f.id); setError("");
+    try {
+      await api.post(`/admin-inventario/movimientos/${f.id}/fuiste-tu`, { respuesta });
+      await cargar(true);
+      setCambiando(null);
+    } catch (e) {
+      setError(e instanceof ErrorApi || e instanceof Error ? e.message : "No se pudo guardar la respuesta.");
+    } finally {
+      setRespondiendo(null);
+    }
+  }
 
   async function revisar(evento: { preventDefault: () => void }) {
     evento.preventDefault();
     if (!codigo.trim() || !bodegaId) { setError("Escribe el código y elige la bodega."); return; }
     setCargando(true); setError("");
     try {
-      const datos = await api.get(`/admin-inventario/revisar-codigo?codigo=${encodeURIComponent(codigo.trim())}&bodega_id=${bodegaId}`);
-      setRevision(datos as Revision); setConteo({}); setSoloAvisos(false);
+      await cargar(false);
     } catch (e) {
       setRevision(null);
       setError(e instanceof ErrorApi || e instanceof Error ? e.message : "No se pudo revisar el código.");
@@ -145,11 +167,26 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
                       <td>{f.usuario}</td>
                       <td className="revisar-codigo-obs">{f.observaciones}</td>
                     </tr>
-                    {f.alertas.length > 0 && (
-                      <tr className="revisar-codigo-fila-aviso">
-                        <td colSpan={7 + r.empresas.length} className="revisar-codigo-aviso">⚠ {f.alertas.join(" · ")}</td>
-                      </tr>
-                    )}
+                    {(f.alertas.length > 0 || f.confirmacion) && (() => {
+                      const preguntar = f.es_ajuste && (!f.confirmacion || cambiando === f.id);
+                      const quien = f.confirmacion ? ` · respondió ${f.confirmado_por}${f.fecha_confirmado ? ` el ${formatearFechaColombia(f.fecha_confirmado, false)}` : ""}` : "";
+                      return (
+                        <tr className={f.alertas.length ? "revisar-codigo-fila-aviso" : "revisar-codigo-fila-ok"}>
+                          <td colSpan={7 + r.empresas.length} className={f.alertas.length ? "revisar-codigo-aviso" : "revisar-codigo-ok"}>
+                            {f.alertas.length > 0 ? `⚠ ${f.alertas.join(" · ")}` : "✓ Sí fue Admin Inventario"}{quien}
+                            {preguntar ? (
+                              <span className="revisar-codigo-fuiste">
+                                <strong>¿Fuiste tú?</strong>
+                                <button type="button" className="revisar-codigo-si" disabled={respondiendo === f.id} onClick={() => responder(f, "si")}>Sí</button>
+                                <button type="button" className="revisar-codigo-no" disabled={respondiendo === f.id} onClick={() => responder(f, "no")}>No</button>
+                              </span>
+                            ) : f.es_ajuste && (
+                              <button type="button" className="revisar-codigo-cambiar" onClick={() => setCambiando(f.id)}>Cambiar</button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })()}
                   </Fragment>
                 ))}
                 {filas.length === 0 && (
