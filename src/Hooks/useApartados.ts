@@ -7,6 +7,7 @@ import { codigoReal } from "../Utils/maquila";
 export const DIAS_RECIENTES = 60;
 import { armarDescripcionTeja, cantidadEnDetalle, leerDescripcionTeja, modeloQueNoCuadra } from "../Utils/teja";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
+import { esCantidadDeCajas, esPorcelanato } from "../Utils/porcelanato";
 import { useSiigoCotizacion } from "./useSiigoCotizacion";
 import { desarrolloEnTexto, problemaDesarrollo } from "../Utils/flanche";
 import { NOMBRE_UNIDAD_PRECIO, type RevisionPrecio } from "../Utils/precios";
@@ -1034,6 +1035,10 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     for (const item of formulario.items) {
       if (!(Number(item.cantidad) > 0)) {
         setErrorFormularioApartado("Cada producto solicitado necesita una cantidad mayor a cero.");
+        return;
+      }
+      if (item.modalidad === "por_stock" && esPorcelanato(item.productoFamilia) && !esCantidadDeCajas(Number(item.cantidad))) {
+        setErrorFormularioApartado(`${item.productoCodigo || "El porcelanato"}: se vende por caja o media caja (ej. 10 o 10,5).`);
         return;
       }
       if (item.modalidad === "rollo_completo") {

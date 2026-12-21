@@ -26,6 +26,7 @@ import "../Style/Inventario.css";
 import { AvisoSiigoCotizacion, CampoSiigoCliente, CamposSiigoLinea, ImpuestosSiigo, ResumenSiigo } from "../Componentes/SiigoCotizacion";
 import { NOMBRE_UNIDAD_PRECIO, TIPOS_CLIENTE } from "../Utils/precios";
 import { conDesarrollo, DESARROLLOS, desarrolloEnTexto, problemaDesarrollo, tipoConDesarrollo } from "../Utils/flanche";
+import { esPorcelanato, textoCajas } from "../Utils/porcelanato";
 
 const pesosEnteros = (valor: number) => `$ ${Math.round(valor).toLocaleString("es-CO")}`;
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
@@ -106,6 +107,9 @@ function cantidadLinea(it: { modalidad: string; cantidad: number; medida: number
   unidadPorFamilia?: Record<string, string>) {
   if (it.modalidad === "por_stock" && ["CABALLETES", "FLANCHES"].includes((it.productoFamilia || "").trim().toUpperCase())) {
     return `${num(it.cantidad)} m`;  // caballetes y flanches de stock van en metros
+  }
+  if (it.modalidad === "por_stock" && esPorcelanato(it.productoFamilia)) {
+    return textoCajas(it.cantidad, it.productoMetrosPorUnidad);  // 10 cajas + 1 tableta = 15,12 m²
   }
   if (it.modalidad === "por_stock") {
     // Teja, caballete o flanche de stock: las piezas y los metros que suman
@@ -1875,10 +1879,13 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                     <div>
                       <label>{enMetros(item) ? "Metros *" : "Cantidad *"}</label>
                       <input
-                        type="number" min="0" step={enMetros(item) ? "any" : "1"}
+                        type="number" min="0" step={enMetros(item) ? "any" : esPorcelanato(item.productoFamilia) ? "0.5" : "1"}
                         value={item.cantidad}
                         onChange={(e) => a.actualizarItemApartado(indice, "cantidad", e.target.value)}
                       />
+                      {item.modalidad === "por_stock" && esPorcelanato(item.productoFamilia) && Number(item.cantidad) > 0 && (
+                        <small className="apartado-equivalencia">= {textoCajas(Number(item.cantidad), item.productoMetrosPorUnidad)}</small>
+                      )}
                       {enMetros(item) && Number(item.cantidad) > 0 && (
                         <small className="apartado-equivalencia">
                           = {num(Math.round((Number(item.cantidad) / 3) * 100) / 100)} {(item.productoFamilia || "").toUpperCase().includes("FLANCHE") ? "flanches" : "caballetes"} de 3 m
