@@ -1490,6 +1490,7 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 
 /* Inventario total: resumen de productos en tarjetas (como en cada bodega). */
 .resumen-productos-bodegas { display: block; font-size: 0.78rem; color: var(--at-muted, #7C6A56); margin-top: 0.15rem; }
+.resumen-productos-m2 { display: block; font-size: 0.78rem; color: var(--at-muted, #7C6A56); }
 .resumen-productos-codigo { font-weight: 700; white-space: nowrap; }
 @media (max-width: 640px) {
   .resumen-productos-tabla, .resumen-productos-tabla tbody { display: block; width: 100%; }

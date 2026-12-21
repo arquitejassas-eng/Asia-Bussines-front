@@ -10,6 +10,11 @@ import { NOMBRE_CORTO_EMPRESA, siglasEnOrden } from "../Utils/empresas";
 
 type Bodega = { id: number; nombre: string };
 
+// Porcelanato: m² que hay (cajas × m² por caja).
+const metrosCuadrados = (cantidad: number, m2PorCaja: number | null) =>
+  m2PorCaja ? Math.round(cantidad * m2PorCaja * 100) / 100 : 0;
+const m2 = (n: number) => `${n.toLocaleString("es-CO", { maximumFractionDigits: 2 })} m²`;
+
 /** Resumen de productos de toda la empresa en tarjetas, agrupados igual que
  * el inventario de cada bodega (PanelProductosInventario: por familia, las
  * tejas por modelo, caballetes/flanches por medida). Al abrir una tarjeta se
@@ -39,8 +44,12 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
         const abierto = abiertos[grupo.clave] ?? grupos.length === 1;
         const esTeja = normalizarFamilia(grupo.familia) === FAMILIA_TEJA;
         const esConversion = grupo.tipoGrupo === "conversion";
+        // Saldo de porcelanato guardado por tableta (0,72 m² por unidad).
+        const porTableta = esConversion && grupo.longitud != null && grupo.longitud < 1;
         const unidad = unidadPorFamilia?.[grupo.familia] || "";
         const total = Math.round(grupo.productos.reduce((s, p) => s + (Number(p.total) || 0), 0) * 100) / 100;
+        const totalM2 = esConversion
+          ? Math.round(grupo.productos.reduce((s, p) => s + metrosCuadrados(Number(p.total) || 0, p.metrosPorUnidad), 0) * 100) / 100 : 0;
         const porBodega = (id: number) =>
           Math.round(grupo.productos.reduce((s, p) => s + (Number(p.porBodega[id]) || 0), 0) * 100) / 100;
         // Una columna por empresa que tenga algo en esta tarjeta.
@@ -64,7 +73,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
               </div>
               {grupo.longitud != null && (
                 <div className="inventario-grupo-cantidad">
-                  <span className="numero">{grupo.longitud} {esConversion ? "m²/caja" : "m"}</span>
+                  <span className="numero">{grupo.longitud} {porTableta ? "m²/tableta" : esConversion ? "m²/caja" : "m"}</span>
                   <span>medida</span>
                 </div>
               )}
@@ -75,8 +84,14 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
               <TotalesEmpresaTarjeta totales={totalesEmpresa} />
               <div className="inventario-grupo-cantidad">
                 <span className="numero">{total}</span>
-                <span>{esConversion ? "cajas" : unidad || "total empresa"}</span>
+                <span>{porTableta ? "tabletas" : esConversion ? "cajas" : unidad || "total empresa"}</span>
               </div>
+              {esConversion && (
+                <div className="inventario-grupo-cantidad">
+                  <span className="numero">{m2(totalM2)}</span>
+                  <span>total</span>
+                </div>
+              )}
               <span className="inventario-grupo-flecha">{abierto ? "▲" : "▼"}</span>
             </button>
 
@@ -141,6 +156,9 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                         })}
                         <td data-etiqueta="Total empresa">
                           <strong>{f.total}</strong>
+                          {esConversion && f.metrosPorUnidad != null && (
+                            <span className="resumen-productos-m2">{m2(metrosCuadrados(Number(f.total) || 0, f.metrosPorUnidad))}</span>
+                          )}
                           <CeldaApartado reservado={f.reservadoTotal} libre={f.libreTotal} unidad="" />
                         </td>
                       </tr>
