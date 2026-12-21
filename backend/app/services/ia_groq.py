@@ -1,5 +1,5 @@
-"""Cliente del asistente de IA: habla con Gemini (Google) y, si Gemini llega
-a su límite o falla, con Groq de respaldo -- los dos gratis dentro de su
+"""Cliente del asistente de IA: habla con Groq (el más rápido) y, si Groq llega
+a su límite o falla, con Gemini (Google) de respaldo -- los dos gratis dentro de su
 límite de uso -- y le da acceso a los datos reales de la bodega mediante "herramientas"
 (function calling) — el modelo nunca inventa cifras, las consulta.
 """
@@ -21,8 +21,6 @@ logger = logging.getLogger("arquitejas.ia")
 MAX_RONDAS_HERRAMIENTAS = 5
 TIMEOUT_SEGUNDOS = 30.0
 REINTENTOS_CONEXION = 2  # cubre blips de DNS/red pasajeros, no una caída real del proveedor.
-REINTENTOS_SATURADO = 2  # un 503 "mucha demanda" de Gemini suele pasar en segundos.
-ESPERA_SATURADO_SEGUNDOS = 2.0
 
 GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -62,12 +60,12 @@ class Proveedor:
 
 
 def proveedores_configurados() -> list[Proveedor]:
-    """Gemini primero (mejor calidad en su plan gratis) y Groq de respaldo:
-    si uno llega a su límite o falla, el chat sigue con el otro. Solo entran
-    los que tienen API key; ambos hablan el formato de OpenAI."""
+    """Groq primero (responde mucho más rápido) y Gemini de respaldo: si uno
+    llega a su límite o falla, el chat sigue con el otro. Solo entran los que
+    tienen API key; ambos hablan el formato de OpenAI."""
     candidatos = [
-        Proveedor("Gemini", GEMINI_CHAT_URL, settings.GEMINI_API_KEY or "", settings.GEMINI_MODEL),
         Proveedor("Groq", GROQ_CHAT_URL, settings.GROQ_API_KEY or "", settings.GROQ_MODEL),
+        Proveedor("Gemini", GEMINI_CHAT_URL, settings.GEMINI_API_KEY or "", settings.GEMINI_MODEL),
     ]
     return [p for p in candidatos if p.api_key]
 
@@ -77,13 +75,9 @@ class _ProveedorNoDisponible(Exception):
 
 
 def _llamar(cliente: httpx.Client, proveedor: Proveedor, mensajes: list[dict]) -> dict:
-    for intento in range(REINTENTOS_SATURADO + 1):
-        respuesta = _enviar(cliente, proveedor, mensajes)
-        if respuesta.status_code not in (500, 502, 503) or intento == REINTENTOS_SATURADO:
-            break
-        logger.warning("ia_saturado proveedor=%s intento=%s", proveedor.nombre, intento + 1)
-        time.sleep(ESPERA_SATURADO_SEGUNDOS)
-
+    # Saturado (500/502/503): no se espera ni se reintenta, se pasa de una vez
+    # al otro proveedor.
+    respuesta = _enviar(cliente, proveedor, mensajes)
     if respuesta.status_code in (401, 403):
         raise _ProveedorNoDisponible(f"La API key de {proveedor.nombre} es inválida.")
     if respuesta.status_code == 429:
@@ -122,12 +116,6 @@ def _enviar(cliente: httpx.Client, proveedor: Proveedor, mensajes: list[dict]) -
     raise AssertionError("inalcanzable")
 
 
-def _limpiar_para_otro_proveedor(mensajes: list[dict]) -> None:
-    for mensaje in mensajes:
-        for llamada in mensaje.get("tool_calls") or []:
-            llamada.pop("extra_content", None)
-
-
 def _mensaje_para_historial(mensaje_modelo: dict) -> dict:
     """Solo los campos estándar: si a mitad de la conversación se cambia de
     proveedor, el otro no debe recibir campos propios del primero (p. ej. el
@@ -154,6 +142,7 @@ def chat_con_herramientas(
         rol = "assistant" if turno.get("rol") == "ia" else "user"
         mensajes.append({"role": rol, "content": turno.get("texto", "")})
     mensajes.append({"role": "user", "content": mensaje_usuario})
+    inicio_conversacion = len(mensajes)
 
     proveedores = proveedores_configurados()
     if not proveedores:
@@ -173,7 +162,10 @@ def chat_con_herramientas(
                 except _ProveedorNoDisponible as exc:
                     logger.warning("ia_proveedor_fallo proveedor=%s error=%s", proveedores[actual].nombre, exc)
                     actual += 1
-                    _limpiar_para_otro_proveedor(mensajes)
+                    # El otro proveedor empieza la pregunta de cero: las consultas
+                    # que pidió el primero llevan campos suyos (Gemini exige su
+                    # «thought signature» en cada consulta y Groq no la manda).
+                    del mensajes[inicio_conversacion:]
                     if actual == len(proveedores):
                         raise ErrorAsistenteIa(f"El asistente no está disponible ahora: {exc} Intenta de nuevo en unos minutos.") from exc
             mensaje_modelo = datos["choices"][0]["message"]

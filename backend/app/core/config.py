@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     # DSN opcional de Sentry para reportar errores no controlados en producción.
     SENTRY_DSN: str | None = None
 
-    # Asistente de IA — Gemini (Google) como principal y Groq de respaldo,
+    # Asistente de IA — Groq como principal (más rápido) y Gemini de respaldo,
     # los dos gratis dentro de su límite de uso. Basta con una de las dos
     # API keys; con las dos, si uno llega a su límite el chat sigue con el
     # otro. Si ninguno responde, el chat avisa el error en vez de inventar.
