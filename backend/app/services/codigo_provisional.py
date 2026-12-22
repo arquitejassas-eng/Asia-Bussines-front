@@ -28,7 +28,10 @@ from app.models.producto import Producto
 from app.models.solicitud import Solicitud
 from app.models.usuario import Usuario
 from app.services.empresas import EMPRESAS_CONOCIDAS
-from app.services.modelos_teja import modelo_de_teja, modelo_desde_codigo, modelo_en_descripcion, normalizar_modelo_teja
+from app.services.modelos_teja import (
+    CODIGO_TEJA, COLOR_POR_LETRA, descripcion_no_corresponde, modelo_de_teja, modelo_desde_codigo,
+    modelo_en_descripcion, normalizar_modelo_teja,
+)
 from app.services.productos import calidad_efectiva, filtro_misma_calidad
 
 PREFIJO_PROVISIONAL = "PROD-"
@@ -131,11 +134,8 @@ def _completar_modelo(producto: Producto, modelo_produccion: str | None) -> None
     producto.referencia = ((modelo_produccion or "").strip() or modelo_de_teja(producto.codigo, producto.descripcion))[:50]
 
 
-# Teja: [2]T + modelo + color + RAL + ,espesor [-largo]  (2TAA50170,33-2,30).
-_CODIGO_TEJA = re.compile(r"^(2?)T([ASCM])([A-Z])(\d+),(\d+)(?:-(\d+(?:,\d+)?))?$")
 # Rollo de donde salió: L + color + RAL + ,espesor  (LA50170,33).
 _CODIGO_ROLLO = re.compile(r"^L([A-Z])(\d+),(\d+)$")
-_COLOR = {"A": "AZUL", "R": "ROJO"}
 
 
 def _codigo_no_corresponde(producto: Producto, nuevo: str) -> str | None:
@@ -143,7 +143,7 @@ def _codigo_no_corresponde(producto: Producto, nuevo: str) -> str | None:
     calidad o largo); None si corresponde o no se puede saber."""
     if (producto.familia or "").strip().upper() != "TEJA":
         return None
-    teja = _CODIGO_TEJA.match(nuevo)
+    teja = CODIGO_TEJA.match(nuevo)
     if teja is None:
         return None
     segunda, _, color, ral, espesor, largo = teja.groups()
@@ -151,8 +151,8 @@ def _codigo_no_corresponde(producto: Producto, nuevo: str) -> str | None:
     if rollo is not None:
         color_rollo, ral_rollo, espesor_rollo = rollo.groups()
         if (color, ral) != (color_rollo, ral_rollo):
-            return (f"El código {nuevo} dice {_COLOR.get(color, color)} RAL {ral[:4]} y esta teja es "
-                    f"{_COLOR.get(color_rollo, color_rollo)} RAL {ral_rollo[:4]} (rollo {producto.codigo_rollo_origen}).")
+            return (f"El código {nuevo} dice {COLOR_POR_LETRA.get(color, color)} RAL {ral[:4]} y esta teja es "
+                    f"{COLOR_POR_LETRA.get(color_rollo, color_rollo)} RAL {ral_rollo[:4]} (rollo {producto.codigo_rollo_origen}).")
         if espesor != espesor_rollo:
             return f"El código {nuevo} es de espesor 0,{espesor} y esta teja es de 0,{espesor_rollo}."
     modelo_codigo = modelo_desde_codigo(nuevo)
@@ -199,6 +199,10 @@ def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuari
             raise HTTPException(status_code=409, detail=f"El código {nuevo} no existe: escribe su descripción.")
         if len(descripcion_final) > 255:
             raise HTTPException(status_code=400, detail="La descripción no puede tener más de 255 caracteres.")
+        if (productos[0].familia or "").strip().upper() == "TEJA":
+            motivo = descripcion_no_corresponde(nuevo, descripcion_final)
+            if motivo:
+                raise HTTPException(status_code=400, detail=f"{motivo} Revisa la descripción.")
 
     bodegas = {b.id: b.nombre for b in db.query(Bodega).all()}
     existentes: dict[int, Producto] = {}

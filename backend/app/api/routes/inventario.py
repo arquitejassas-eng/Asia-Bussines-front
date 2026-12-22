@@ -23,7 +23,7 @@ from app.schemas.inventario import (
 from app.schemas.unidad_familia import UnidadFamiliaInput, UnidadFamiliaResponse
 from app.services.produccion import anotar_origen_del_stock, nota_stock_de_produccion
 from app.services.saldos_movimientos import saldos_despues
-from app.services.modelos_teja import modelo_en_descripcion, normalizar_modelo_teja
+from app.services.modelos_teja import descripcion_no_corresponde, modelo_en_descripcion, normalizar_modelo_teja
 from app.services import carga_productos as srv_carga
 from app.services import archivos_carga_productos
 from app.services import clasificacion as srv_excel
@@ -118,6 +118,8 @@ def crear_producto(datos: ProductoCrear, db: Session = Depends(get_db), usuario:
         raise HTTPException(status_code=409, detail=f"El producto '{codigo}' de esa empresa ya existe en {bodega.nombre}: búscalo y úsalo.")
     datos.familia = srv_productos.familia_existente(db, datos.familia)
     datos.referencia = _modelo_si_es_teja(datos.familia, datos.referencia, datos.descripcion, obligatorio=not mismos)
+    if not mismos:
+        _revisar_descripcion_teja(datos.familia, codigo, datos.descripcion)
     cantidad = float(datos.stock or 0)
     validar_cantidad_entera_si_aplica(db, datos.familia, cantidad)
     if mismos:
@@ -151,6 +153,15 @@ def crear_producto(datos: ProductoCrear, db: Session = Depends(get_db), usuario:
     return producto
 
 
+def _revisar_descripcion_teja(familia: str | None, codigo: str | None, descripcion: str | None) -> None:
+    """Una TEJA no se guarda con una descripción que diga otra cosa que su código."""
+    if " ".join((familia or "").upper().split()) != "TEJA":
+        return
+    motivo = descripcion_no_corresponde(codigo, descripcion)
+    if motivo:
+        raise HTTPException(status_code=400, detail=f"{motivo} Revisa la descripción.")
+
+
 def _modelo_si_es_teja(familia: str | None, referencia: str | None, descripcion: str | None, *, obligatorio: bool) -> str:
     """En una TEJA la referencia es su modelo (de ahí sale su tarjeta en
     Inventario): "arqui" -> ARQUITECTONICA. Sin escribirlo, se toma de la
@@ -178,6 +189,8 @@ def actualizar_producto(producto_id: int, datos: ProductoActualizar, db: Session
         raise HTTPException(status_code=403, detail="El código y la empresa de un producto solo los cambia Admin Inventario.")
     datos.familia = srv_productos.familia_existente(db, datos.familia)
     datos.referencia = _modelo_si_es_teja(datos.familia, datos.referencia, datos.descripcion, obligatorio=False)
+    if datos.codigo.strip() != producto.codigo or " ".join(datos.descripcion.split()) != " ".join((producto.descripcion or "").split()):
+        _revisar_descripcion_teja(datos.familia, datos.codigo, datos.descripcion)
     validar_cantidad_entera_si_aplica(db, datos.familia, datos.entrada)
     validar_cantidad_entera_si_aplica(db, datos.familia, datos.stock)
     campos_de_stock = {"stock", "entrada", "stock_anterior", "entrada_anterior", "bodega_id"}
