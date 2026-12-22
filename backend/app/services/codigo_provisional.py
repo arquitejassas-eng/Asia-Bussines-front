@@ -11,6 +11,7 @@ se cambia en todas a la vez, y también en el historial (movimientos,
 traslados, envíos y préstamos) para que el producto no quede con dos nombres.
 """
 
+import re
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -27,7 +28,7 @@ from app.models.producto import Producto
 from app.models.solicitud import Solicitud
 from app.models.usuario import Usuario
 from app.services.empresas import EMPRESAS_CONOCIDAS
-from app.services.modelos_teja import modelo_de_teja
+from app.services.modelos_teja import modelo_de_teja, modelo_desde_codigo, modelo_en_descripcion, normalizar_modelo_teja
 from app.services.productos import calidad_efectiva, filtro_misma_calidad
 
 PREFIJO_PROVISIONAL = "PROD-"
@@ -130,6 +131,44 @@ def _completar_modelo(producto: Producto, modelo_produccion: str | None) -> None
     producto.referencia = ((modelo_produccion or "").strip() or modelo_de_teja(producto.codigo, producto.descripcion))[:50]
 
 
+# Teja: [2]T + modelo + color + RAL + ,espesor [-largo]  (2TAA50170,33-2,30).
+_CODIGO_TEJA = re.compile(r"^(2?)T([ASCM])([A-Z])(\d+),(\d+)(?:-(\d+(?:,\d+)?))?$")
+# Rollo de donde salió: L + color + RAL + ,espesor  (LA50170,33).
+_CODIGO_ROLLO = re.compile(r"^L([A-Z])(\d+),(\d+)$")
+_COLOR = {"A": "AZUL", "R": "ROJO"}
+
+
+def _codigo_no_corresponde(producto: Producto, nuevo: str) -> str | None:
+    """Por qué el código no es de esta teja (otro color, espesor, modelo,
+    calidad o largo); None si corresponde o no se puede saber."""
+    if (producto.familia or "").strip().upper() != "TEJA":
+        return None
+    teja = _CODIGO_TEJA.match(nuevo)
+    if teja is None:
+        return None
+    segunda, _, color, ral, espesor, largo = teja.groups()
+    rollo = _CODIGO_ROLLO.match((producto.codigo_rollo_origen or "").strip().upper())
+    if rollo is not None:
+        color_rollo, ral_rollo, espesor_rollo = rollo.groups()
+        if (color, ral) != (color_rollo, ral_rollo):
+            return (f"El código {nuevo} dice {_COLOR.get(color, color)} RAL {ral[:4]} y esta teja es "
+                    f"{_COLOR.get(color_rollo, color_rollo)} RAL {ral_rollo[:4]} (rollo {producto.codigo_rollo_origen}).")
+        if espesor != espesor_rollo:
+            return f"El código {nuevo} es de espesor 0,{espesor} y esta teja es de 0,{espesor_rollo}."
+    modelo_codigo = modelo_desde_codigo(nuevo)
+    modelo_teja = normalizar_modelo_teja(producto.referencia) or modelo_en_descripcion(producto.descripcion)
+    if modelo_teja and modelo_codigo and modelo_teja != modelo_codigo:
+        return f"El código {nuevo} es de teja {modelo_codigo} y esta teja es {modelo_teja}."
+    calidad = calidad_efectiva(producto.calidad, producto.codigo)
+    if (calidad == "segunda") != bool(segunda):
+        return (f"Esta teja es de segunda: su código debe empezar por 2T." if calidad == "segunda"
+                else f"El código {nuevo} es de segunda (2T) y esta teja es de primera.")
+    medida = float(producto.metros_por_unidad or 0)
+    if largo and medida > 0 and abs(float(largo.replace(",", ".")) - medida) > 0.005:
+        return f"El código {nuevo} es de {largo} m y esta teja mide {medida:g}".replace(".", ",") + " m."
+    return None
+
+
 def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuario: Usuario, descripcion: str = "") -> int:
     """Cambia el código provisional por el real en todas las bodegas. Devuelve
     cuántas filas de producto cambiaron. Si en una bodega ya existe ese código
@@ -148,6 +187,10 @@ def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuari
     productos = db.query(Producto).filter(Producto.codigo == codigo_provisional).with_for_update().all()
     if not productos:
         raise HTTPException(status_code=404, detail="Ese producto ya tiene código o ya no existe. Recarga la lista.")
+    for p in productos:
+        motivo = _codigo_no_corresponde(p, nuevo)
+        if motivo:
+            raise HTTPException(status_code=400, detail=f"{motivo} Revisa el código.")
     descripcion_final = descripcion_del_codigo(db, nuevo)
     if descripcion_final is None:
         descripcion_final = " ".join((descripcion or "").split()).upper()
