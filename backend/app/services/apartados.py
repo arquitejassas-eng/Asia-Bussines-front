@@ -39,6 +39,7 @@ from app.models.rollo import Rollo
 from app.models.usuario import RolUsuario, Usuario
 from app.services.material_en_camino import metros_en_camino_codigo, metros_por_repartir_codigo
 from app.services.venta_entre_empresas import compradora_por_cliente, pasar_producto_a_compradora
+from app.services.modelos_teja import modelo_de_teja, modelo_en_descripcion, normalizar_modelo_teja
 from app.services.prestamos import PRODUCTO, registrar_prestamo
 from app.services.empresas import AMBAS_EMPRESAS, EMPRESAS_CONOCIDAS
 from app.services.productos import nuevo_producto_en_bodega
@@ -1875,6 +1876,13 @@ def _linea_para_completar(db: Session, item_id: int, usuario: Usuario) -> tuple[
 MOTIVO_SACADO_SIN_EXISTENCIA = "stock_fisico_planta"
 
 
+def _modelo_del_producto(producto: Producto) -> str:
+    """Modelo de una teja de stock ("" si no es teja o no se sabe)."""
+    if (producto.familia or "").strip().upper() != "TEJA":
+        return ""
+    return normalizar_modelo_teja(producto.referencia) or modelo_de_teja(producto.codigo, producto.descripcion)
+
+
 def stock_para_completar(db: Session, item_id: int, usuario: Usuario, busqueda: str = "") -> dict:
     """Productos de stock de la bodega y de la empresa del material de la
     línea que pueden reemplazar unidades de la línea. Sin búsqueda, los de
@@ -1893,7 +1901,13 @@ def stock_para_completar(db: Session, item_id: int, usuario: Usuario, busqueda: 
     else:
         codigo = (item.codigo_interno or "").strip()
         consulta = consulta.filter((Producto.codigo_rollo_origen == codigo) | Producto.codigo.ilike(f"%{codigo[1:]}%"))
-    encontrados = consulta.order_by(Producto.codigo).limit(30).all()
+    if texto:
+        encontrados = consulta.order_by(Producto.codigo).limit(30).all()
+    else:
+        # Del mismo rollo salen tejas de varios modelos: solo las del modelo de la línea.
+        modelo = modelo_en_descripcion(item.descripcion)
+        encontrados = [p for p in consulta.order_by(Producto.codigo).all()
+                       if not modelo or _modelo_del_producto(p) in ("", modelo)][:30]
     libres = disponibles_productos_bodega(db, encontrados, bodega_id=apartado.bodega_id)
     # Caballetes/flanches en metros: lo libre se dice en piezas del largo de la línea (Planta cuenta piezas).
     from app.services.piezas_en_metros import en_metros, metros_de_piezas
