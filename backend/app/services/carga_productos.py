@@ -18,13 +18,14 @@ from app.services.empresas import sigla_empresa_desde_nombre
 from app.models.producto import Producto
 from app.services import clasificacion
 from app.services.clasificacion import normalizar_texto
+from app.services.modelos_teja import modelo_de_teja
 
 CAMPOS_REQUERIDOS = ["codigo", "descripcion", "stock"]
 CAMPOS_OPCIONALES = ["referencia", "codigo_importacion", "familia", "calibre", "entrada", "empresa"]
 
 ALIAS_CAMPOS: dict[str, list[str]] = {
     "codigo": ["codigo", "codigo producto", "sku"],
-    "referencia": ["referencia", "codigo referencia", "ref"],
+    "referencia": ["referencia", "codigo referencia", "ref", "modelo"],
     "descripcion": ["descripcion", "nombre", "producto", "detalle", "nombre producto"],
     "stock": ["stock", "cantidad", "existencia", "existencias", "cant", "saldo"],
     "entrada": ["entrada", "ingreso", "cantidad inicial"],
@@ -122,6 +123,10 @@ def procesar_filas(df: pd.DataFrame, mapeo: dict[str, str], db, bodega_id: int |
         empresa = sigla_empresa_desde_nombre(_valor(fila, mapeo, "empresa"))
 
         existente = existentes.get((codigo, empresa))
+        # Teja sin columna de modelo: el modelo sale del código (2TCR... = colonial) o de la descripción.
+        es_teja = normalizar_texto(familia or (existente.familia if existente else "")).upper() == "TEJA"
+        if es_teja and not referencia and not (existente and (existente.referencia or "").strip()):
+            referencia = modelo_de_teja(codigo, descripcion)
         if existente:
             existente.stock = stock
             existente.entrada = entrada

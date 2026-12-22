@@ -27,6 +27,7 @@ from app.models.producto import Producto
 from app.models.solicitud import Solicitud
 from app.models.usuario import Usuario
 from app.services.empresas import EMPRESAS_CONOCIDAS
+from app.services.modelos_teja import modelo_de_teja
 from app.services.productos import calidad_efectiva, filtro_misma_calidad
 
 PREFIJO_PROVISIONAL = "PROD-"
@@ -122,6 +123,13 @@ def descripcion_del_codigo(db: Session, codigo: str) -> str | None:
     return fila[0] if fila else None
 
 
+def _completar_modelo(producto: Producto, modelo_produccion: str | None) -> None:
+    """Teja sin modelo: el de la producción o, si no, el que dice su código o su descripción."""
+    if (producto.referencia or "").strip() or (producto.familia or "").strip().upper() != "TEJA":
+        return
+    producto.referencia = ((modelo_produccion or "").strip() or modelo_de_teja(producto.codigo, producto.descripcion))[:50]
+
+
 def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuario: Usuario, descripcion: str = "") -> int:
     """Cambia el código provisional por el real en todas las bodegas. Devuelve
     cuántas filas de producto cambiaron. Si en una bodega ya existe ese código
@@ -177,7 +185,10 @@ def poner_codigo(db: Session, codigo_provisional: str, codigo_nuevo: str, usuari
         if destino is None:
             p.codigo = nuevo
             p.descripcion = descripcion_final
+            _completar_modelo(p, p.referencia)
             continue
+        # El código del catálogo pudo venir sin modelo: toma el de la producción.
+        _completar_modelo(destino, p.referencia)
         # Ya existía: las unidades pasan a ese producto y la fila provisional se va.
         cantidad = float(p.stock or 0)
         destino.stock = Decimal(str(destino.stock or 0)) + Decimal(str(cantidad))

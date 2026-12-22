@@ -6,6 +6,8 @@ mayúsculas. Así el stock de un mismo modelo cae siempre en la misma tarjeta
 aunque cada quien lo escriba distinto. Misma lista en src/Utils/teja.ts.
 """
 
+import re
+
 from app.services.clasificacion import normalizar_texto
 
 # Nombre oficial -> cómo puede empezar lo que se escribe (sin tildes ni espacios).
@@ -37,3 +39,20 @@ def normalizar_modelo_teja(texto: str | None) -> str:
         if compacto.startswith(comienzos):
             return nombre
     return " ".join(str(texto).split()).upper()
+
+
+# Código de teja: [2]T + letra del modelo + letra del color + RAL...
+# (TAR30020 = arquitectónica roja; 2TCR30020 = colonial roja de segunda).
+_MODELO_EN_CODIGO = re.compile(r"^2?T([ASCM])[A-Z]\d")
+_MODELO_POR_LETRA = {"A": "ARQUITECTONICA", "S": "SUPERMIL", "C": "COLONIAL", "M": "MASTERMIL"}
+
+
+def modelo_desde_codigo(codigo: str | None) -> str:
+    """2TAA50030,25-1,40 -> ARQUITECTONICA; 2TCR30020,34-1,50 -> COLONIAL. "" si el código no lo dice."""
+    m = _MODELO_EN_CODIGO.match((codigo or "").strip().upper())
+    return _MODELO_POR_LETRA[m.group(1)] if m else ""
+
+
+def modelo_de_teja(codigo: str | None, descripcion: str | None) -> str:
+    """El modelo de una teja que llegó sin él: por su código o, si no, por su descripción."""
+    return modelo_desde_codigo(codigo) or modelo_en_descripcion(descripcion)
