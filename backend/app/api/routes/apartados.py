@@ -54,6 +54,24 @@ def _con_faltantes(db: Session, apartados: list[Apartado]) -> list[Apartado]:
     return apartados
 
 
+def _texto_alerta_importacion(alerta, empresa_cotizacion: str) -> tuple[str, str]:
+    """(aviso, dónde hay) de una alerta de importación pendiente, con las mismas
+    palabras que el aviso de Apartados."""
+    import json
+    try:
+        opciones = json.loads(alerta.opciones) if alerta.opciones else {}
+    except ValueError:
+        opciones = {}
+    compra = alerta.empresa_linea if alerta.empresa_linea in srv.EMPRESAS_CONOCIDAS else empresa_cotizacion
+    donde = "; ".join(
+        f"{o.get('bodega', '')}: {srv._metros(float(o.get('metros') or 0))}"
+        + (f" de {srv.EMPRESAS_CONOCIDAS.get(o.get('empresa'), o.get('empresa'))}" if compra and o.get("empresa") != compra else "")
+        for o in opciones.get("otras_bodegas") or [])
+    libres = sum(1 for r in opciones.get("rollos_controlados") or [] if not r.get("vendido"))
+    rollos = f"{libres} rollo{'' if libres == 1 else 's'} de importación (solo completo{'' if libres == 1 else 's'})"
+    return f"Necesita tu autorización en Apartados: {rollos}." if libres else "Necesita tu autorización en Apartados.", donde
+
+
 @router.get("/esperando-material")
 def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_db),
                        usuario: Usuario = Depends(usuario_actual)) -> list[dict]:
@@ -106,6 +124,18 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
             otra_aqui[clave] = (otra, round(libre, 2) if libre > 0.005 else 0.0)
         return otra_aqui[clave]
 
+    # Admin Inventario: las cotizaciones que esperan su autorización por rollos
+    # de importación (el mismo aviso de Apartados). Pide material no las veía:
+    # contaba esos rollos, que solo se venden completos, como si se pudieran cortar.
+    alertas_de: dict[int, list] = {}
+    if usuario.rol == RolUsuario.ADMIN_INVENTARIO and apartados:
+        from app.models.importacion_controlada import AlertaImportacion
+        from app.services import importaciones_controladas as ic
+        for alerta in db.query(AlertaImportacion).filter(
+                AlertaImportacion.estado == ic.PENDIENTE,
+                AlertaImportacion.apartado_id.in_([a.id for a in apartados])).order_by(AlertaImportacion.id):
+            alertas_de.setdefault(alerta.apartado_id, []).append(alerta)
+
     resultado = []
     for apartado in apartados:
         por_codigo: dict[tuple, float] = {}
@@ -139,6 +169,19 @@ def esperando_material(bodega_id: int | None = None, db: Session = Depends(get_d
                 "ya_pedido": ya_pedido, "por_pedir": round(max(sin_camino - ya_pedido, 0), 2),
                 "pedido_total": pedido[clave],
                 "detalle": texto.replace("faltan ", "", 1),
+            })
+        for alerta in alertas_de.get(apartado.id, []):
+            texto, donde = _texto_alerta_importacion(alerta, apartado.empresa or "")
+            linea = next((l for l in lineas if l["codigo"] == alerta.codigo and l["unidad"] == "m"), None)
+            if linea is not None:
+                linea["autorizacion"] = texto
+                continue
+            falta = round(float(alerta.metros_faltantes or 0), 2)
+            lineas.append({
+                "otra_empresa": "", "otra_empresa_aqui": 0, "codigo": alerta.codigo, "empresa": alerta.empresa_linea,
+                "unidad": "m", "falta": falta, "ya_pedido": 0, "por_pedir": falta, "pedido_total": 0,
+                "detalle": f"{falta:g} m de {alerta.codigo}" + (f" (hay en {donde})" if donde else ""),
+                "autorizacion": texto,
             })
         if lineas:
             resultado.append({

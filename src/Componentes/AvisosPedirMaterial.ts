@@ -7,6 +7,8 @@ export type LineaPorPedir = {
   codigo: string; empresa: string; unidad: "m" | "und"; falta: number; yaPedido: number; porPedir: number; detalle: string;
   /** Lo libre de la OTRA empresa en la misma bodega (se puede prestar en vez de pedir traslado). */
   otraEmpresa: string; otraEmpresaAqui: number;
+  /** Espera la autorización de Admin Inventario por rollos de importación ("" si no). */
+  autorizacion: string;
 };
 export type CotizacionPorPedir = {
   id: number; numeroCotizacion: string; cliente: string; estado: string; lineas: LineaPorPedir[]; porPedir: boolean;
@@ -24,6 +26,7 @@ export function cotizacionPorPedirDesdeApi(c: Record<string, unknown>): Cotizaci
       falta: Number(l.falta ?? 0), yaPedido: Number(l.ya_pedido ?? 0), porPedir: Number(l.por_pedir ?? 0),
       detalle: String(l.detalle ?? ""),
       otraEmpresa: String(l.otra_empresa ?? ""), otraEmpresaAqui: Number(l.otra_empresa_aqui ?? 0),
+      autorizacion: String(l.autorizacion ?? ""),
     })),
   };
 }

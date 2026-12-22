@@ -179,6 +179,7 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
                           {l.porPedir > 0.005 && l.yaPedido > 0 ? ` · ya pediste ${formato(l.yaPedido)}` : ""}
                         </span>
                         {deLaOtraEmpresa(l, c.bodegaNombre)}
+                        {l.autorizacion && <em className="barra-pedir-autorizacion">⚠ {l.autorizacion}</em>}
                       </li>
                     ))}
                   </ul>
