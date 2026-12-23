@@ -80,6 +80,18 @@ def _origen(db: Session, codigo: str) -> dict | None:
         return None
     item = produccion.apartado_item
     apartado = item.apartado if item is not None else None
+    rollos = [f"{r.identificador_rollo} ({round(float(r.metros_consumidos or 0), 2):g} m)" for r in produccion.rollos_utilizados]
+    # El rollo que escogió Planta para este stock (queda en su entrada): solo ese.
+    from app.models.movimiento import Movimiento
+
+    escogido = (
+        db.query(Movimiento.identificador_rollo)
+        .filter(Movimiento.motivo == "produccion_excedente", Movimiento.producto_codigo == codigo,
+                Movimiento.rollo_id.isnot(None), Movimiento.identificador_rollo != "")
+        .order_by(Movimiento.id.asc()).first()
+    )
+    if escogido is not None:
+        rollos = [r for r in rollos if r.split(" (")[0] == escogido[0]] or [escogido[0]]
     return {
         "produccion": produccion.codigo_unico, "fecha": produccion.fecha,
         "bodega": (db.get(Bodega, produccion.bodega_id).nombre if db.get(Bodega, produccion.bodega_id) else ""),
@@ -88,7 +100,7 @@ def _origen(db: Session, codigo: str) -> dict | None:
         "linea": item.descripcion if item is not None else "",
         "fabricado": " ".join(x for x in (produccion.producto_fabricado, produccion.modelo, produccion.medida_producto) if x),
         "responsable": produccion.responsable or "", "registro": produccion.usuario or "",
-        "rollos": [f"{r.identificador_rollo} ({round(float(r.metros_consumidos or 0), 2):g} m)" for r in produccion.rollos_utilizados],
+        "rollos": rollos,
     }
 
 
