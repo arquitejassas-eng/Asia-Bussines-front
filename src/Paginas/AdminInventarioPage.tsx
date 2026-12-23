@@ -694,7 +694,14 @@ function AdminInventarioPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesi
                       placeholder="Buscar por código o descripción..."
                       value={c.busquedaResumenProductos}
                       onChange={(e) => c.buscarResumenProductos(e.target.value)}
+                      className="u-crece-240"
                     />
+                    <select aria-label="Filtrar de segunda" value={c.segundaResumenProductos}
+                      onChange={(e) => c.filtrarSegundaResumenProductos(e.target.value)} className="u-no-crece">
+                      <option value="">Primera y segunda</option>
+                      <option value="segunda">Solo de segunda</option>
+                      <option value="primera">Solo de primera</option>
+                    </select>
                   </div>
                   <PanelResumenProductos
                     grupos={c.gruposResumenProductos}

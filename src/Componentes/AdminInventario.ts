@@ -173,13 +173,21 @@ export function useControladorAdminInventario(sesion: Sesion, almacen: AlmacenGl
     setPaginaRollos(1);
   }
 
+  // "" = todos; "segunda" = solo lo de segunda (código 2T… o unidades marcadas de segunda); "primera" = sin segunda.
+  const [segundaResumenProductos, setSegundaResumenProductos] = useState("");
   const productosResumenFiltrados = useMemo(() => {
     const termino = normalizarTexto(busquedaResumenProductos);
-    if (!termino) return comparativo.productos;
+    const esSegunda = (f: ProductoResumen) => /^2T/i.test(f.codigo.trim()) || f.segundaTotal > 0;
     return comparativo.productos.filter((f) =>
-      normalizarTexto(f.codigo).includes(termino) || normalizarTexto(f.descripcion).includes(termino)
+      (!termino || normalizarTexto(f.codigo).includes(termino) || normalizarTexto(f.descripcion).includes(termino))
+      && (!segundaResumenProductos || (segundaResumenProductos === "segunda") === esSegunda(f))
     );
-  }, [comparativo.productos, busquedaResumenProductos]);
+  }, [comparativo.productos, busquedaResumenProductos, segundaResumenProductos]);
+
+  function filtrarSegundaResumenProductos(valor: string) {
+    setSegundaResumenProductos(valor);
+    setPaginaProductos(1);
+  }
 
   function buscarResumenRollos(texto: string) {
     setBusquedaResumenRollos(texto);
@@ -417,6 +425,7 @@ export function useControladorAdminInventario(sesion: Sesion, almacen: AlmacenGl
     rollosResumenPagina, paginacionRollos, paginaRollos, setPaginaRollos,
     productosResumenPagina, paginacionProductos, paginaProductos, setPaginaProductos, gruposResumenProductos,
     busquedaResumenRollos, buscarResumenRollos, busquedaResumenProductos, buscarResumenProductos,
+    segundaResumenProductos, filtrarSegundaResumenProductos,
     colorResumenRollos, coloresResumenRollos, filtrarColorResumenRollos,
 
     codigoRolloExpandido, rollosDelCodigoExpandido, cargandoRollosExpandido, alternarExpandirCodigoRollo, recargarRollosExpandido,
