@@ -57,7 +57,7 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                 <table className="rollos-tabla merma-tabla">
                   <thead>
                     <tr>
-                      <th>Referencia</th><th>Bodega</th><th>Empresa</th><th>Kilos</th><th>Metros por peso</th><th>Metros proveedor</th>
+                      <th>Referencia</th><th>Bodega</th><th>Empresa</th><th>Kilos</th><th>Metros formulados</th><th>Metros sticker</th>
                       <th>Consumidos</th><th>Merma</th><th>Metros de más</th><th>Ingreso</th><th></th>
                     </tr>
                   </thead>
@@ -70,8 +70,8 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                           <td data-etiqueta="Bodega">{nombreBodega(r.bodegaId)}</td>
                           <td data-etiqueta="Empresa">{nombreEmpresa(r.empresa)}</td>
                           <td data-etiqueta="Kilos">{kilos != null ? `${kilos.toLocaleString("es-CO")} kg` : "—"}</td>
-                          <td data-etiqueta="Metros por peso">{r.metrosPorPeso != null ? `${Math.round(r.metrosPorPeso).toLocaleString("es-CO")} m` : "—"}</td>
-                          <td data-etiqueta="Metros proveedor">{r.metrosProveedor ?? "—"}</td>
+                          <td data-etiqueta="Metros formulados">{r.metrosPorPeso != null ? `${Math.round(r.metrosPorPeso).toLocaleString("es-CO")} m` : "—"}</td>
+                          <td data-etiqueta="Metros sticker">{r.metrosProveedor ?? "—"}</td>
                           <td data-etiqueta="Consumidos">{consumidosSinMerma(r).toLocaleString("es-CO")}</td>
                           <td data-etiqueta="Merma">
                             <strong>{r.mermaMetros ? metros(r.mermaMetros) : "—"}</strong>
