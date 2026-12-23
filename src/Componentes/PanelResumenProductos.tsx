@@ -54,6 +54,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
           Math.round(grupo.productos.reduce((s, p) => s + (Number(p.porBodega[id]) || 0), 0) * 100) / 100;
         // Una columna por empresa que tenga algo en esta tarjeta.
         const siglas = siglasEnOrden(grupo.productos.flatMap((p) => Object.keys(p.porEmpresa)));
+        const totalSegunda = Math.round(grupo.productos.reduce((s, p) => s + (Number(p.segundaTotal) || 0), 0) * 100) / 100;
         const totalesEmpresa = Object.fromEntries(siglas.map((sigla) => [sigla,
           Math.round(grupo.productos.reduce((s, p) => s + (p.porEmpresa[sigla]?.fisico || 0), 0) * 100) / 100]));
         return (
@@ -86,6 +87,12 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                 <span className="numero">{total}</span>
                 <span>{porTableta ? "tabletas" : esConversion ? "cajas" : unidad || "total empresa"}</span>
               </div>
+              {totalSegunda > 0 && (
+                <div className="inventario-grupo-cantidad resumen-productos-segunda">
+                  <span className="numero">{totalSegunda}</span>
+                  <span>de segunda</span>
+                </div>
+              )}
               {esConversion && (
                 <div className="inventario-grupo-cantidad">
                   <span className="numero">{m2(totalM2)}</span>
@@ -127,6 +134,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                         {bodegas.map((b) => (
                           <td key={b.id} data-etiqueta={b.nombre}>
                             {f.porBodega[b.id] ?? 0}
+                            {(f.segundaPorBodega[b.id] ?? 0) > 0 && <small className="inventario-de-segunda">{f.segundaPorBodega[b.id]} de segunda</small>}
                             <DetalleEmpresaCelda porEmpresa={f.porBodegaEmpresa[b.id]} />
                             <CeldaApartado reservado={f.reservadoPorBodega[b.id]} libre={f.librePorBodega[b.id]} unidad="" />
                             <NotaEditable nota={f.notaPorBodega[b.id] || ""} etiqueta={`${f.codigo} en ${b.nombre}`}
@@ -156,6 +164,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                         })}
                         <td data-etiqueta="Total empresa">
                           <strong>{f.total}</strong>
+                          {f.segundaTotal > 0 && <small className="inventario-de-segunda">{f.segundaTotal} de segunda</small>}
                           {esConversion && f.metrosPorUnidad != null && (
                             <span className="resumen-productos-m2">{m2(metrosCuadrados(Number(f.total) || 0, f.metrosPorUnidad))}</span>
                           )}

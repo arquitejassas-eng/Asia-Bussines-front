@@ -35,6 +35,9 @@ class FilaComparativoResponse(BaseModel):
     por_bodega_empresa: dict[int, dict[str, float]] = {}
     # Solo productos: nota de Admin Inventario en cada sede (ej. "2 dañadas").
     nota_por_bodega: dict[int, str] = {}
+    # Solo productos: cuántas de cada sede son de segunda (y el total).
+    segunda_por_bodega: dict[int, float] = {}
+    segunda_total: float = 0.0
     # Solo rollos: cuántos rollos con material de este código tienen nota.
     rollos_con_nota: int = 0
     # Solo para rollos (peso ACTUAL en toneladas -- según metros disponibles

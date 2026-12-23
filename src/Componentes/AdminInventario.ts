@@ -25,6 +25,7 @@ export type ProductoResumen = Apartado & {
   // Lo de cada empresa (el mismo código existe en Arquitejas y en Asia).
   porEmpresa: Record<string, MetrosEmpresa>; porBodegaEmpresa: Record<string, Record<string, number>>;
   notaPorBodega: Record<string, string>;
+  segundaPorBodega: Record<string, number>; segundaTotal: number;
 };
 type Comparativo = {
   bodegas: { id: number; nombre: string }[]; rollos: RolloResumen[]; productos: ProductoResumen[];
@@ -110,6 +111,7 @@ export function useControladorAdminInventario(sesion: Sesion, almacen: AlmacenGl
           porBodega: f.por_bodega, total: f.total,
           porEmpresa: f.por_empresa || {}, porBodegaEmpresa: f.por_bodega_empresa || {},
           notaPorBodega: f.nota_por_bodega || {},
+          segundaPorBodega: f.segunda_por_bodega || {}, segundaTotal: Number(f.segunda_total) || 0,
           ...apartado(f),
         })),
         pesoActualTotalPorBodega: datos.peso_actual_total_por_bodega || {},

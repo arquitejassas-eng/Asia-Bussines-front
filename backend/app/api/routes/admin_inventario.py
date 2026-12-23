@@ -315,6 +315,16 @@ def comparativo_inventario(empresa: str = "", db: Session = Depends(get_db)) -> 
     for nota in db.query(NotaProducto).all():
         if nota.codigo in notas:
             notas[nota.codigo].nota_por_bodega[nota.bodega_id] = nota.nota
+    consulta_segunda = (
+        db.query(Producto.codigo, Producto.bodega_id, func.sum(Producto.stock_segunda))
+        .filter(Producto.bodega_id.isnot(None), Producto.stock_segunda > 0,
+                *([Producto.empresa == filtro_empresa(empresa)] if empresa else []))
+        .group_by(Producto.codigo, Producto.bodega_id)
+    )
+    for codigo, bodega_id, segunda in consulta_segunda.all():
+        if codigo in notas:
+            notas[codigo].segunda_por_bodega[bodega_id] = round(float(segunda or 0), 2)
+            notas[codigo].segunda_total = round(notas[codigo].segunda_total + float(segunda or 0), 2)
     peso_actual_total_por_bodega: dict[int, float] = {}
     for fila in rollos_pivotados:
         for bodega_id, peso in fila.peso_actual_por_bodega.items():
