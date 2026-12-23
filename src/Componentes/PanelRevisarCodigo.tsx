@@ -15,7 +15,6 @@ type Revision = {
 };
 
 const numero = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
-const conSigno = (n: number) => (n > 0 ? `+${numero.format(n)}` : numero.format(n));
 const TODAS = "todas";
 const empresaCorta = (sigla: string) => NOMBRE_CORTO_EMPRESA[sigla] ?? sigla;
 
@@ -25,10 +24,28 @@ const MOTIVOS: Record<string, string> = {
   produccion_excedente: "Producción a stock", venta: "Venta", merma: "Merma", uso_interno: "Uso interno",
   produccion: "Uso en producción", compra_proveedor: "Compra a proveedor", devolucion: "Devolución",
   codigo_asignado: "Código asignado", traslado_sin_inventario: "Traslado a San Gil", tumbilo: "Tumbilo de rollo terminado",
+  recepcion_proveedor: "Llegó del proveedor", intercambio_externo: "Salida externa", envio_admin_inventario: "Envío de Admin Inventario",
+  conversion_lamina_lisa: "Conversión de lámina lisa", devolucion_prestamo: "Devolución de préstamo", devolucion_a_bodega: "Devolución a la bodega",
+  correccion_referencia: "Corrección de referencia", ajuste_metros: "Ajuste de metros", conteo_fisico: "Conteo físico", prestamo: "Préstamo",
+  merma_devuelta: "Merma que todavía servía",
 };
-function nombreMovimiento(f: FilaRevision) {
-  if (f.motivo === "solicitud") return /despachado/i.test(f.observaciones) ? "Traslado despachado" : "Traslado recibido";
-  return MOTIVOS[f.motivo] || f.motivo.replace(/_/g, " ") || f.tipo;
+/** Qué pasó, en una frase: «Salió con la cotización 4489», «Asia le compró a Arquitejas (cot. 4489)». */
+function quePaso(f: FilaRevision, empresas: string[]) {
+  const cot = f.cotizacion ? ` ${f.cotizacion}` : "";
+  const enCot = f.cotizacion ? ` (cot. ${f.cotizacion})` : "";
+  switch (f.motivo) {
+    case "solicitud": return /despachado/i.test(f.observaciones) ? "Salió en un traslado" : "Llegó en un traslado";
+    case "apartado_stock": return f.efecto < 0 ? `Salió con la cotización${cot}` : `Volvió de la cotización${cot}`;
+    case "cancelacion_apartado": return `Volvió: anularon la cotización${cot}`;
+    case "produccion_excedente": return `Sobró de la producción${enCot}`;
+    case "compra_otra_empresa": {
+      const otra = empresas.find((e) => e && e !== f.empresa);
+      return f.efecto > 0
+        ? `${empresaCorta(f.empresa)} le compró a ${otra ? empresaCorta(otra) : "la otra empresa"}${enCot}`
+        : `${empresaCorta(f.empresa)} le vendió a ${otra ? empresaCorta(otra) : "la otra empresa"}${enCot}`;
+    }
+  }
+  return (MOTIVOS[f.motivo] || f.motivo.replace(/_/g, " ") || f.tipo) + enCot;
 }
 
 /** Admin Inventario: historial de un código en una bodega con el saldo de cada
@@ -80,7 +97,9 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
   }
 
   const r = revision;
-  const columnas = r ? 7 + r.empresas.length + (r.todas ? 1 : 0) : 0;
+  const variasEmpresas = r ? r.empresas.length > 1 : false;
+  const columnas = r ? 7 + r.empresas.length + (variasEmpresas ? 1 : 0) + (r.todas ? 1 : 0) : 0;
+  const sumar = (saldos: Record<string, number>) => r ? r.empresas.reduce((s, e) => s + (saldos[e] || 0), 0) : 0;
   const avisos = r ? r.movimientos.filter((f) => f.alertas.length).length : 0;
   const filas = r ? r.movimientos.filter((f) => f.efecto !== 0 && (!soloAvisos || f.alertas.length)) : [];
   const totalHoy = r ? r.empresas.reduce((s, e) => s + (r.stock_hoy[e] || 0), 0) : 0;
@@ -151,24 +170,39 @@ export default function PanelRevisarCodigo({ bodegas }: { bodegas: { id: number;
             <table className="inventario-tabla revisar-codigo-tabla">
               <thead>
                 <tr>
-                  <th>Fecha</th><th>Movimiento</th>{r.todas && <th>Bodega</th>}<th>Cotización</th><th>Empresa</th><th>Cambio</th>
-                  {r.empresas.map((e) => <th key={e || "sin"}>Saldo {empresaCorta(e)}</th>)}
-                  <th>Usuario</th><th>Observaciones</th>
+                  <th>Fecha</th><th>Qué pasó</th>{r.todas && <th>Bodega</th>}<th>Empresa</th>
+                  <th className="revisar-codigo-num">Entró</th><th className="revisar-codigo-num">Salió</th>
+                  {r.empresas.map((e) => <th key={e || "sin"} className="revisar-codigo-num">Quedó {empresaCorta(e)}</th>)}
+                  {variasEmpresas && <th className="revisar-codigo-num">Quedó total</th>}
+                  <th>Quién</th><th>Observaciones</th>
                 </tr>
               </thead>
               <tbody>
+                {!soloAvisos && (
+                  <tr className="revisar-codigo-inicial">
+                    <td></td><td>Saldo inicial</td>{r.todas && <td></td>}<td></td><td></td><td></td>
+                    {r.empresas.map((e) => (
+                      <td key={e || "sin"} className={`revisar-codigo-num${(r.inicial[e] || 0) < 0 ? " revisar-codigo-mal" : ""}`}>{numero.format(r.inicial[e] || 0)}</td>
+                    ))}
+                    {variasEmpresas && <td className="revisar-codigo-num">{numero.format(sumar(r.inicial))}</td>}
+                    <td></td><td></td>
+                  </tr>
+                )}
                 {filas.map((f) => (
                   <Fragment key={f.id}>
                     <tr className={f.alertas.length ? "revisar-codigo-fila-aviso" : ""}>
                       <td>{formatearFechaColombia(f.fecha)}</td>
-                      <td>{nombreMovimiento(f)}</td>
+                      <td>{quePaso(f, r.empresas)}</td>
                       {r.todas && <td>{f.bodega}</td>}
-                      <td>{f.cotizacion}</td>
                       <td>{empresaCorta(f.empresa)}</td>
-                      <td className={f.efecto < 0 ? "revisar-codigo-menos" : "revisar-codigo-mas"}>{conSigno(f.efecto)}</td>
+                      <td className="revisar-codigo-num revisar-codigo-mas">{f.efecto > 0 ? numero.format(f.efecto) : ""}</td>
+                      <td className="revisar-codigo-num revisar-codigo-menos">{f.efecto < 0 ? numero.format(-f.efecto) : ""}</td>
                       {r.empresas.map((e) => (
-                        <td key={e || "sin"} className={(f.saldos[e] || 0) < 0 ? "revisar-codigo-mal" : ""}>{numero.format(f.saldos[e] || 0)}</td>
+                        <td key={e || "sin"} className={["revisar-codigo-num",
+                          e === f.empresa ? "revisar-codigo-cambio" : "revisar-codigo-quieto",
+                          (f.saldos[e] || 0) < 0 ? "revisar-codigo-mal" : ""].join(" ")}>{numero.format(f.saldos[e] || 0)}</td>
                       ))}
+                      {variasEmpresas && <td className="revisar-codigo-num">{numero.format(sumar(f.saldos))}</td>}
                       <td>{f.usuario}</td>
                       <td className="revisar-codigo-obs">{f.observaciones}</td>
                     </tr>

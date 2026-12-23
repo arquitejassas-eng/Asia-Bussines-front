@@ -2406,7 +2406,11 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .revisar-codigo-barra label { font-weight: 400; display: inline-flex; gap: 0.35rem; align-items: center; }
 .revisar-codigo-mal { color: var(--at-red, #C23B2C); font-weight: 700; }
 .revisar-codigo-mas { color: var(--at-green, #2E7D4F); font-weight: 600; }
-.revisar-codigo-menos { color: var(--at-text, #251C14); font-weight: 600; }
+.revisar-codigo-menos { color: var(--at-red, #C23B2C); font-weight: 600; }
+.revisar-codigo-tabla .revisar-codigo-num { text-align: right; }
+.revisar-codigo-tabla td.revisar-codigo-cambio { font-weight: 700; background: #FBF3DF; }
+.revisar-codigo-tabla td.revisar-codigo-quieto { color: #A39684; }
+.revisar-codigo-inicial > td { font-weight: 700; background: #F4EEE3; }
 .revisar-codigo-tabla td { white-space: nowrap; }
 .revisar-codigo-tabla td.revisar-codigo-obs { white-space: normal; min-width: 16rem; font-size: 0.85rem; }
 .revisar-codigo-fila-aviso > td { background: #FDF1EC; }
