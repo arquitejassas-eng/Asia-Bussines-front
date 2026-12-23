@@ -71,6 +71,7 @@ export function rolloDesdeApi(r: RegistroApi) {
     descripcion: texto(r.descripcion), familia: texto(r.familia), colorMaterial: texto(r.color_material),
     calibre: numero(r.calibre), anchoMaterial: numero(r.ancho_material), pesoNeto: r.peso_neto == null ? null : numero(r.peso_neto),
     pesoActualToneladas: r.peso_actual_toneladas == null ? null : numero(r.peso_actual_toneladas),
+    metrosPorPeso: r.metros_por_peso == null ? null : numero(r.metros_por_peso),
     mermaMetros: r.merma_metros == null ? null : numero(r.merma_metros),
     sobranteMetros: r.sobrante_metros == null ? null : numero(r.sobrante_metros),
     fechaMerma: r.fecha_merma == null ? null : texto(r.fecha_merma),

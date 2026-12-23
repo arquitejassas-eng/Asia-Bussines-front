@@ -102,6 +102,7 @@ def asignar_peso_actual(db: Session, rollos: list[Rollo]) -> None:
     espesores = {e.espesor: e for e in db.query(TablaEspesorEquivalencia).all()}
     for rollo in rollos:
         rollo.peso_actual_toneladas = srv_excel.peso_actual_del_rollo(rollo, espesores)
+        rollo.metros_por_peso = srv_excel.metros_por_peso(rollo, espesores)
     asignar_vendido_en(db, rollos)
 
 

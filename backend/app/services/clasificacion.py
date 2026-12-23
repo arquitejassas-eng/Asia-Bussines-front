@@ -343,6 +343,18 @@ def peso_actual_toneladas(
     return round(metros_disponibles / info_espesor.mt_por_ton, 3)
 
 
+def metros_por_peso(rollo, espesores: dict[float, "TablaEspesorEquivalencia"]) -> float | None:
+    """Los metros que debió traer el rollo según su peso de llegada, con la
+    misma cuenta de Recepción (toneladas x metros por tonelada del espesor).
+    None si no se sabe el peso o el espesor no está en la tabla."""
+    neto = float(rollo.peso_neto or 0)
+    info_espesor = espesores.get(rollo.calibre) if rollo.calibre is not None else None
+    if neto <= 0 or info_espesor is None or not info_espesor.mt_por_ton:
+        return None
+    toneladas = neto if neto < 100 else neto / 1000  # por debajo de 100 viene en toneladas
+    return round(toneladas * info_espesor.mt_por_ton, 2)
+
+
 def peso_actual_del_rollo(rollo, espesores: dict[float, "TablaEspesorEquivalencia"]) -> float | None:
     """Toneladas que pesa HOY un rollo. Si se sabe su peso de llegada, es ese
     peso en proporción a los metros que le quedan: un rollo sin usar pesa
