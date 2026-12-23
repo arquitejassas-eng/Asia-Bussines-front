@@ -16,6 +16,9 @@ export type GrupoMerma = {
 
 export const redondearMetros = (n: number) => Math.round(n * 100) / 100;
 
+/** Lo que se gastó en producción: el sistema suma la merma a los consumidos. */
+export const consumidosSinMerma = (r: RolloMerma) => redondearMetros(Math.max(0, r.metrosConsumidos - (r.mermaMetros || 0)));
+
 function normalizar(texto: unknown) {
   return String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
@@ -145,7 +148,7 @@ export function useControladorMerma(almacen: AlmacenGlobal) {
       "Código": r.codigoInterno, "Referencia": r.identificadorRollo, "Color": r.colorMaterial, "Calibre": r.calibre, "Ancho (cm)": r.anchoMaterial || "",
       "Bodega": nombreBodega(r.bodegaId), "Empresa": nombreEmpresa(r.empresa),
       "Kilos": kilosDelRollo(r.pesoNeto) ?? "", "Metros por peso": r.metrosPorPeso != null ? Math.round(r.metrosPorPeso) : "", "Metros proveedor": r.metrosProveedor ?? "",
-      "Metros consumidos": r.metrosConsumidos, "Merma (m)": r.mermaMetros || 0, "Metros de más": r.sobranteMetros || 0,
+      "Metros consumidos": consumidosSinMerma(r), "Merma (m)": r.mermaMetros || 0, "Metros de más": r.sobranteMetros || 0,
       "Fecha de la merma": r.fechaMerma ? formatearFechaColombia(r.fechaMerma, false) : "",
       "Ingreso": formatearFechaColombia(r.fechaIngreso, false),
     } as Record<string, unknown>))).concat([{

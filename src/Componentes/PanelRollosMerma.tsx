@@ -4,7 +4,7 @@ import { nombreEmpresa } from "../Utils/empresas";
 import { formatearCalibre } from "../Utils/calibre";
 import { formatearFechaColombia } from "../Utils/fechas";
 import { kilosDelRollo } from "../Utils/kilos";
-import { redondearMetros, type GrupoMerma, type RolloMerma } from "./Merma";
+import { consumidosSinMerma, redondearMetros, type GrupoMerma, type RolloMerma } from "./Merma";
 
 const metros = (n: number) => `${redondearMetros(n).toLocaleString("es-CO")} m`;
 
@@ -72,7 +72,7 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                           <td data-etiqueta="Kilos">{kilos != null ? `${kilos.toLocaleString("es-CO")} kg` : "—"}</td>
                           <td data-etiqueta="Metros por peso">{r.metrosPorPeso != null ? `${Math.round(r.metrosPorPeso).toLocaleString("es-CO")} m` : "—"}</td>
                           <td data-etiqueta="Metros proveedor">{r.metrosProveedor ?? "—"}</td>
-                          <td data-etiqueta="Consumidos">{r.metrosConsumidos}</td>
+                          <td data-etiqueta="Consumidos">{consumidosSinMerma(r).toLocaleString("es-CO")}</td>
                           <td data-etiqueta="Merma">
                             <strong>{r.mermaMetros ? metros(r.mermaMetros) : "—"}</strong>
                             {r.mermaRevision && <small className="merma-revisada">✓ {r.mermaRevision}</small>}
