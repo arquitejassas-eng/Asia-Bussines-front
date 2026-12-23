@@ -102,6 +102,8 @@ def existencias_productos(fecha: date | None = Query(default=None), db: Session 
             "ral": (p.ral or "").strip().upper().removeprefix("RAL").strip() or ral_de_codigo(p.codigo_rollo_origen),
             "empresa": p.empresa or "", "bodega": bodegas.get(p.bodega_id, SIN_BODEGA) if p.bodega_id else SIN_BODEGA,
             "stock": round(stock, 2), "apartado": round(reservado, 2), "libre": round(stock - reservado, 2),
+            "metros_por_unidad": float(p.metros_por_unidad) if p.metros_por_unidad else None,
+            "segunda": round(float(p.stock_segunda or 0), 2),
         })
     return filas
 
@@ -157,6 +159,8 @@ def _productos_a_fecha(db: Session, fecha: date, bodegas: dict[int, str]) -> lis
             "ral": (p.ral or "").strip().upper().removeprefix("RAL").strip() or ral_de_codigo(p.codigo_rollo_origen),
             "empresa": empresa, "bodega": bodegas.get(bodega_id, SIN_BODEGA),
             "stock": round(stock, 2), "apartado": 0.0, "libre": round(stock, 2),
+            # Lo de segunda no se guarda por fecha.
+            "metros_por_unidad": float(p.metros_por_unidad) if p.metros_por_unidad else None, "segunda": None,
         })
     return sorted(filas, key=lambda f: (f["familia"], f["codigo"], f["empresa"]))
 

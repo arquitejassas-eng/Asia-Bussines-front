@@ -3,6 +3,7 @@ import { api, ErrorApi } from "./Api";
 import { AMBAS_EMPRESAS, EMPRESAS } from "../Utils/empresas";
 import { formatearFechaColombia } from "../Utils/fechas";
 import { exportarHojasAExcel } from "../Utils/exportarExcel";
+import { esPorcelanato } from "../Utils/porcelanato";
 
 // Reportes de existencias para Admin Inventario / Superadmin: cuánto hay de
 // cada tipo de producto y qué rollos trajo cada importación (ver
@@ -12,6 +13,8 @@ import { exportarHojasAExcel } from "../Utils/exportarExcel";
 type FilaProducto = {
   codigo: string; descripcion: string; familia: string; empresa: string; bodega: string;
   stock: number; apartado: number; libre: number; ral?: string;
+  // m² por caja (porcelanato) y unidades de segunda (null en el inventario a una fecha).
+  metros_por_unidad?: number | null; segunda?: number | null;
 };
 type FilaRollo = {
   importacion: string; referencia: string; codigo: string; descripcion: string; empresa: string; color: string;
@@ -150,12 +153,20 @@ export function ReporteInventarioPorTipo() {
   }, [esRollos, rollosFiltrados, productosFiltrados, bodegasDisponibles]);
 
   const filasProductos = useMemo(() => {
-    const grupos = new Map<string, { codigo: string; descripcion: string; familia: string; empresa: string; ral: string; porBodega: Record<string, number>; total: number; apartado: number; libre: number }>();
+    const grupos = new Map<string, { codigo: string; descripcion: string; familia: string; empresa: string; ral: string; porBodega: Record<string, number>; total: number; apartado: number; libre: number;
+      segunda: number; m2: number | null; m2Segunda: number | null }>();
     for (const p of productosFiltrados) {
       const clave = `${p.codigo}|${p.empresa}`;
-      const g = grupos.get(clave) || { codigo: p.codigo, descripcion: p.descripcion, familia: p.familia, empresa: p.empresa, ral: p.ral || "", porBodega: {}, total: 0, apartado: 0, libre: 0 };
+      const g = grupos.get(clave) || { codigo: p.codigo, descripcion: p.descripcion, familia: p.familia, empresa: p.empresa, ral: p.ral || "", porBodega: {}, total: 0, apartado: 0, libre: 0,
+        segunda: 0, m2: null, m2Segunda: null };
       g.porBodega[p.bodega] = (g.porBodega[p.bodega] || 0) + p.stock;
       g.total += p.stock; g.apartado += p.apartado; g.libre += p.libre;
+      g.segunda += p.segunda || 0;
+      // Porcelanato: cajas × m² por caja.
+      if (esPorcelanato(p.familia) && p.metros_por_unidad) {
+        g.m2 = (g.m2 || 0) + p.stock * p.metros_por_unidad;
+        g.m2Segunda = (g.m2Segunda || 0) + (p.segunda || 0) * p.metros_por_unidad;
+      }
       grupos.set(clave, g);
     }
     return [...grupos.values()].sort((a, b) => a.familia.localeCompare(b.familia) || a.codigo.localeCompare(b.codigo));
@@ -194,6 +205,10 @@ export function ReporteInventarioPorTipo() {
   // La descripción de los rollos casi siempre viene vacía: solo sale si alguno la tiene.
   // El RAL de los productos, igual: solo si alguno lo tiene (tejas, caballetes...).
   const productosConRal = productosFiltrados.some((p) => p.ral);
+  // Columnas de m² (porcelanato) y de segunda: solo si hay alguno.
+  const conM2 = filasProductos.some((g) => g.m2 != null);
+  const conSegunda = filasProductos.some((g) => g.segunda > 0);
+  const redondear = (n: number) => Math.round(n * 100) / 100;
   const conDescripcion = rollosFiltrados.some((r) => r.descripcion?.trim());
 
   function exportar() {
@@ -257,7 +272,11 @@ export function ReporteInventarioPorTipo() {
           "Código": g.codigo, "Descripción": g.descripcion, "Tipo": g.familia, ...(productosConRal ? { "RAL": g.ral } : {}),
           "Empresa": nombreEmpresa(g.empresa),
           ...Object.fromEntries(columnasBodega.map((b) => [`En ${b}`, g.porBodega[b] ?? 0])),
-          "Total": g.total, "Apartado": g.apartado, "Libre": g.libre,
+          "Total": g.total,
+          ...(conSegunda ? { "De primera": redondear(g.total - g.segunda), "De segunda": redondear(g.segunda) } : {}),
+          ...(conM2 ? { "Total m²": g.m2 == null ? "" : redondear(g.m2),
+            ...(conSegunda ? { "m² de primera": g.m2 == null ? "" : redondear(g.m2 - (g.m2Segunda || 0)), "m² de segunda": g.m2Segunda == null ? "" : redondear(g.m2Segunda) } : {}) } : {}),
+          "Apartado": g.apartado, "Libre": g.libre,
         })) },
         // Una fila por producto y bodega: dice en qué bodega está cada cosa.
         { nombre: "Por bodega", filas: [...productosFiltrados]
@@ -265,7 +284,11 @@ export function ReporteInventarioPorTipo() {
           .map((p) => ({
             "Bodega": p.bodega, "Código": p.codigo, "Descripción": p.descripcion, "Tipo": p.familia,
             ...(productosConRal ? { "RAL": p.ral || "" } : {}),
-            "Empresa": nombreEmpresa(p.empresa), "Cantidad": p.stock, "Apartado": p.apartado, "Libre": p.libre,
+            "Empresa": nombreEmpresa(p.empresa), "Cantidad": p.stock,
+            ...(conSegunda ? { "De segunda": p.segunda || 0 } : {}),
+            ...(conM2 ? { "m²": esPorcelanato(p.familia) && p.metros_por_unidad ? redondear(p.stock * p.metros_por_unidad) : "",
+              ...(conSegunda ? { "m² de segunda": esPorcelanato(p.familia) && p.metros_por_unidad ? redondear((p.segunda || 0) * p.metros_por_unidad) : "" } : {}) } : {}),
+            "Apartado": p.apartado, "Libre": p.libre,
           })) },
         ...(conLamina && filasRollos.length ? hojasLamina("Lámina - ") : []),
       ], `Inventario ${sufijo}.xlsx`);
@@ -322,6 +345,9 @@ export function ReporteInventarioPorTipo() {
   }
 
   const totalUnidades = filasProductos.reduce((s, g) => s + g.total, 0);
+  const totalSegunda = filasProductos.reduce((s, g) => s + g.segunda, 0);
+  const totalM2 = filasProductos.reduce((s, g) => s + (g.m2 || 0), 0);
+  const totalM2Segunda = filasProductos.reduce((s, g) => s + (g.m2Segunda || 0), 0);
   const totalMetros = filasRollos.reduce((s, g) => s + g.metros, 0);
   const totalKilos = filasRollos.reduce((s, g) => s + g.kilos, 0);
   const hayFiltros = Boolean(tipo || empresa || bodega || color || buscar || fecha);
@@ -405,7 +431,10 @@ export function ReporteInventarioPorTipo() {
                 {esRollos
                   ? `${filasRollos.length} códigos · ${rollosFiltrados.length} rollos · ${numero.format(totalMetros)} metros · ${numero.format(Math.round(totalKilos))} kg. `
                     + "Solo rollos con material (sin agotados ni lo que viene en camino). Toca un código para ver cada rollo con sus kilos."
-                  : `${filasProductos.length} productos · ${numero.format(totalUnidades)} unidades en total.`
+                  : `${filasProductos.length} productos · ${numero.format(totalUnidades)} unidades en total`
+                    + (conSegunda ? ` (${numero.format(totalSegunda)} de segunda)` : "")
+                    + (conM2 ? ` · porcelanato ${numero.format(redondear(totalM2))} m²${totalM2Segunda > 0 ? ` (${numero.format(redondear(totalM2Segunda))} m² de segunda)` : ""}` : "")
+                    + "."
                     + (conLamina && filasRollos.length
                       ? ` Lámina: ${rollosFiltrados.length} rollos · ${numero.format(totalMetros)} metros · ${numero.format(Math.round(totalKilos))} kg `
                         + "(sale en el Excel en sus propias hojas; para verla aquí escoge «Rollos de lámina»)."
@@ -424,7 +453,11 @@ export function ReporteInventarioPorTipo() {
                       {columnasBodega.map((b) => <th key={b} className="reportes-num">{b}</th>)}
                       {esRollos ? <><th className="reportes-num">Rollos</th><th className="reportes-num">Metros</th><th className="reportes-num">Kilos</th>
                         <th className="reportes-num">Apartado</th><th className="reportes-num">Libre</th></>
-                        : <><th className="reportes-num">Total</th><th className="reportes-num">Apartado</th><th className="reportes-num">Libre</th></>}
+                        : <><th className="reportes-num">Total</th>
+                          {conSegunda && <><th className="reportes-num">De primera</th><th className="reportes-num">De segunda</th></>}
+                          {conM2 && <th className="reportes-num">Total m²</th>}
+                          {conM2 && conSegunda && <th className="reportes-num">m² de segunda</th>}
+                          <th className="reportes-num">Apartado</th><th className="reportes-num">Libre</th></>}
                     </tr>
                   </thead>
                   <tbody>
@@ -497,6 +530,12 @@ export function ReporteInventarioPorTipo() {
                         <td>{nombreEmpresa(g.empresa)}</td>
                         {columnasBodega.map((b) => <td key={b} className="reportes-num">{g.porBodega[b] != null ? numero.format(g.porBodega[b]) : "—"}</td>)}
                         <td className="reportes-num"><strong>{numero.format(g.total)}</strong></td>
+                        {conSegunda && <>
+                          <td className="reportes-num">{numero.format(redondear(g.total - g.segunda))}</td>
+                          <td className="reportes-num">{g.segunda ? numero.format(g.segunda) : "—"}</td>
+                        </>}
+                        {conM2 && <td className="reportes-num">{g.m2 == null ? "—" : <strong>{numero.format(redondear(g.m2))} m²</strong>}</td>}
+                        {conM2 && conSegunda && <td className="reportes-num">{g.m2Segunda ? `${numero.format(redondear(g.m2Segunda))} m²` : "—"}</td>}
                         <td className="reportes-num">{g.apartado ? numero.format(g.apartado) : "—"}</td>
                         <td className={`reportes-num${g.libre < 0 ? " reportes-negativo" : ""}`}>{numero.format(g.libre)}</td>
                       </tr>
