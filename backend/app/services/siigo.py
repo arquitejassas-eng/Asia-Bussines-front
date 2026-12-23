@@ -143,6 +143,13 @@ def pedir(empresa: str, metodo: str, ruta: str, *, json: dict | None = None, par
                 if respuesta.status_code in (408, 504) or "timed out" in mensaje.lower():
                     raise ErrorSiigo("Siigo no respondió a tiempo (su servidor está lento). Espera unos minutos e intenta de nuevo.",
                                      estado=respuesta.status_code, codigo="timeout")
+                if not mensaje.strip():
+                    # Siigo respondió el error sin decir el motivo: al menos el número.
+                    mensaje = {
+                        404: "no encuentra esa cotización en Siigo (la borraron o la anularon allá).",
+                        403: "Siigo no deja cambiarla (puede que ya esté facturada o el usuario API no tenga permiso).",
+                    }.get(respuesta.status_code, "Siigo no dijo el motivo.")
+                    mensaje = f"{mensaje} (error {respuesta.status_code})"
                 raise ErrorSiigo(f"Siigo rechazó la petición: {mensaje}", estado=respuesta.status_code, codigo=codigo)
             return respuesta.json() if respuesta.content else {}
     raise ErrorSiigo("Siigo está recibiendo muchas consultas. Espera un minuto e intenta de nuevo.", estado=429, codigo="requests_limit")
