@@ -19,6 +19,18 @@ export const redondearMetros = (n: number) => Math.round(n * 100) / 100;
 /** Lo que se gastó en producción: el sistema suma la merma a los consumidos. */
 export const consumidosSinMerma = (r: RolloMerma) => redondearMetros(Math.max(0, r.metrosConsumidos - (r.mermaMetros || 0)));
 
+/** Merma según los metros formulados (por peso): formulados - consumidos. */
+export const mermaFormulado = (r: RolloMerma) =>
+  r.metrosPorPeso == null ? null : redondearMetros(r.metrosPorPeso - consumidosSinMerma(r));
+
+/** Kilos de una merma, con el peso por metro del rollo según esos metros. */
+function kilosDeMerma(kilos: number | null, metrosRollo: number | null, merma: number | null): number | null {
+  if (kilos == null || !metrosRollo || merma == null) return null;
+  return Math.round((kilos / metrosRollo) * merma);
+}
+export const kilosMermaFormulado = (r: RolloMerma) => kilosDeMerma(kilosDelRollo(r.pesoNeto), r.metrosPorPeso, mermaFormulado(r));
+export const kilosMermaSticker = (r: RolloMerma) => kilosDeMerma(kilosDelRollo(r.pesoNeto), r.metrosProveedor, r.mermaMetros || 0);
+
 function normalizar(texto: unknown) {
   return String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
@@ -148,7 +160,8 @@ export function useControladorMerma(almacen: AlmacenGlobal) {
       "Código": r.codigoInterno, "Referencia": r.identificadorRollo, "Color": r.colorMaterial, "Calibre": r.calibre, "Ancho (cm)": r.anchoMaterial || "",
       "Bodega": nombreBodega(r.bodegaId), "Empresa": nombreEmpresa(r.empresa),
       "Kilos": kilosDelRollo(r.pesoNeto) ?? "", "Metros formulados": r.metrosPorPeso != null ? Math.round(r.metrosPorPeso) : "", "Metros sticker": r.metrosProveedor ?? "",
-      "Metros consumidos": consumidosSinMerma(r), "Merma (m)": r.mermaMetros || 0, "Metros de más": r.sobranteMetros || 0,
+      "Metros consumidos": consumidosSinMerma(r), "Merma (m)": r.mermaMetros || 0, "Merma formulado (m)": mermaFormulado(r) ?? "",
+      "Kilos merma formulado": kilosMermaFormulado(r) ?? "", "Kilos merma sticker": kilosMermaSticker(r) ?? "", "Metros de más": r.sobranteMetros || 0,
       "Fecha de la merma": r.fechaMerma ? formatearFechaColombia(r.fechaMerma, false) : "",
       "Ingreso": formatearFechaColombia(r.fechaIngreso, false),
     } as Record<string, unknown>))).concat([{

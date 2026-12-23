@@ -4,7 +4,7 @@ import { nombreEmpresa } from "../Utils/empresas";
 import { formatearCalibre } from "../Utils/calibre";
 import { formatearFechaColombia } from "../Utils/fechas";
 import { kilosDelRollo } from "../Utils/kilos";
-import { consumidosSinMerma, redondearMetros, type GrupoMerma, type RolloMerma } from "./Merma";
+import { consumidosSinMerma, kilosMermaFormulado, kilosMermaSticker, mermaFormulado, redondearMetros, type GrupoMerma, type RolloMerma } from "./Merma";
 
 const metros = (n: number) => `${redondearMetros(n).toLocaleString("es-CO")} m`;
 
@@ -58,7 +58,7 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                   <thead>
                     <tr>
                       <th>Referencia</th><th>Bodega</th><th>Empresa</th><th>Kilos</th><th>Metros formulados</th><th>Metros sticker</th>
-                      <th>Consumidos</th><th>Merma</th><th>Metros de más</th><th>Ingreso</th><th></th>
+                      <th>Consumidos</th><th>Merma</th><th>Merma formulado</th><th>Kilos merma formulado</th><th>Kilos merma sticker</th><th>Metros de más</th><th>Ingreso</th><th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -77,6 +77,9 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                             <strong>{r.mermaMetros ? metros(r.mermaMetros) : "—"}</strong>
                             {r.mermaRevision && <small className="merma-revisada">✓ {r.mermaRevision}</small>}
                           </td>
+                          <td data-etiqueta="Merma formulado">{mermaFormulado(r) != null ? metros(mermaFormulado(r)!) : "—"}</td>
+                          <td data-etiqueta="Kilos merma formulado">{kilosMermaFormulado(r) != null ? `${kilosMermaFormulado(r)!.toLocaleString("es-CO")} kg` : "—"}</td>
+                          <td data-etiqueta="Kilos merma sticker">{kilosMermaSticker(r) != null ? `${kilosMermaSticker(r)!.toLocaleString("es-CO")} kg` : "—"}</td>
                           <td data-etiqueta="Metros de más">{r.sobranteMetros ? metros(r.sobranteMetros) : "—"}</td>
                           <td data-etiqueta="Ingreso">{formatearFechaColombia(r.fechaIngreso, false)}</td>
                           <td>
