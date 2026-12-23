@@ -156,6 +156,8 @@ export function useControladorMerma(almacen: AlmacenGlobal) {
   }
 
   function exportar() {
+    const filas = grupos.flatMap((g) => g.rollos);
+    const sumar = (f: (r: RolloMerma) => number | null) => Math.round(filas.reduce((s, r) => s + (f(r) ?? 0), 0) * 100) / 100;
     exportarArregloAExcel(grupos.flatMap((g) => g.rollos.map((r) => ({
       "Código": r.codigoInterno, "Referencia": r.identificadorRollo, "Color": r.colorMaterial, "Calibre": r.calibre, "Ancho (cm)": r.anchoMaterial || "",
       "Bodega": nombreBodega(r.bodegaId), "Empresa": nombreEmpresa(r.empresa),
@@ -166,7 +168,8 @@ export function useControladorMerma(almacen: AlmacenGlobal) {
       "Ingreso": formatearFechaColombia(r.fechaIngreso, false),
     } as Record<string, unknown>))).concat([{
       "Código": "TOTAL", "Referencia": `${totales.rollos} rollo${totales.rollos === 1 ? "" : "s"}`,
-      "Merma (m)": totales.merma, "Metros de más": totales.sobrante,
+      "Merma (m)": totales.merma, "Merma formulado (m)": sumar(mermaFormulado),
+      "Kilos merma formulado": sumar(kilosMermaFormulado), "Kilos merma sticker": sumar(kilosMermaSticker), "Metros de más": totales.sobrante,
     }]), `Merma${desde || hasta ? `_${desde || "inicio"}_a_${hasta || "hoy"}` : "_rollos"}.xlsx`, "Merma");
   }
 
