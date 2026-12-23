@@ -40,6 +40,9 @@ class Producto(Base):
     stock: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     # NULL = sin alerta configurada para este producto (no todos la necesitan).
     stock_minimo: Mapped[float | None] = mapped_column(Numeric(12, 2), nullable=True)
+    # Cuántas de las unidades del stock son de segunda (mismo código; ej. WPC).
+    # Nunca más que el stock: ver _segunda_no_pasa_del_stock.
+    stock_segunda: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0", nullable=False)
 
     # Los siguientes campos solo se usan para el stock adicional que genera
     # Producción al fabricar más unidades de las que un apartado necesitaba
@@ -71,3 +74,25 @@ class Producto(Base):
     tipo_producto: Mapped[str] = mapped_column(String(20), default="")
 
     bodega = relationship("Bodega", back_populates="productos")
+
+
+from decimal import Decimal  # noqa: E402
+
+from sqlalchemy import event  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+
+@event.listens_for(Session, "before_flush")
+def _segunda_no_pasa_del_stock(session, _contexto, _instancias) -> None:
+    """Las unidades de segunda son parte del stock: si el stock baja por
+    cualquier camino (traslado, préstamo, ajuste...) a menos de las de
+    segunda, las de segunda bajan con él. Nunca quedan negativas."""
+    for obj in list(session.new) + list(session.dirty):
+        if not isinstance(obj, Producto):
+            continue
+        segunda = float(obj.stock_segunda or 0)
+        if segunda <= 0:
+            continue
+        tope = max(0.0, float(obj.stock or 0))
+        if segunda > tope + 0.0001:
+            obj.stock_segunda = Decimal(str(round(tope, 2)))

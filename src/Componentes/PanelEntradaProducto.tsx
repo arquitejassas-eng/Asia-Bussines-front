@@ -38,6 +38,7 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
   const [cantidad, setCantidad] = useState("");
   const [motivo, setMotivo] = useState("compra_proveedor");
   const [observaciones, setObservaciones] = useState("");
+  const [deSegunda, setDeSegunda] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [listo, setListo] = useState("");
@@ -109,11 +110,12 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
       }
       await api.post("/inventario/movimientos", {
         tipo: "entrada", motivo, producto_id: productoId, cantidad: cajas, observaciones: observaciones.trim(),
+        de_segunda: deSegunda,
       });
       const bodega = bodegas.find((b) => String(b.id) === bodegaId)?.nombre || "la bodega";
       const unidad = esPorcelanato ? ` caja${cajas === 1 ? "" : "s"}${m2Equivalentes ? ` (${formato(m2Equivalentes)} m²)` : ""}` : "";
       setListo(`Listo: entraron ${formato(cajas)}${unidad} de ${elegido.codigo} en ${bodega}. Ahora tiene ${formato((esDeOtraBodega ? 0 : elegido.stock) + cajas)}.`);
-      setElegido(null); setCantidad(""); setObservaciones(""); setBusqueda("");
+      setElegido(null); setCantidad(""); setObservaciones(""); setBusqueda(""); setDeSegunda(false);
       alGuardar?.();
     } catch (err) {
       setError(err instanceof ErrorApi || err instanceof Error ? err.message : "No se pudo registrar la entrada.");
@@ -211,6 +213,9 @@ function PanelEntradaProducto({ bodegas, alGuardar }: { bodegas: { id: number; n
               <label>Observaciones</label>
               <input placeholder="Ej. factura del proveedor" value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
             </div>
+            <label className="inventario-casilla-segunda">
+              <input type="checkbox" checked={deSegunda} onChange={(e) => setDeSegunda(e.target.checked)} /> De segunda
+            </label>
           </div>
         </>
       )}

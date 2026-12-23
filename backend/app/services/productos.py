@@ -123,3 +123,29 @@ def productos_agotados(db: Session, bodega_id: int | None) -> list[Producto]:
         .order_by(Producto.codigo)
         .all()
     )
+
+
+def sacar_de_segunda(producto: Producto, cantidad: float, de_segunda: bool) -> None:
+    """Una salida marcada «de segunda» también baja las unidades de segunda
+    del producto; si no hay tantas, no deja sacarla."""
+    if not de_segunda:
+        return
+    from decimal import Decimal
+
+    from fastapi import HTTPException
+
+    segunda = float(producto.stock_segunda or 0)
+    if segunda + 0.005 < float(cantidad):
+        raise HTTPException(
+            status_code=400,
+            detail=f"De {producto.codigo} solo hay {segunda:g} de segunda (se piden {float(cantidad):g}).",
+        )
+    producto.stock_segunda = Decimal(str(round(segunda - float(cantidad), 2)))
+
+
+def entrar_de_segunda(producto: Producto, cantidad: float, de_segunda: bool) -> None:
+    """Una entrada marcada «de segunda» suma también a las unidades de segunda."""
+    if de_segunda:
+        from decimal import Decimal
+
+        producto.stock_segunda = Decimal(str(round(float(producto.stock_segunda or 0) + float(cantidad), 2)))

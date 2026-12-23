@@ -42,7 +42,7 @@ from app.services.venta_entre_empresas import compradora_por_cliente, pasar_prod
 from app.services.modelos_teja import modelo_de_teja, modelo_en_descripcion, normalizar_modelo_teja
 from app.services.prestamos import PRODUCTO, registrar_prestamo
 from app.services.empresas import AMBAS_EMPRESAS, EMPRESAS_CONOCIDAS
-from app.services.productos import nuevo_producto_en_bodega
+from app.services.productos import nuevo_producto_en_bodega, sacar_de_segunda
 from app.services.seccionados import LAMINA_LISA, metros_de_linea
 from app.schemas.apartados import SepararApartadoRequest, ApartadoCrear, ApartadoEditar, UnirApartadoRequest
 
@@ -1376,11 +1376,13 @@ def crear_apartado(db: Session, datos: ApartadoCrear, usuario: Usuario) -> Apart
 
     for item in datos.items:
         if item.modalidad == ModalidadApartado.POR_STOCK:
+            _validar_segunda(db, item)
             db.add(ApartadoItem(
                 apartado_id=apartado.id, orden=item.orden, modalidad=ModalidadApartado.POR_STOCK,
                 producto_id=item.producto_id, descripcion=item.descripcion, cantidad=item.cantidad,
                 medida=item.medida,  # opcional: cortar cada unidad a esta medida (m)
                 empresa_material=_empresa_material_linea(db, item, datos.empresa), hay_fisico=item.hay_fisico,
+                de_segunda=item.de_segunda,
                 convertir_en=_conversion_de_tiras(db, item, datos.orden_interna),
                 **datos_siigo_linea(item),
             ))
@@ -1686,6 +1688,8 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
                 item.convertir_en = _conversion_de_tiras(db, linea, apartado.orden_interna)
                 if not item.stock_descontado:
                     item.hay_fisico = linea.hay_fisico
+                    item.de_segunda = linea.de_segunda
+                    _validar_segunda(db, linea)
             else:
                 if item.producida_en_id:
                     continue  # ya producida en otra bodega: queda como está
@@ -1694,11 +1698,12 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
                 item.metros_requeridos = metros_de_linea(linea.cantidad, linea.medida, linea.tipo_producto, linea.descripcion)
                 item.convertir_en, item.bodega_conversion_id = linea.convertir_en, linea.bodega_conversion_id
         elif linea.modalidad == ModalidadApartado.POR_STOCK:
+            _validar_segunda(db, linea)
             apartado.items.append(ApartadoItem(
                 orden=linea.orden,
                 modalidad=ModalidadApartado.POR_STOCK, producto_id=linea.producto_id,
                 descripcion=linea.descripcion, cantidad=linea.cantidad, medida=linea.medida,
-                empresa_material=empresa_material, hay_fisico=linea.hay_fisico,
+                empresa_material=empresa_material, hay_fisico=linea.hay_fisico, de_segunda=linea.de_segunda,
                 convertir_en=_conversion_de_tiras(db, linea, apartado.orden_interna), **datos_siigo_linea(linea),
             ))
         else:
@@ -2030,6 +2035,21 @@ def sacar_sin_existencia(
     pasar_producto_a_compradora(db, apartado=apartado, producto=producto, cantidad=item.cantidad, usuario=usuario, fecha=ahora)
 
 
+def _validar_segunda(db: Session, linea) -> None:
+    """Una línea «de segunda» no puede pedir más de las que hay de segunda."""
+    if not getattr(linea, "de_segunda", False) or linea.hay_fisico or not linea.producto_id:
+        return
+    producto = db.get(Producto, linea.producto_id)
+    if producto is None:
+        return
+    segunda = float(producto.stock_segunda or 0)
+    if segunda + 0.005 < float(linea.cantidad):
+        raise HTTPException(
+            status_code=400,
+            detail=f"De {producto.codigo} solo hay {segunda:g} de segunda (la línea pide {float(linea.cantidad):g}).",
+        )
+
+
 def _partir_linea(item: ApartadoItem, cantidad: float, nueva_id: int) -> ApartadoItem:
     """Saca `cantidad` de la línea hacia una línea nueva de la otra cotización,
     repartiendo en proporción los metros pedidos y los ya producidos."""
@@ -2039,6 +2059,7 @@ def _partir_linea(item: ApartadoItem, cantidad: float, nueva_id: int) -> Apartad
         descripcion=_cantidad_en_descripcion(item.descripcion, item.cantidad, cantidad),
         cantidad=cantidad, medida=item.medida, producto_id=item.producto_id, stock_descontado=item.stock_descontado,
         tipo_producto=item.tipo_producto, empresa_material=item.empresa_material, hay_fisico=item.hay_fisico,
+        de_segunda=item.de_segunda,
         # Lo de Siigo: mismo producto y precio por kilo/unidad; los kilos se reparten.
         siigo_producto=item.siigo_producto, precio=item.precio, siigo_incluido=item.siigo_incluido, orden=item.orden,
     )
@@ -2539,10 +2560,11 @@ def marcar_produccion_terminada(db: Session, apartado_id: int, usuario: Usuario)
         # que ApartadoItem.cantidad es Float -- no se pueden restar
         # directamente (TypeError). Mismo patron de conversion que ya usa
         # movimientos.py._decimal() para esta misma combinacion de tipos.
+        sacar_de_segunda(producto, item.cantidad, item.de_segunda)
         producto.stock -= Decimal(str(item.cantidad))
         item.stock_descontado = True
         db.add(Movimiento(
-            fecha=ahora, tipo=TipoMovimiento.SALIDA, motivo="apartado_stock",
+            fecha=ahora, tipo=TipoMovimiento.SALIDA, motivo="apartado_stock", de_segunda=item.de_segunda,
             producto_codigo=producto.codigo, producto_descripcion=producto.descripcion,
             bodega_origen_id=apartado.bodega_id, bodega_destino_id=None,
             cantidad=item.cantidad, usuario=usuario.correo,

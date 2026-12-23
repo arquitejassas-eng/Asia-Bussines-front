@@ -823,6 +823,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           {it.producidaEnNombre && (it.enCamino
             ? <span className="apartado-chip apartado-chip-envio" title="Lo produjo otra bodega y lo mandó para entregarlo desde aquí">🚚 En camino de {it.producidaEnNombre}</span>
             : <span className="apartado-chip apartado-chip-ok" title="Lo produjo otra bodega y ya llegó aquí">✓ Llegó de {it.producidaEnNombre}</span>)}
+          {it.modalidad === "por_stock" && it.deSegunda && <span className="apartado-linea-cortar">DE SEGUNDA</span>}
           {it.modalidad === "por_stock" && it.hayFisico && !it.stockDescontado && (
             <span className="etiqueta-otra-empresa" title="El sistema no lo tenía; se confirmó que está en la bodega">
               Sin existencia en el sistema
@@ -869,6 +870,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           it.rolloId ? `Rollo completo ${it.rolloReferencia || ""}`.trim() : "",
           variasBodegas ? `Sale de ${parte.bodegaNombre}` : "",
           it.modalidad === "por_stock" && it.medida ? `CORTAR a ${num(it.medida)} m` : "",
+          it.modalidad === "por_stock" && it.deSegunda ? "DE SEGUNDA" : "",
         ].filter(Boolean).join(" · ");
         // La cantidad va aparte: muchas descripciones no la dicen (ej. "FIBRA DE VIDRIO ... DE 6").
         const cantidad = it.rolloId ? "1 rollo" : cantidadLinea(it, almacen.unidadPorFamilia);
@@ -1862,6 +1864,14 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                             <strong>Sí están en la bodega.</strong> Esta línea se apartó antes sin que el sistema tuviera el
                             producto. Si la desmarcas, ya no se puede volver a marcar.
                           </span>
+                        </label>
+                      )}
+                      {item.modalidad === "por_stock" && item.productoId && !item.stockDescontado && !item.hayFisico
+                        && ((item.productoSegunda ?? 0) > 0 || item.deSegunda) && (
+                        <label className="apartado-aviso-otra-bodega apartado-otra-bodega-opcion">
+                          <input type="checkbox" checked={Boolean(item.deSegunda)}
+                            onChange={(e) => a.actualizarItemApartado(indice, "deSegunda", e.target.checked)} />
+                          <span><strong>De segunda</strong> (hay {num(item.productoSegunda ?? 0)} de segunda)</span>
                         </label>
                       )}
                       {item.modalidad === "por_stock" && item.productoId && !item.stockDescontado && !item.hayFisico

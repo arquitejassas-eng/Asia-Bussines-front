@@ -1,6 +1,6 @@
 import enum
 
-from sqlalchemy import DateTime, Enum, Float, ForeignKey, Index, String, Text, event, inspect
+from sqlalchemy import DateTime, Enum, Float, ForeignKey, Index, String, Text, event, false, inspect
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.db.base import Base
@@ -49,6 +49,8 @@ class Movimiento(Base):
     # al guardar (ver _empresa_de_movimientos): un mismo código puede ser de las
     # dos empresas en una bodega y el inventario a una fecha las separa con esto.
     empresa: Mapped[str] = mapped_column(String(10), default="", server_default="", nullable=False)
+    # Salieron (o entraron) unidades de segunda del producto.
+    de_segunda: Mapped[bool] = mapped_column(default=False, server_default=false(), nullable=False)
     # Revisar código: Admin Inventario responde «¿Fuiste tú?» en los ajustes
     # ("si" / "no"; "" = sin responder), quién respondió y cuándo.
     confirmacion: Mapped[str] = mapped_column(String(10), default="", server_default="", nullable=False)

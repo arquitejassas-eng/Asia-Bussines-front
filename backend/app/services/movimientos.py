@@ -14,7 +14,7 @@ from app.models.usuario import RolUsuario, Usuario
 from app.schemas.inventario import MovimientoCrear
 from app.services.apartados import validar_reserva_producto
 from app.services.empresas import sigla_empresa_desde_nombre
-from app.services.productos import nuevo_producto_en_bodega
+from app.services.productos import entrar_de_segunda, nuevo_producto_en_bodega, sacar_de_segunda
 from app.services.unidades_familia import validar_cantidad_entera_si_aplica
 
 
@@ -163,13 +163,16 @@ def registrar_movimiento(db: Session, datos: MovimientoCrear, usuario: Usuario) 
 
     origen: int | None = usuario.bodega_id
     destino: int | None = usuario.bodega_id
+    de_segunda = datos.de_segunda and datos.tipo in (TipoMovimiento.ENTRADA, TipoMovimiento.SALIDA)
     if datos.tipo == TipoMovimiento.ENTRADA:
         if not producto_nuevo:
             producto.stock += cantidad
             producto.entrada += cantidad
+        entrar_de_segunda(producto, cantidad, de_segunda)
         origen = None
         destino = producto.bodega_id
     elif datos.tipo == TipoMovimiento.SALIDA:
+        sacar_de_segunda(producto, cantidad, de_segunda)
         producto.stock -= cantidad
         destino = None
     elif datos.tipo == TipoMovimiento.TRASLADO:
@@ -191,7 +194,7 @@ def registrar_movimiento(db: Session, datos: MovimientoCrear, usuario: Usuario) 
         fecha=datetime.now(timezone.utc), tipo=datos.tipo, motivo=datos.motivo,
         producto_codigo=producto.codigo, producto_descripcion=producto.descripcion,
         bodega_origen_id=origen, bodega_destino_id=destino, cantidad=datos.cantidad,
-        usuario=usuario.correo, observaciones=datos.observaciones,
+        usuario=usuario.correo, observaciones=datos.observaciones, de_segunda=de_segunda,
         cotizacion=f"COT-{datetime.now(timezone.utc):%Y}-{token_hex(4).upper()}" if datos.tipo == TipoMovimiento.SALIDA else "",
     )
     db.add(movimiento)

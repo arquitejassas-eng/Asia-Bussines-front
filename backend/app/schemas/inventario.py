@@ -21,6 +21,8 @@ class ProductoBase(BaseModel):
     stock: float = 0
     # Sin configurar (None) = no genera alerta de stock bajo para este producto.
     stock_minimo: float | None = None
+    # Cuántas de las unidades del stock son de segunda (mismo código).
+    stock_segunda: float = 0
     # Cuántas unidades "de medida" contiene una unidad de stock — para
     # Caballetes/Flanches es la longitud (m); para productos vendidos por
     # caja con área fija (ej. Porcelanato) son los m² por caja. Mismo campo
@@ -35,6 +37,7 @@ class ProductoCrear(ProductoBase):
     # respuesta también hereda de ahí y hay stock histórico en negativo.)
     entrada: float = Field(default=0, ge=0)
     stock: float = Field(default=0, ge=0)
+    stock_segunda: float = Field(default=0, ge=0)
     # Solo al crear (Admin Inventario): bodega donde queda el producto.
     bodega_id: int | None = None
 
@@ -112,6 +115,7 @@ class MovimientoResponse(ModeloConFechasUtc):
     # y la cotización que se estaba fabricando.
     rollos_produccion: str = ""
     cotizacion_produccion: str = ""
+    de_segunda: bool = False
 
 
 class PaginaProductos(BaseModel):
@@ -193,3 +197,5 @@ class MovimientoCrear(BaseModel):
     observaciones: str = ""
     # Solo para una entrada que crea el producto: de qué empresa es.
     empresa: str = ""
+    # Entrada o salida de unidades de segunda del producto.
+    de_segunda: bool = False

@@ -196,6 +196,8 @@ class ApartadoItem(Base):
 
     producto_id: Mapped[int | None] = mapped_column(ForeignKey("productos.id"), nullable=True, index=True)  # solo POR_STOCK
     stock_descontado: Mapped[bool] = mapped_column(default=False)  # solo POR_STOCK
+    # Solo POR_STOCK: se venden unidades de segunda (sale de Producto.stock_segunda).
+    de_segunda: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     # Empresa de la que sale el material de ESTA línea cuando no es la de la
     # cotización ("" = la de la cotización): una cotización de Asia puede
@@ -297,6 +299,11 @@ class ApartadoItem(Base):
     def producto_familia(self) -> str:
         """Familia del producto de stock: la hoja impresa pone su unidad (metros, unidades...)."""
         return (self.producto.familia or "") if self.producto is not None else ""
+
+    @property
+    def producto_segunda(self) -> float:
+        """Unidades de segunda que tiene hoy el producto de stock."""
+        return float(self.producto.stock_segunda or 0) if self.producto is not None else 0.0
 
     @property
     def metros_pendientes(self) -> float | None:

@@ -297,6 +297,7 @@ function PanelProductosInventario({
               fila.p = fila.productos[0];
               fila.porEmpresa = sumarPorEmpresa(fila.productos.map((p) => ({ empresa: p.empresa, cantidad: p.stock })));
               fila.total = Math.round(fila.productos.reduce((s, p) => s + (Number(p.stock) || 0), 0) * 100) / 100;
+              fila.segunda = Math.round(fila.productos.reduce((s, p) => s + (Number(p.stockSegunda) || 0), 0) * 100) / 100;
               fila.entrada = Math.round(fila.productos.reduce((s, p) => s + (Number(p.entrada) || 0), 0) * 100) / 100;
             }
             return (
@@ -409,7 +410,10 @@ function PanelProductosInventario({
                                 {sigla in fila.porEmpresa ? fila.porEmpresa[sigla] : "—"}
                               </td>
                             ))}
-                            <td className={fila.total < 0 ? "u-rojo" : undefined}><strong>{fila.total}</strong></td>
+                            <td className={fila.total < 0 ? "u-rojo" : undefined}>
+                              <strong>{fila.total}</strong>
+                              {fila.segunda > 0 && <small className="inventario-de-segunda">{fila.segunda} de segunda</small>}
+                            </td>
                             <td>
                               {esConversion
                                 ? (p.metrosPorUnidad != null ? Math.round(fila.total * p.metrosPorUnidad * 100) / 100 : "—")

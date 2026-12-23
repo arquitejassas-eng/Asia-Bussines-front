@@ -2481,3 +2481,7 @@ li.apartado-linea-coincide { padding-left: 0.4rem; border-radius: 4px; }
 .revisar-codigo-fuiste .revisar-codigo-no { background: var(--at-red, #C23B2C); border-color: var(--at-red, #C23B2C); color: #FFFFFF; }
 .revisar-codigo-fuiste button:disabled { opacity: 0.6; cursor: wait; }
 .revisar-codigo-cambiar { margin-left: 0.8rem; font-weight: 600; font-size: 0.85rem; }
+
+/* Unidades de segunda del mismo código (Inventario total). */
+.inventario-de-segunda { display: block; color: #b3261e; font-weight: 600; white-space: nowrap; }
+.inventario-casilla-segunda { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; align-self: end; }

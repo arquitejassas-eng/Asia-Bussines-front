@@ -28,6 +28,7 @@ from app.services.apartados import (
 )
 from app.services.envios import envio_pendiente_del_rollo
 from app.services.prestamos import LAMINA, PRODUCTO, registrar_prestamo
+from app.services.productos import sacar_de_segunda
 from app.services.transferencias import traslado_en_curso_del_rollo
 from app.services.venta_entre_empresas import pasar_producto_a_compradora, pasar_rollo_a_compradora
 
@@ -162,10 +163,11 @@ def registrar_salida(db: Session, apartado_id: int, datos: RegistrarSalidaReques
                 detail=f"No hay stock suficiente de {producto.codigo} en la bodega (hay {float(producto.stock):g}, "
                 f"la cotización pide {item.cantidad:g}). Dale entrada primero.",
             )
+        sacar_de_segunda(producto, item.cantidad, item.de_segunda)
         producto.stock -= Decimal(str(item.cantidad))
         item.stock_descontado = True
         db.add(Movimiento(
-            fecha=ahora, tipo=TipoMovimiento.SALIDA, motivo=motivo_traslado or "apartado_stock",
+            fecha=ahora, tipo=TipoMovimiento.SALIDA, motivo=motivo_traslado or "apartado_stock", de_segunda=item.de_segunda,
             producto_codigo=producto.codigo, producto_descripcion=producto.descripcion,
             bodega_origen_id=apartado.bodega_id, bodega_destino_id=None, cantidad=item.cantidad,
             usuario=usuario.correo, observaciones=nota, cotizacion=apartado.numero_cotizacion,

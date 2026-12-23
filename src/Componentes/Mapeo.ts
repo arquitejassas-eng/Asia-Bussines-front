@@ -20,7 +20,7 @@ export function productoDesdeApi(p: RegistroApi) {
     codigo: texto(p.codigo), referencia: texto(p.referencia), descripcion: texto(p.descripcion), familia: texto(p.familia), calibre: texto(p.calibre),
     // "AR", "ABG" o "" (sin empresa): el mismo código puede ser de las dos.
     empresa: texto(p.empresa),
-    entrada: numero(p.entrada), stock: numero(p.stock), stockMinimo: numeroOpcional(p.stock_minimo),
+    entrada: numero(p.entrada), stock: numero(p.stock), stockMinimo: numeroOpcional(p.stock_minimo), stockSegunda: numero(p.stock_segunda),
     pesoNeto: p.peso_neto == null ? null : numero(p.peso_neto), rolloId: p.rollo_id == null ? null : numero(p.rollo_id),
     identificadorRollo: texto(p.identificador_rollo),
     estadoRollo: texto(p.estado_rollo), pesoActualKg: p.peso_actual_kg == null ? null : numero(p.peso_actual_kg),
@@ -40,7 +40,9 @@ export function movimientoDesdeApi(m: RegistroApi) {
     // El rollo del movimiento o, en el stock de una producción, los que usó.
     referencia: texto(m.identificador_rollo) || texto(m.rollos_produccion),
     bodegaOrigenId: numero(m.bodega_origen_id), bodegaDestinoId: numero(m.bodega_destino_id),
-    cantidad: numero(m.cantidad), usuario: texto(m.usuario), observaciones: texto(m.observaciones),
+    // Unidades de segunda: se ve en todas las listas, el kardex y los Excel.
+    cantidad: numero(m.cantidad), usuario: texto(m.usuario), deSegunda: Boolean(m.de_segunda),
+    observaciones: (m.de_segunda ? "DE SEGUNDA. " : "") + texto(m.observaciones),
     cotizacion: texto(m.cotizacion), cotizacionProduccion: texto(m.cotizacion_produccion),
     // Stock que dejó una producción: qué cotización se estaba fabricando.
     cotizacionTexto: texto(m.cotizacion) + (texto(m.cotizacion_produccion) ? ` (fabricando ${texto(m.cotizacion_produccion)})` : ""),
@@ -146,7 +148,7 @@ export function apartadoItemDesdeApi(i: RegistroApi) {
     // Empresa del material de la línea cuando no es la de la cotización ("" = la misma).
     empresaMaterial: texto(i.empresa_material),
     // Stock que el sistema no tenía pero sí estaba en la bodega (se apartó igual).
-    hayFisico: Boolean(i.hay_fisico),
+    hayFisico: Boolean(i.hay_fisico), deSegunda: Boolean(i.de_segunda), productoSegunda: numero(i.producto_segunda),
     // Orden interna, lámina lisa: en qué se convierte, en qué bodega y cuántas van.
     convertirEn: texto(i.convertir_en), bodegaConversionId: i.bodega_conversion_id == null ? null : numero(i.bodega_conversion_id),
     laminasConvertidas: numero(i.laminas_convertidas || 0),

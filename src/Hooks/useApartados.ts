@@ -77,6 +77,8 @@ type ItemFormulario = {
   // Empresa de la que sale su material ("" = la de la cotización).
   empresa?: string;
   hayFisico?: boolean;
+  // Se venden unidades de segunda del producto (y cuántas tiene de segunda).
+  deSegunda?: boolean; productoSegunda?: number;
   // La línea ya era "sí está en la bodega" al abrirla para editar (solo esas la conservan).
   hayFisicoOriginal?: boolean;
   convertirEn?: string; bodegaConversionId?: string; laminasConvertidas?: number;
@@ -110,7 +112,7 @@ type ApartadoItem = {
   productoCodigo: string; productoDescripcion: string;
   productoMetrosPorUnidad?: number | null; productoTipo?: string; productoCalibre?: string; productoFamilia?: string;
   empresaMaterial: string; // "" = la de la cotización
-  hayFisico: boolean;
+  hayFisico: boolean; deSegunda: boolean; productoSegunda: number;
   convertirEn: string; bodegaConversionId: number | null; laminasConvertidas: number;
   precio: number | null; siigoCantidad: number | null; siigoProducto: string; siigoIncluido: boolean;
   /** Producida en otra bodega y pasada a esta parte (y si todavía viene en camino). */
@@ -495,7 +497,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
         metrosConsumidos: it.metrosConsumidos, stockDescontado: it.stockDescontado,
         bodegaId: String(parte.bodegaId),
         empresa: empresaMaterial && empresaMaterial !== empresaCotizacion ? empresaMaterial : "",
-        hayFisico: it.hayFisico, hayFisicoOriginal: it.hayFisico,
+        hayFisico: it.hayFisico, hayFisicoOriginal: it.hayFisico, deSegunda: it.deSegunda, productoSegunda: it.productoSegunda,
         // Lámina lisa sin conversión = queda lisa ("lisa" en el formulario, "" en el servidor).
         convertirEn: it.tipoProducto === "lamina_lisa" && !it.convertirEn ? "lisa" : (it.convertirEn || "caballete"), bodegaConversionId: it.bodegaConversionId ? String(it.bodegaConversionId) : "",
         laminasConvertidas: it.laminasConvertidas,
@@ -937,7 +939,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       items: actual.items.map((item, i) => (i === indice ? {
         ...item, productoId: producto.id, productoCodigo: producto.codigo, productoDescripcion: producto.descripcion,
         productoCalibre: producto.calibre, productoMetrosPorUnidad: producto.metrosPorUnidad, productoFamilia: producto.familia,
-        busquedaProducto: "", hayFisico: false,
+        busquedaProducto: "", hayFisico: false, deSegunda: false, productoSegunda: producto.stockSegunda || 0,
         // Si no escribió una descripción propia, se autocompleta con el
         // nombre del producto (o su código si no tiene) -- así la lista de
         // apartados y la hoja impresa dicen qué es cada línea. Si la que hay
@@ -1103,7 +1105,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
           return i.modalidad === "por_stock"
             // "Cortar a (m)" es opcional en una línea de stock (ej. teja UPVC de 11,80 cortada a 7).
             ? { id: i.id, orden, bodega_id, empresa, modalidad: "por_stock", producto_id: i.productoId, descripcion: i.descripcion, cantidad: Number(i.cantidad), ...datosSiigo,
-                hay_fisico: Boolean(i.hayFisico),
+                hay_fisico: Boolean(i.hayFisico), de_segunda: Boolean(i.deSegunda),
                 // En una orden interna, una línea de stock son tiras de desarrollo 40 que se convierten en caballetes.
                 ...(formulario.ordenInterna ? { convertir_en: "caballete" } : {}),
                 medida: Number(String(i.medida).replace(",", ".")) > 0 ? Number(String(i.medida).replace(",", ".")) : undefined }

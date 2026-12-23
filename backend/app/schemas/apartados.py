@@ -49,6 +49,8 @@ class ApartadoItemCrear(BaseModel):
     # Solo POR_STOCK: el sistema no tiene ese producto (0 o negativo) pero
     # sí está en la bodega; se aparta igual (ver ApartadoItem.hay_fisico).
     hay_fisico: bool = False
+    # Solo POR_STOCK: se venden unidades de segunda del producto.
+    de_segunda: bool = False
 
     # Siigo Nube (opcionales hasta que la cotización se sube a Siigo): precio
     # por unidad de Siigo, cantidad en esa unidad (kilos, centímetros o
@@ -64,6 +66,7 @@ class ApartadoItemCrear(BaseModel):
         self.empresa = (self.empresa or "").strip().upper()
         if self.modalidad != ModalidadApartado.POR_STOCK:
             self.hay_fisico = False
+            self.de_segunda = False
         if self.empresa == AMBAS_EMPRESAS:
             # "Material de las dos empresas": solo lámina por producir (un
             # producto o un rollo completo es de una sola empresa).
@@ -271,10 +274,12 @@ class ApartadoItemResponse(BaseModel):
     producto_calibre: str = ""
     producto_tipo: str = ""
     producto_familia: str = ""
+    producto_segunda: float = 0
     tipo_producto: str = ""
     # "" = material de la empresa de la cotización.
     empresa_material: str = ""
     hay_fisico: bool = False
+    de_segunda: bool = False
     convertir_en: str = ""
     bodega_conversion_id: int | None = None
     laminas_convertidas: float = 0

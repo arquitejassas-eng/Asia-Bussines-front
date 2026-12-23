@@ -9,7 +9,7 @@ import ModalConfirmacion from "./ModalConfirmacion";
 // pierde stock ni se rompe una cotización. Editar usa el mismo PUT que la
 // bodega (si cambia el stock, el ajuste queda en el historial de esa bodega).
 type ProductoDeBodega = { id: number; codigo: string; descripcion: string; empresa: string; stock: number; datos: Record<string, unknown> };
-type Edicion = { codigo: string; empresa: string; descripcion: string; familia: string; calibre: string; referencia: string; stockMinimo: string; stock: string; m2PorCaja: string };
+type Edicion = { codigo: string; empresa: string; descripcion: string; familia: string; calibre: string; referencia: string; stockMinimo: string; stock: string; stockSegunda: string; m2PorCaja: string };
 
 const esTeja = (familia: string) => familia.trim().toUpperCase() === "TEJA";
 
@@ -44,6 +44,7 @@ function PanelEliminarProducto({ bodegas, alEliminar, familias = [] }: {
       codigo: String(d.codigo ?? ""), empresa: String(d.empresa ?? ""), descripcion: String(d.descripcion ?? ""),
       familia: String(d.familia ?? ""), calibre: String(d.calibre ?? ""), referencia: String(d.referencia ?? ""),
       stockMinimo: d.stock_minimo == null ? "" : String(d.stock_minimo), stock: String(d.stock ?? 0),
+      stockSegunda: String(d.stock_segunda ?? 0),
       m2PorCaja: d.metros_por_unidad == null ? "" : String(d.metros_por_unidad),
     });
   }
@@ -70,6 +71,7 @@ function PanelEliminarProducto({ bodegas, alEliminar, familias = [] }: {
         familia: edicion.familia.trim(), calibre: edicion.calibre.trim(), referencia: edicion.referencia.trim(),
         stock_minimo: edicion.stockMinimo.trim() === "" ? null : numero(edicion.stockMinimo),
         stock: numero(edicion.stock),
+        stock_segunda: numero(edicion.stockSegunda || "0") || 0,
         ...(porcelanato ? { metros_por_unidad: numero(edicion.m2PorCaja) } : {}),
         // Lo que se vio al abrir: si alguien movió el stock mientras tanto, no se pisa.
         stock_anterior: d.stock, entrada_anterior: d.entrada,
@@ -178,6 +180,11 @@ function PanelEliminarProducto({ bodegas, alEliminar, familias = [] }: {
         <div>
           <label>Stock</label>
           <input type="number" step="any" value={edicion.stock} onChange={(e) => setEdicion({ ...edicion, stock: e.target.value })} />
+        </div>
+        <div>
+          <label>De segunda</label>
+          <input type="number" min="0" step="any" value={edicion.stockSegunda}
+            onChange={(e) => setEdicion({ ...edicion, stockSegunda: e.target.value })} />
         </div>
         <div>
           <label>Stock mínimo (opcional)</label>

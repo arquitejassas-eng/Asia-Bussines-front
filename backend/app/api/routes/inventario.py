@@ -193,7 +193,7 @@ def actualizar_producto(producto_id: int, datos: ProductoActualizar, db: Session
         _revisar_descripcion_teja(datos.familia, datos.codigo, datos.descripcion)
     validar_cantidad_entera_si_aplica(db, datos.familia, datos.entrada)
     validar_cantidad_entera_si_aplica(db, datos.familia, datos.stock)
-    campos_de_stock = {"stock", "entrada", "stock_anterior", "entrada_anterior", "bodega_id"}
+    campos_de_stock = {"stock", "entrada", "stock_anterior", "entrada_anterior", "bodega_id", "stock_segunda"}
     # La empresa solo cambia si el formulario la manda (una pantalla vieja
     # que no la conoce no la borra).
     if "empresa" not in datos.model_fields_set:
@@ -211,6 +211,12 @@ def actualizar_producto(producto_id: int, datos: ProductoActualizar, db: Session
             db, producto, stock=datos.stock, stock_anterior=datos.stock_anterior,
             entrada=datos.entrada, entrada_anterior=datos.entrada_anterior, usuario=usuario,
         )
+        # Las de segunda son parte del stock (solo Admin Inventario las cambia).
+        if "stock_segunda" in datos.model_fields_set:
+            if datos.stock_segunda > float(producto.stock or 0) + 0.005:
+                raise HTTPException(status_code=400, detail=f"Las de segunda ({datos.stock_segunda:g}) no pueden ser más que el stock ({float(producto.stock or 0):g}).")
+            validar_cantidad_entera_si_aplica(db, datos.familia, datos.stock_segunda)
+            producto.stock_segunda = datos.stock_segunda
     # Mismo criterio que en crear_producto: si esta edición quita el m² por
     # caja, el producto deja de ser "por conversión"; si lo agrega, lo pasa
     # a ser. No toca tipo_producto si el producto viene de Producción

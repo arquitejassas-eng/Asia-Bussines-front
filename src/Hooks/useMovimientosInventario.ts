@@ -15,6 +15,7 @@ export const MOTIVOS_SALIDA = [
 const FORMULARIO_VACIO = {
   tipo: "entrada", motivo: "", productoId: "", bodegaDestinoId: "", cantidad: "", observaciones: "",
   codigoNuevo: "", descripcionNueva: "", familiaNueva: "", calibreNuevo: "", empresaNueva: "",
+  deSegunda: false,
 };
 
 /** Reglas de validación y persistencia de entradas, salidas y traslados. */
@@ -41,7 +42,7 @@ export function useMovimientosInventario({ sesion, almacen, cargarProductos, car
   const bodegaActual = useMemo(() => bodegas.find((bodega) => bodega.id === bodegaId) || null, [bodegas, bodegaId]);
   const bodegasDestinoDisponibles = useMemo(() => bodegas.filter((bodega) => bodega.id !== bodegaId), [bodegas, bodegaId]);
 
-  function actualizarCampoMov(campo: string, valor: string) { setFormularioMov((actual) => ({ ...actual, [campo]: valor })); }
+  function actualizarCampoMov(campo: string, valor: string | boolean) { setFormularioMov((actual) => ({ ...actual, [campo]: valor })); }
   function cambiarTipoMov(tipo: string) {
     if (tipo === "entrada" && !puedeDarEntrada) return;
     setFormularioMov({ ...FORMULARIO_VACIO, tipo });
@@ -83,6 +84,7 @@ export function useMovimientosInventario({ sesion, almacen, cargarProductos, car
         bodega_origen_id: tipo === "salida" || tipo === "traslado" ? bodegaId : null,
         bodega_destino_id: tipo === "traslado" ? Number(bodegaDestinoId) : null,
         cantidad: cantidadNum, observaciones: formularioMov.observaciones,
+        de_segunda: (tipo === "entrada" || tipo === "salida") && Boolean(formularioMov.deSegunda),
       });
       await Promise.all([cargarProductos(), cargarHistorial(), cargarAlertasStock()]);
       setExitoMov(`Movimiento registrado correctamente. N° de cotización: ${movimiento?.cotizacion || ""}`);

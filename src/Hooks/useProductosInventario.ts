@@ -22,7 +22,7 @@ const FORMULARIO_VACIO = {
 /** Estado y operaciones del catálogo de productos. */
 type Producto = {
   id: number; codigoImportacion: string; codigo: string; empresa?: string; referencia?: string; descripcion: string;
-  familia?: string; calibre: string | number; entrada: number; stock: number; stockMinimo?: number | null;
+  familia?: string; calibre: string | number; entrada: number; stock: number; stockMinimo?: number | null; stockSegunda?: number;
   // Solo poblados para el stock adicional que genera Producción.
   color?: string; ral?: string; calidad?: string | null; motivoSegunda?: string;
   metrosPorUnidad?: number | null; produccionId?: number | null; fechaProduccion?: string;

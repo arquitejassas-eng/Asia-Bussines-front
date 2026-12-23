@@ -323,6 +323,13 @@ function PanelMovimientosInventario({
               </div>
             )}
 
+            {(formularioMov.tipo === "entrada" || formularioMov.tipo === "salida") && (
+              <label className="inventario-casilla-segunda">
+                <input type="checkbox" checked={Boolean(formularioMov.deSegunda)}
+                  onChange={(e) => actualizarCampoMov("deSegunda", e.target.checked)} /> De segunda
+              </label>
+            )}
+
             <div className="inventario-observaciones">
               <label>Observaciones</label>
               <textarea
