@@ -57,9 +57,9 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                 <table className="rollos-tabla merma-tabla">
                   <thead>
                     <tr>
-                      <th>Referencia</th><th>Bodega</th><th>Empresa</th><th>Kilos</th><th>Consumidos</th>
+                      <th>Referencia</th><th>Bodega</th><th>Empresa</th><th>Kilos</th>
                       <th>Metros formulados</th><th>Merma formulado</th><th>Kilos merma formulado</th>
-                      <th>Metros sticker</th><th>Merma sticker</th><th>Kilos merma sticker</th><th>Metros de más</th><th>Ingreso</th><th></th>
+                      <th>Metros sticker</th><th>Consumidos</th><th>Merma sticker</th><th>Kilos merma sticker</th><th>Metros de más</th><th>Ingreso</th><th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -71,11 +71,11 @@ export default function PanelRollosMerma({ grupos, nombreBodega, abrirHistorial 
                           <td data-etiqueta="Bodega">{nombreBodega(r.bodegaId)}</td>
                           <td data-etiqueta="Empresa">{nombreEmpresa(r.empresa)}</td>
                           <td data-etiqueta="Kilos">{kilos != null ? `${kilos.toLocaleString("es-CO")} kg` : "—"}</td>
-                          <td data-etiqueta="Consumidos">{consumidosSinMerma(r).toLocaleString("es-CO")}</td>
                           <td data-etiqueta="Metros formulados">{r.metrosPorPeso != null ? `${Math.round(r.metrosPorPeso).toLocaleString("es-CO")} m` : "—"}</td>
                           <td data-etiqueta="Merma formulado">{mermaFormulado(r) != null ? metros(mermaFormulado(r)!) : "—"}</td>
                           <td data-etiqueta="Kilos merma formulado">{kilosMermaFormulado(r) != null ? `${kilosMermaFormulado(r)!.toLocaleString("es-CO")} kg` : "—"}</td>
                           <td data-etiqueta="Metros sticker">{r.metrosProveedor ?? "—"}</td>
+                          <td data-etiqueta="Consumidos">{consumidosSinMerma(r).toLocaleString("es-CO")}</td>
                           <td data-etiqueta="Merma sticker">
                             <strong>{r.mermaMetros ? metros(r.mermaMetros) : "—"}</strong>
                             {r.mermaRevision && <small className="merma-revisada">✓ {r.mermaRevision}</small>}

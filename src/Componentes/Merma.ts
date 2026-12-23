@@ -161,10 +161,10 @@ export function useControladorMerma(almacen: AlmacenGlobal) {
     exportarArregloAExcel(grupos.flatMap((g) => g.rollos.map((r) => ({
       "Código": r.codigoInterno, "Referencia": r.identificadorRollo, "Color": r.colorMaterial, "Calibre": r.calibre, "Ancho (cm)": r.anchoMaterial || "",
       "Bodega": nombreBodega(r.bodegaId), "Empresa": nombreEmpresa(r.empresa),
-      "Kilos": kilosDelRollo(r.pesoNeto) ?? "", "Metros consumidos": consumidosSinMerma(r),
+      "Kilos": kilosDelRollo(r.pesoNeto) ?? "",
       "Metros formulados": r.metrosPorPeso != null ? Math.round(r.metrosPorPeso) : "", "Merma formulado (m)": mermaFormulado(r) ?? "",
       "Kilos merma formulado": kilosMermaFormulado(r) ?? "",
-      "Metros sticker": r.metrosProveedor ?? "", "Merma sticker (m)": r.mermaMetros || 0, "Kilos merma sticker": kilosMermaSticker(r) ?? "",
+      "Metros sticker": r.metrosProveedor ?? "", "Metros consumidos": consumidosSinMerma(r), "Merma sticker (m)": r.mermaMetros || 0, "Kilos merma sticker": kilosMermaSticker(r) ?? "",
       "Metros de más": r.sobranteMetros || 0,
       "Fecha de la merma": r.fechaMerma ? formatearFechaColombia(r.fechaMerma, false) : "",
       "Ingreso": formatearFechaColombia(r.fechaIngreso, false),
