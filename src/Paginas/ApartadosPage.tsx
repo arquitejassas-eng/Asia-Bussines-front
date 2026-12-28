@@ -1925,7 +1925,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         <option value="">Teja / lámina</option>
                         <option value="caballete">Caballete</option>
                         <option value="flanche">Flanche (5 por corte)</option>
-                        {(a.formulario.ordenInterna || a.formulario.trasladoA || a.formulario.maquila) && <option value="lamina_lisa">{a.formulario.ordenInterna ? "Lámina lisa (para convertir)" : "Lámina lisa"}</option>}
+                        {(a.formulario.ordenInterna || a.formulario.trasladoA || (a.formulario.maquila && item.tipoProducto === "lamina_lisa")) && <option value="lamina_lisa">{a.formulario.ordenInterna ? "Lámina lisa (para convertir)" : "Lámina lisa"}</option>}
                       </select>
                     </div>
                   )}
@@ -1949,16 +1949,27 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       )}
                     </div>
                   )}
-                  {esTejaGuiada(item, a.formulario) && (
+                  {(esTejaGuiada(item, a.formulario) || (a.formulario.maquila && item.tipoProducto === "lamina_lisa")) && (
                     <div>
                       <label>Modelo de teja *</label>
                       <select
                         aria-label="Modelo de la teja"
-                        value={item.modeloTeja || ""}
-                        onChange={(e) => a.actualizarItemApartado(indice, "modeloTeja", e.target.value)}
+                        value={item.tipoProducto === "lamina_lisa" ? "lamina_lisa" : item.modeloTeja || ""}
+                        onChange={(e) => {
+                          // En maquila, «Lámina lisa» va en el modelo: la línea pasa a ser de lámina lisa (sin modelo).
+                          if (e.target.value === "lamina_lisa") {
+                            a.actualizarItemApartado(indice, "tipoProducto", "lamina_lisa");
+                            a.actualizarItemApartado(indice, "descripcion",
+                              `${item.cantidad || ""} LAMINAS LISAS DE ${String(item.medida || "").replace(".", ",")} MTS`.trim());
+                            return;
+                          }
+                          if (item.tipoProducto === "lamina_lisa") a.actualizarItemApartado(indice, "tipoProducto", "");
+                          a.actualizarItemApartado(indice, "modeloTeja", e.target.value);
+                        }}
                       >
                         <option value="">Elige…</option>
                         {MODELOS_TEJA_COTIZACION.map((m) => <option key={m} value={m}>{m.charAt(0) + m.slice(1).toLowerCase()}</option>)}
+                        {a.formulario.maquila && <option value="lamina_lisa">Lámina lisa</option>}
                       </select>
                     </div>
                   )}
