@@ -1534,13 +1534,6 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                     />
                   </div>
                 )}
-                {a.siigo.enSiigo && !a.editandoId && (
-                  <div>
-                    <label htmlFor="siigo-hecha-a-mano">Ya está en Siigo con el número</label>
-                    <input id="siigo-hecha-a-mano" inputMode="numeric" placeholder="Ej. 4330" value={a.formulario.siigoHechaAMano}
-                      onChange={(e) => a.actualizarCampoApartado("siigoHechaAMano", e.target.value)} />
-                  </div>
-                )}
                 {a.siigo.enSiigo && <CampoSiigoCliente campo="nit" {...camposCliente} />}
                 {!a.formulario.ordenInterna && !a.formulario.trasladoA && (
                   <div>
