@@ -150,8 +150,8 @@ class ApartadoCrear(BaseModel):
         if self.maquila:
             if self.orden_interna or self.traslado_a.strip():
                 raise ValueError("La fabricación con material del cliente es una cotización: no puede ser orden interna ni traslado.")
-            if any(i.modalidad != ModalidadApartado.POR_ROLLO or i.rollo_id or i.tipo_producto == LAMINA_LISA for i in self.items):
-                raise ValueError("Con material del cliente solo van líneas de teja, caballete o flanche por fabricar "
+            if any(i.modalidad != ModalidadApartado.POR_ROLLO or i.rollo_id for i in self.items):
+                raise ValueError("Con material del cliente solo van líneas de teja, caballete, flanche o lámina lisa por fabricar "
                                  "(los productos de stock van en otra cotización).")
             for i in self.items:
                 # El material es del cliente: ni de Arquitejas ni de Asia.
@@ -172,8 +172,8 @@ class ApartadoCrear(BaseModel):
                     raise ValueError("Di en qué se convierte la lámina lisa: caballetes, flanches o que queda lisa.")
                 if not i.convertir_en:
                     i.bodega_conversion_id = None
-        elif self.traslado_a:
-            # Traslado (San Gil): la lámina lisa va tal cual, no se convierte aquí.
+        elif self.traslado_a or self.maquila:
+            # Traslado (San Gil) o maquila: la lámina lisa va tal cual, no se convierte aquí.
             for i in lisas:
                 i.convertir_en, i.bodega_conversion_id = "", None
         elif lisas:

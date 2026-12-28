@@ -1500,10 +1500,12 @@ def editar_apartado(db: Session, apartado_id: int, datos: ApartadoEditar, usuari
         # Con material del cliente: solo tejas, caballetes o flanches por
         # fabricar, con el código "MAQ<id>-" (la pantalla lo manda sin él).
         from app.services.maquila import poner_codigos
-        if any(l.modalidad != ModalidadApartado.POR_ROLLO or l.rollo_id or l.tipo_producto == LAMINA_LISA for l in datos.items):
-            raise HTTPException(status_code=400, detail="Con material del cliente solo van líneas de teja, caballete o flanche por fabricar.")
+        if any(l.modalidad != ModalidadApartado.POR_ROLLO or l.rollo_id for l in datos.items):
+            raise HTTPException(status_code=400, detail="Con material del cliente solo van líneas de teja, caballete, flanche o lámina lisa por fabricar.")
         for linea in datos.items:
             linea.empresa = ""
+            if linea.tipo_producto == LAMINA_LISA:  # va lisa, no se convierte
+                linea.convertir_en, linea.bodega_conversion_id = "", None
         poner_codigos(apartado, datos.items)
     elif datos.maquila:
         raise HTTPException(status_code=400, detail="Una cotización ya creada no se puede pasar a fabricación con material del cliente: crea una nueva.")

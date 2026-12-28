@@ -1925,7 +1925,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                         <option value="">Teja / lámina</option>
                         <option value="caballete">Caballete</option>
                         <option value="flanche">Flanche (5 por corte)</option>
-                        {(a.formulario.ordenInterna || a.formulario.trasladoA) && <option value="lamina_lisa">{a.formulario.ordenInterna ? "Lámina lisa (para convertir)" : "Lámina lisa"}</option>}
+                        {(a.formulario.ordenInterna || a.formulario.trasladoA || a.formulario.maquila) && <option value="lamina_lisa">{a.formulario.ordenInterna ? "Lámina lisa (para convertir)" : "Lámina lisa"}</option>}
                       </select>
                     </div>
                   )}

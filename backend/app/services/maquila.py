@@ -1,7 +1,7 @@
 """Fabricación con material del cliente (maquila).
 
 Un cliente trae su rollo (entero o un pedazo) para que le fabriquemos tejas,
-caballetes o flanches, y solo se le cobra la fabricación. Ese material no es
+caballetes, flanches o láminas lisas, y solo se le cobra la fabricación. Ese material no es
 stock nuestro:
 
 - Las líneas de la cotización usan el código "MAQ<id>-<código>" (ej.

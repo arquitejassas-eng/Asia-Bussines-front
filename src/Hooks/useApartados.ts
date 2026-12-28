@@ -50,7 +50,7 @@ const CAMPOS_QUE_CAMBIAN_LA_CANTIDAD_SIIGO: string[] = ["cantidad", "medida", "c
 
 const FORMULARIO_VACIO = {
   bodegaId: "", empresa: "", materialEnCamino: false, numeroCotizacion: "", cliente: "", observaciones: "", ordenInterna: false,
-  // Fabricación con material del cliente (maquila): solo tejas/caballetes/flanches por fabricar.
+  // Fabricación con material del cliente (maquila): solo tejas/caballetes/flanches/lámina lisa por fabricar.
   maquila: false,
   // Traslado a una bodega sin inventario en el sistema (ej. "San Gil"); "" = cotización.
   trasladoA: "",
