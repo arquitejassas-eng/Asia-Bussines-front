@@ -487,6 +487,8 @@ def guardar_o_deshacer_en_siigo(db: Session, apartado: Apartado, siigo_id_antes:
     """Hace commit. Si falla y la cotización se acaba de crear en Siigo (su id
     cambió), se borra allá: que no quede en Siigo una que el programa no tiene."""
     nueva = apartado.siigo_id if apartado.siigo_id and apartado.siigo_id != siigo_id_antes else ""
+    if nueva in db.info.get("siigo_enlazadas", ()):
+        nueva = ""  # la hicieron a mano allá: solo se enlazó, no se borra
     empresa = apartado.empresa
     try:
         db.commit()
@@ -537,6 +539,29 @@ def enlazar_con_la_de_siigo(db: Session, apartado: Apartado, numero: str) -> dic
     return encontrada
 
 
+def hecha_a_mano(partes: list[Apartado]) -> str:
+    """El número de Siigo que escribieron al crearla ("ya está en Siigo con el
+    número 4330") mientras no se haya enlazado; "" si no."""
+    if any(p.siigo_id for p in partes):
+        return ""
+    return next((p.siigo_numero for p in partes if p.siigo_pendiente and p.siigo_numero), "")
+
+
+def _enlazar_la_hecha_a_mano(db: Session, apartado: Apartado, partes: list[Apartado], numero: str) -> str:
+    """Nunca se crea otra en Siigo: se enlaza con la que hicieron a mano. Si
+    Siigo no responde, sigue pendiente con el motivo. No hace commit."""
+    try:
+        encontrada = enlazar_con_la_de_siigo(db, apartado, numero)
+        db.info.setdefault("siigo_enlazadas", set()).add(encontrada["id"])
+        motivo = ""
+    except HTTPException as error:
+        motivo = f"Ya está en Siigo como {numero}: falta enlazarla. {error.detail}"
+    for parte in partes:
+        parte.siigo_pendiente, parte.siigo_error = bool(motivo), motivo
+    db.flush()
+    return motivo
+
+
 def sincronizar(db: Session, apartado: Apartado, usuario: Usuario) -> str:
     """Pasa la cotización a Siigo (la crea o la actualiza). Si Siigo falla, la
     cotización queda guardada en el programa marcada "pendiente de Siigo" con
@@ -549,6 +574,9 @@ def sincronizar(db: Session, apartado: Apartado, usuario: Usuario) -> str:
     db.expire_all()
     apartado = db.get(Apartado, apartado.id)
     partes = partes_de_la_cotizacion(db, apartado) or [apartado]
+    a_mano = hecha_a_mano(partes)
+    if a_mano:
+        return _enlazar_la_hecha_a_mano(db, apartado, partes, a_mano)
     try:
         partes, respuesta, creada = _enviar(db, apartado, usuario)
         if creada:

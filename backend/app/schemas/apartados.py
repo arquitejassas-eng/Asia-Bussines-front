@@ -126,6 +126,9 @@ class ApartadoCrear(BaseModel):
     traslado_a: str = Field(default="", max_length=60)
     # Traslado: la cotización que se hizo directo en Siigo para ese material (ej. "C-1-4140").
     siigo_numero_traslado: str = Field(default="", max_length=30)
+    # Cotización que ya hicieron a mano en Siigo (ej. "4330"): no se crea otra
+    # allá, se enlaza con esa (ahora o cuando Siigo responda).
+    siigo_hecha_a_mano: str = Field(default="", max_length=30)
     items: list[ApartadoItemCrear]
     # Siigo Nube: cédula/NIT del cliente, impuestos que lleva y vendedor de Siigo.
     cliente_identificacion: str = Field(default="", max_length=20)

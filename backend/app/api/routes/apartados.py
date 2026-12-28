@@ -570,7 +570,14 @@ def crear_apartado(datos: ApartadoCrear, db: Session = Depends(get_db), usuario:
     # Con la empresa conectada a Siigo, toda cotización va a Siigo y el número
     # lo pone Siigo: mientras tanto, uno provisional que no choca con nada.
     a_siigo = not datos.orden_interna and not datos.traslado_a and siigo.esta_configurada(datos.empresa)
-    if a_siigo:
+    # Ya la hicieron a mano en Siigo: lleva ese número desde ya.
+    a_mano = re.sub(r"\s+", "", datos.siigo_hecha_a_mano or "").upper() if a_siigo else ""
+    if a_mano:
+        encontrado = re.fullmatch(r"(?:C-\d+-)?(\d+)", a_mano)
+        if encontrado is None:
+            raise HTTPException(status_code=400, detail="Escribe el número de la cotización de Siigo (ej. 4330).")
+        datos = datos.model_copy(update={"numero_cotizacion": encontrado.group(1)})
+    elif a_siigo:
         datos = datos.model_copy(update={"numero_cotizacion": f"PEND-{secrets.token_hex(6)}"})
     # El número no se repite en la misma empresa (las partes de esta cotización
     # en varias bodegas se crean aquí mismo, juntas).
@@ -609,7 +616,13 @@ def crear_apartado(datos: ApartadoCrear, db: Session = Depends(get_db), usuario:
             raise
     if len(creados) > 1:
         _en_el_orden_escrito(db, creados, [posiciones[parte.bodega_id] for parte in partes])
-    if a_siigo:
+    if a_mano:
+        db.flush()
+        for parte in creados:
+            parte.siigo_pendiente, parte.siigo_numero = True, a_mano
+        siigo_cotizacion.sincronizar(db, creados[0], usuario)
+        siigo_cotizacion.guardar_o_deshacer_en_siigo(db, creados[0], "")
+    elif a_siigo:
         _subir_recien_creada_a_siigo(db, creados, usuario)
         siigo_cotizacion.guardar_o_deshacer_en_siigo(db, creados[0], "")
     else:

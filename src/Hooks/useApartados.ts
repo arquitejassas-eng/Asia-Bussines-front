@@ -56,6 +56,8 @@ const FORMULARIO_VACIO = {
   trasladoA: "",
   // Traslado: la cotización que se hizo directo en Siigo (ej. "C-1-4140").
   siigoNumeroTraslado: "",
+  // Cotización nueva que ya hicieron a mano en Siigo (ej. "4330"): se enlaza, no se crea otra.
+  siigoHechaAMano: "",
   // Siigo: si va a Siigo (toda cotización nueva de una empresa conectada; el
   // número lo pone Siigo), cédula/NIT, vendedor e impuestos.
   deSiigo: true, clienteIdentificacion: "", siigoVendedor: "", siigoCentroCosto: "", siigoIva: true, siigoRetefuente: false, tipoCliente: "",
@@ -98,6 +100,7 @@ type FormularioApartado = {
   // Traslado a una bodega sin inventario (San Gil): sin cliente, precios ni Siigo.
   trasladoA: string;
   siigoNumeroTraslado: string;
+  siigoHechaAMano: string;
   deSiigo: boolean; clienteIdentificacion: string; siigoVendedor: string; siigoCentroCosto: string; siigoIva: boolean; siigoRetefuente: boolean;
   // Contra qué precio de la lista se revisa cada línea (src/Utils/precios.ts).
   tipoCliente: string;
@@ -468,7 +471,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     const empresaCotizacion = (partes.find((p) => p.numeroCotizacion === numeroSinEmpresa(p.numeroCotizacion)) ?? ap).empresa;
     esOrdenInterna.current = ap.ordenInterna;
     setFormulario({
-      ordenInterna: ap.ordenInterna, maquila: ap.maquila, trasladoA: ap.trasladoA || "", siigoNumeroTraslado: ap.trasladoA ? ap.siigoNumero : "",
+      ordenInterna: ap.ordenInterna, maquila: ap.maquila, trasladoA: ap.trasladoA || "", siigoNumeroTraslado: ap.trasladoA ? ap.siigoNumero : "", siigoHechaAMano: "",
       bodegaId: String(ap.bodegaId), empresa: empresaCotizacion, materialEnCamino: partes.some((p) => (p.faltantes?.length ?? 0) > 0),
       numeroCotizacion: numeroSinEmpresa(ap.numeroCotizacion), cliente: ap.cliente, observaciones: ap.observaciones,
       deSiigo: Boolean(ap.siigoId || ap.siigoPendiente), clienteIdentificacion: ap.clienteIdentificacion || "", siigoVendedor: ap.siigoVendedor ? String(ap.siigoVendedor) : "",
@@ -1072,6 +1075,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
         numero_cotizacion: esTraslado ? "TR" : enSiigo && !editandoId ? "SIIGO" : formulario.numeroCotizacion.trim(),
         traslado_a: formulario.trasladoA.trim(),
         siigo_numero_traslado: esTraslado ? formulario.siigoNumeroTraslado.trim() : "",
+        siigo_hecha_a_mano: enSiigo && !editandoId ? formulario.siigoHechaAMano.trim() : "",
         empresa: formulario.empresa,
         cliente: formulario.cliente.trim(),
         observaciones: formulario.observaciones,
