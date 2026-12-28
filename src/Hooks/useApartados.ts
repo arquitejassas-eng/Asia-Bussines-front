@@ -4,7 +4,7 @@ import { useActualizacionAutomatica } from "./useActualizacionAutomatica";
 import { apartadoDesdeApi, disponibilidadCodigoDesdeApi, disponibilidadProductoDesdeApi, productoDesdeApi, type MaterialCliente } from "../Componentes/Mapeo";
 import { codigoReal } from "../Utils/maquila";
 
-export const DIAS_RECIENTES = 60;
+export const DIAS_RECIENTES = 30;
 import { armarDescripcionTeja, cantidadEnDetalle, leerDescripcionTeja, modeloQueNoCuadra } from "../Utils/teja";
 import { AMBAS_EMPRESAS } from "../Utils/empresas";
 import { esCantidadDeCajas, esPorcelanato } from "../Utils/porcelanato";
