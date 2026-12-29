@@ -166,6 +166,20 @@ export function useUsuarios() {
     }
   }
 
+  async function eliminarUsuario(usuario: Usuario) {
+    if (!window.confirm(`¿Eliminar la cuenta de ${usuario.correo}? No se puede deshacer.`)) return;
+    setProcesandoAccionId(usuario.id);
+    setErrorAccion("");
+    try {
+      await api.delete(`/usuarios/${usuario.id}`);
+      await cargarUsuarios();
+    } catch (err) {
+      setErrorAccion(err instanceof ErrorApi ? err.message : "No se pudo eliminar el usuario.");
+    } finally {
+      setProcesandoAccionId(null);
+    }
+  }
+
   // ---------- Restablecer contraseña ----------
   const [usuarioRestableciendo, setUsuarioRestableciendo] = useState<Usuario | null>(null);
   const [nuevaContrasena, setNuevaContrasena] = useState("");
@@ -216,7 +230,7 @@ export function useUsuarios() {
     usuarioEditando, formularioEdicion, guardandoEdicion, errorEdicion,
     abrirEdicion, cerrarEdicion, actualizarCampoEdicion, alternarBodegaExtra, alternarPermiso, guardarEdicion,
 
-    procesandoAccionId, errorAccion, activarUsuario, desactivarUsuario,
+    procesandoAccionId, errorAccion, activarUsuario, desactivarUsuario, eliminarUsuario,
 
     usuarioRestableciendo, nuevaContrasena, setNuevaContrasena, guardandoRestablecer, errorRestablecer, exitoRestablecer,
     abrirRestablecer, cerrarRestablecer, confirmarRestablecer,

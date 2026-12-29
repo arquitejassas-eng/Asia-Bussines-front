@@ -144,6 +144,13 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                             </button>
                           )}
                           <button onClick={() => u.abrirRestablecer(usr)}>Restablecer contraseña</button>
+                          <button
+                            className="inventario-boton-eliminar"
+                            disabled={u.procesandoAccionId === usr.id}
+                            onClick={() => u.eliminarUsuario(usr)}
+                          >
+                            Eliminar
+                          </button>
                         </td>
                       </tr>
                     ))

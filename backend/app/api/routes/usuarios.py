@@ -80,6 +80,18 @@ def desactivar_usuario(
     return usuario
 
 
+@router.delete(
+    "/{usuario_id}", status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(requiere_rol(RolUsuario.SUPERADMIN))],
+)
+def eliminar_usuario(
+    usuario_id: int, db: Session = Depends(get_db),
+    superadmin: Usuario = Depends(usuario_actual),
+) -> None:
+    srv.eliminar_usuario(db, usuario_id, superadmin=superadmin)
+    db.commit()
+
+
 @router.patch(
     "/{usuario_id}/restablecer-contrasena", response_model=UsuarioResponse,
     dependencies=[Depends(requiere_rol(RolUsuario.SUPERADMIN))],

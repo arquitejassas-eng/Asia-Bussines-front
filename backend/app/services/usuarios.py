@@ -106,6 +106,18 @@ def desactivar_usuario(db: Session, usuario_id: int, *, superadmin: Usuario) -> 
     return usuario
 
 
+def eliminar_usuario(db: Session, usuario_id: int, *, superadmin: Usuario) -> None:
+    """El historial (movimientos, cotizaciones, traslados) guarda el nombre
+    o el correo de quien hizo cada cosa, no la cuenta: borrarla no lo daña."""
+    from app.models.usuario import usuario_bodegas
+
+    usuario = _usuario_o_404(db, usuario_id)
+    if usuario.id == superadmin.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No puedes eliminar tu propia cuenta.")
+    db.execute(usuario_bodegas.delete().where(usuario_bodegas.c.usuario_id == usuario.id))
+    db.delete(usuario)
+
+
 def activar_usuario(db: Session, usuario_id: int) -> Usuario:
     usuario = _usuario_o_404(db, usuario_id)
     usuario.activo = True
