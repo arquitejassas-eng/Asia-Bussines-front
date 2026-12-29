@@ -150,7 +150,7 @@ type Apartado = {
   envioEnviadoPor?: string; envioFechaEnvio?: string; envioRecibidoPor?: string; envioFechaRecibido?: string;
   cliente: string; creadoPor: string;
   fechaCreacion: string; estado: string; enviadoAProduccionPor: string; fechaEnviadoAProduccion: string | null;
-  aprobadaPor: string; aprobadaEn: string | null;
+  aprobadaPor: string; aprobadaEn: string | null; despachoAutorizadoPor: string; despachoAutorizadoEn: string | null;
   canceladoPor: string; fechaCancelado: string | null; fechaEntregado: string | null; observaciones: string;
   stockSeparadoConfirmado: boolean; stockSeparadoPor: string; stockSeparadoEn: string | null;
   faltantes: string[]; faltantesEnCamino: boolean; otrasPartes: string[]; items: ApartadoItem[];
@@ -1265,6 +1265,10 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
     enVarios([id], (i) => api.patch(`/apartados/${i}/aprobar`), "No se pudo aprobar la cotización.");
   const quitarAprobacion = (id: number) =>
     enVarios([id], (i) => api.patch(`/apartados/${i}/quitar-aprobacion`), "No se pudo quitar la aprobación.");
+  const autorizarDespacho = (id: number) =>
+    enVarios([id], (i) => api.patch(`/apartados/${i}/autorizar-despacho`), "No se pudo autorizar el despacho.");
+  const quitarAutorizacionDespacho = (id: number) =>
+    enVarios([id], (i) => api.patch(`/apartados/${i}/quitar-autorizacion-despacho`), "No se pudo quitar la autorización de despacho.");
   const enviarVariosAProduccion = (ids: number[]) =>
     enVarios(ids, (id) => api.patch(`/apartados/${id}/enviar-a-produccion`), "No se pudo enviar la cotización a producción.");
   const eliminarVarios = (ids: number[]) =>
@@ -1314,7 +1318,7 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
 
   return {
     puedeCrearApartados, puedeCrearOrdenInterna, puedeCrearTraslado, bodegaFija, darSalidaTraslado, conectarSiigoTraslado, puedeEditarApartados, puedeCancelarApartados, puedeEnviarAProduccion, puedeQuitarDeProduccion, puedeMarcarTerminado, puedeMarcarEntregado,
-    puedeAprobar, aprobarCotizacion, quitarAprobacion,
+    puedeAprobar, aprobarCotizacion, quitarAprobacion, autorizarDespacho, quitarAutorizacionDespacho,
     apartados, partesDeOtrasBodegas, cargandoApartados, errorApartados, cargarApartados, ordenarLineasEnPantalla, busqueda, setBusqueda,
     filtroEstado, setFiltroEstado,
 

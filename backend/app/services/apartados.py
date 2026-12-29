@@ -2477,6 +2477,46 @@ def quitar_aprobacion(db: Session, apartado_id: int, usuario: Usuario) -> Aparta
     return apartado
 
 
+def despacho_autorizado(db: Session, apartado: Apartado) -> bool:
+    if apartado.despacho_autorizado_por:
+        return True
+    return any(p.despacho_autorizado_por for p in _partes_de_la_cotizacion(db, apartado))
+
+
+def exigir_despacho_autorizado(db: Session, apartado: Apartado) -> None:
+    """Ventas y maquilas no salen hasta que el encargado autorice el despacho
+    (también las de rollo completo que Planta ya alistó)."""
+    if necesita_aprobacion(apartado) and not despacho_autorizado(db, apartado):
+        raise HTTPException(status_code=400, detail=f"{apartado.numero_cotizacion} todavía no tiene autorizado el despacho: no se le puede dar salida.")
+
+
+def autorizar_despacho(db: Session, apartado_id: int, usuario: Usuario) -> Apartado:
+    apartado = db.get(Apartado, apartado_id)
+    if apartado is None:
+        raise HTTPException(status_code=404, detail="Cotización no encontrada.")
+    if not necesita_aprobacion(apartado):
+        raise HTTPException(status_code=400, detail="Las órdenes internas y los traslados no necesitan autorización de despacho.")
+    if apartado.estado in (EstadoApartado.CANCELADO, EstadoApartado.ENTREGADO):
+        raise HTTPException(status_code=400, detail="Esta cotización ya salió o está anulada.")
+    ahora = datetime.now(timezone.utc)
+    for parte in _partes_de_la_cotizacion(db, apartado):
+        if not parte.despacho_autorizado_por:
+            parte.despacho_autorizado_por, parte.despacho_autorizado_en = usuario.correo, ahora
+    return apartado
+
+
+def quitar_autorizacion_despacho(db: Session, apartado_id: int, usuario: Usuario) -> Apartado:
+    apartado = db.get(Apartado, apartado_id)
+    if apartado is None:
+        raise HTTPException(status_code=404, detail="Cotización no encontrada.")
+    partes = _partes_de_la_cotizacion(db, apartado)
+    if any(p.estado == EstadoApartado.ENTREGADO for p in partes):
+        raise HTTPException(status_code=400, detail=f"{apartado.numero_cotizacion} ya tiene una parte despachada: no se le puede quitar la autorización.")
+    for parte in partes:
+        parte.despacho_autorizado_por, parte.despacho_autorizado_en = "", None
+    return apartado
+
+
 def enviar_a_produccion(db: Session, apartado_id: int, usuario: Usuario) -> Apartado:
     apartado = apartado_de_mi_bodega(db, apartado_id, usuario)
     if apartado.estado != EstadoApartado.APARTADO:
@@ -2718,6 +2758,7 @@ def marcar_entregado(db: Session, apartado_id: int, usuario: Usuario) -> Apartad
     apartado = apartado_de_mi_bodega(db, apartado_id, usuario)
     if apartado.estado != EstadoApartado.PRODUCCION_TERMINADA:
         raise HTTPException(status_code=400, detail="Este apartado todavía no tiene la producción terminada.")
+    exigir_despacho_autorizado(db, apartado)
     if apartado.orden_interna:
         raise HTTPException(status_code=400, detail="Una orden interna no tiene salida: se cierra sola cuando se conviertan sus láminas lisas.")
     if apartado.envio_estado == ENVIO_EN_CAMINO:

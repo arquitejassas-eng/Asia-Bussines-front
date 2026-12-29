@@ -80,6 +80,9 @@ class Apartado(Base):
     # Se aprueba la cotización entera: todas sus partes. "" = sin aprobar.
     aprobada_por: Mapped[str] = mapped_column(String(150), default="", server_default="")
     aprobada_en: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Lo mismo para la Salida: no se despacha hasta que lo autoricen.
+    despacho_autorizado_por: Mapped[str] = mapped_column(String(150), default="", server_default="")
+    despacho_autorizado_en: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     enviado_a_produccion_por: Mapped[str] = mapped_column(String(150), default="")
     fecha_enviado_a_produccion: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)

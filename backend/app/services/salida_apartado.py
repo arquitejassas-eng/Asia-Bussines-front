@@ -61,6 +61,9 @@ def registrar_salida(db: Session, apartado_id: int, datos: RegistrarSalidaReques
         raise HTTPException(status_code=400, detail="Esta cotización ya terminó, fue entregada o está anulada.")
     if not datos.rollos and not datos.items_stock:
         raise HTTPException(status_code=400, detail="Indica al menos un rollo usado o un producto a descontar.")
+    if not apartado.orden_interna:
+        from app.services.apartados import exigir_despacho_autorizado
+        exigir_despacho_autorizado(db, apartado)
     items = {item.id: item for item in apartado.items}
     ahora = datetime.now(timezone.utc)
     nota = f"Salida de la cotización {apartado.numero_cotizacion} registrada con la hoja de vida física."

@@ -1419,6 +1419,20 @@ def quitar_aprobacion(apartado_id: int, db: Session = Depends(get_db), usuario: 
     return apartado
 
 
+@router.patch("/{apartado_id}/autorizar-despacho", response_model=ApartadoResponse)
+def autorizar_despacho(apartado_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(requiere_permiso("aprobar"))) -> Apartado:
+    apartado = srv.autorizar_despacho(db, apartado_id, usuario)
+    db.commit(); db.refresh(apartado)
+    return apartado
+
+
+@router.patch("/{apartado_id}/quitar-autorizacion-despacho", response_model=ApartadoResponse)
+def quitar_autorizacion_despacho(apartado_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(requiere_permiso("aprobar"))) -> Apartado:
+    apartado = srv.quitar_autorizacion_despacho(db, apartado_id, usuario)
+    db.commit(); db.refresh(apartado)
+    return apartado
+
+
 @router.patch("/{apartado_id}/quitar-de-produccion", response_model=ApartadoResponse,
               dependencies=[Depends(requiere_rol(RolUsuario.ADMINISTRATIVO, RolUsuario.ADMIN_INVENTARIO))])
 def quitar_de_produccion(apartado_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)) -> Apartado:
@@ -1557,6 +1571,8 @@ def recibir_envio(apartado_id: int, db: Session = Depends(get_db), usuario: Usua
 def marcar_entregado(apartado_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)) -> Apartado:
     pendiente = srv.apartado_de_mi_bodega(db, apartado_id, usuario)
     srv._exigir_que_haya_llegado(pendiente)
+    if not pendiente.orden_interna:
+        srv.exigir_despacho_autorizado(db, pendiente)
     if pendiente.salida_pendiente and pendiente.estado in srv.ESTADOS_RESERVA_ACTIVA:
         apartado = _salida_de_rollos_completos(db, pendiente, usuario)
         db.commit(); db.refresh(apartado)

@@ -465,6 +465,8 @@ class ApartadoResponse(ModeloConFechasUtc):
     fecha_enviado_a_produccion: datetime | None
     aprobada_por: str = ""
     aprobada_en: datetime | None = None
+    despacho_autorizado_por: str = ""
+    despacho_autorizado_en: datetime | None = None
     cancelado_por: str
     fecha_cancelado: datetime | None
     fecha_entregado: datetime | None

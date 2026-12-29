@@ -1085,9 +1085,31 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     .filter((p) => p.numeroCotizacion === numero && p.estado !== "cancelado");
   const faltaAprobar = (ap: ApartadoDeLista) => necesitaAprobacion(ap) && !partesDe(ap.numeroCotizacion).some((p) => p.aprobadaPor);
 
+  const faltaAutorizarDespacho = (ap: ApartadoDeLista) => necesitaAprobacion(ap)
+    && !partesDe(ap.numeroCotizacion).some((p) => p.despachoAutorizadoPor);
+
   function accionesAprobacion(ap: ApartadoDeLista) {
     if (!a.puedeAprobar || !necesitaAprobacion(ap) || ap.estado === "cancelado") return null;
     const partes = partesDe(ap.numeroCotizacion);
+    // Lista para salir: producción terminada, o solo espera sus rollos completos.
+    const paraDespachar = partes.some((p) => p.estado === "produccion_terminada" || soloEsperaRollosCompletos(p));
+    if (paraDespachar && !partes.some((p) => p.estado === "entregado")) {
+      return faltaAutorizarDespacho(ap) ? (
+        <button onClick={() => setConfirmacion({
+          titulo: `¿Autoriza el despacho de ${ap.numeroCotizacion}?`,
+          mensaje: "La bodega ya le podrá dar salida.",
+          textoConfirmar: "Sí, autorizo despacho",
+          ejecutar: () => a.autorizarDespacho(ap.id),
+        })}>Autorizo despacho</button>
+      ) : (
+        <button onClick={() => setConfirmacion({
+          titulo: `¿Quitar la autorización de despacho de ${ap.numeroCotizacion}?`,
+          mensaje: "La bodega no le podrá dar salida hasta que la vuelvas a autorizar.",
+          textoConfirmar: "Sí, quitar autorización",
+          ejecutar: () => a.quitarAutorizacionDespacho(ap.id),
+        })}>Quitar autorización de despacho</button>
+      );
+    }
     if (faltaAprobar(ap)) {
       if (!partes.some((p) => p.estado === "apartado")) return null;
       return (
@@ -1330,7 +1352,10 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           ejecutar: () => a.marcarApartadoProduccionTerminada(ap.id),
         })}>Marcar producción terminada</button>
       )}
-      {a.puedeMarcarEntregado && ((ap.estado === "produccion_terminada" && !ap.ordenInterna) || soloEsperaRollosCompletos(ap)) && (
+      {a.puedeMarcarEntregado && ((ap.estado === "produccion_terminada" && !ap.ordenInterna) || soloEsperaRollosCompletos(ap))
+        && faltaAutorizarDespacho(ap) && <button disabled>Falta autorizar despacho</button>}
+      {a.puedeMarcarEntregado && ((ap.estado === "produccion_terminada" && !ap.ordenInterna) || soloEsperaRollosCompletos(ap))
+        && !faltaAutorizarDespacho(ap) && (
         <button onClick={() => setConfirmacion({
           titulo: `¿Dar salida a la cotización ${ap.numeroCotizacion}?`,
           mensaje: `Confirma que el pedido ya salió de la bodega y se entregó a ${ap.cliente || "el cliente"}. Queda como Entregado y no se puede deshacer.`
