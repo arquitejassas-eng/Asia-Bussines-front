@@ -257,7 +257,6 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
                   {["administrativo", "jefe_planta"].includes(u.formularioEdicion.rol) && u.formularioEdicion.bodegaId && (
                     <fieldset className="usuarios-otras-bodegas">
                       <legend>Otras bodegas que maneja</legend>
-                      <p>Cambia entre ellas desde el menú, sin cerrar sesión.</p>
                       {(almacen?.bodegas || []).filter((b) => String(b.id) !== u.formularioEdicion.bodegaId).map((b) => (
                         <label key={b.id}>
                           <input type="checkbox" checked={u.formularioEdicion.bodegasExtra.includes(b.id)}
