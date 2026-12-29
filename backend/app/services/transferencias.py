@@ -108,6 +108,7 @@ def crear_solicitud_transferencia(
     if _decimal(datos.cantidad) > producto.stock:
         raise HTTPException(status_code=400, detail="La cantidad supera la disponibilidad de esa bodega.")
     validar_reserva_producto(db, producto=producto, cantidad=_decimal(datos.cantidad))
+    _exigir_que_no_este_ya_pedido(db, producto, float(datos.cantidad))
     return Solicitud(
         fecha=datetime.now(timezone.utc), estado=EstadoSolicitud.PENDIENTE,
         tipo_operacion=datos.tipo_operacion, cantidad=datos.cantidad,
@@ -375,6 +376,34 @@ def traslado_en_curso_del_rollo(db: Session, rollo_id: int) -> Solicitud | None:
         .filter(Solicitud.rollo_id == rollo_id, Solicitud.estado.in_(ESTADOS_TRASLADO_EN_CURSO))
         .first()
     )
+
+
+def _exigir_que_no_este_ya_pedido(db: Session, producto: Producto, cantidad: float) -> None:
+    """Las solicitudes pendientes todavía no apartan nada: sin esto, las mismas
+    12 unidades se podían pedir para Ricaurte, luego para Maxitejas y luego
+    para Funza. Lo pendiente cuenta como pedido."""
+    pendientes = (
+        db.query(Solicitud.cantidad, Solicitud.bodega_solicitante_id)
+        .filter(Solicitud.bodega_propietaria_id == producto.bodega_id, Solicitud.rollo_id.is_(None),
+                Solicitud.producto_codigo == producto.codigo, Solicitud.empresa == (producto.empresa or ""),
+                Solicitud.estado == EstadoSolicitud.PENDIENTE)
+        .all()
+    )
+    if not pendientes:
+        return
+    pedido = round(sum(float(c or 0) for c, _ in pendientes), 2)
+    from app.services.apartados import cantidad_reservada_producto
+
+    reservado = cantidad_reservada_producto(db, bodega_id=producto.bodega_id, producto_id=producto.id)
+    libre = round(float(producto.stock) - reservado - pedido, 2)
+    if cantidad > libre + 0.005:
+        nombres = {b.id: b.nombre for b in db.query(Bodega).filter(Bodega.id.in_({b for _, b in pendientes}))}
+        para = ", ".join(dict.fromkeys(nombres.get(b, "") for _, b in pendientes))
+        raise HTTPException(
+            status_code=400,
+            detail=(f"{producto.codigo} ya tiene {pedido:g} pedidos sin aceptar (para {para}). "
+                    f"Quedan {max(libre, 0):g} para pedir."),
+        )
 
 
 def cantidad_en_traslado_producto(db: Session, producto: Producto) -> float:
