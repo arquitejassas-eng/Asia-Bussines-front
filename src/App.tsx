@@ -119,7 +119,7 @@ export default function App() {
   }
 
   return (
-    <ApartadosPorEnviarContexto.Provider value={almacen.apartadosPorEnviarCount}>
+    <ApartadosPorEnviarContexto.Provider value={almacen.avisosApartados}>
     <PedirMaterialContexto.Provider value={almacen.pedirMaterial}>
     <TrasladosRollosContexto.Provider value={almacen.trasladosRollos.length}>
     <ProductosSinCodigoContexto.Provider value={almacen.productosSinCodigo.length}>

@@ -253,6 +253,22 @@
 }
 
 /* ─── Alerta: material por pedir para sustentar cotizaciones (bodega) ─── */
+/* Avisos a la encargada: cotización aprobada / despacho autorizado. */
+.barra-aviso-aprobacion {
+  display: block;
+  flex-shrink: 0;
+  margin: 0.5rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #4E9A62;
+  background: #1F5130;
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.barra-aviso-aprobacion:hover { background: #276B3E; }
+
 .barra-pedir {
   position: relative;
   flex-shrink: 0;

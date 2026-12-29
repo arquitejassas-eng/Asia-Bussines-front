@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { cotizacionPorPedirDesdeApi, type CotizacionPorPedir } from "./AvisosPedirMaterial";
 import { api, ErrorApi } from "./Api";
 import { apartadoDesdeApi, envioDesdeApi, solicitudDesdeApi } from "./Mapeo";
+import { SIN_AVISOS_APARTADOS, type AvisosApartados } from "./AvisosApartados";
 import { useUnidadesFamilia } from "../Hooks/useUnidadesFamilia";
 import { useActualizacionAutomatica } from "../Hooks/useActualizacionAutomatica";
 import { cotizacionesParaPlanta } from "../Utils/produccion";
@@ -198,7 +199,7 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
     }
   }, [sesion?.rol]);
 
-  const [apartadosPorEnviarCount, setApartadosPorEnviarCount] = useState(0);
+  const [avisosApartados, setAvisosApartados] = useState<AvisosApartados>(SIN_AVISOS_APARTADOS);
 
   // Cotizaciones que esperan la decisión de Admin Inventario: les falta
   // material y hay de una importación que solo se vende en rollo completo.
@@ -229,12 +230,22 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
   }, [sesion?.rol]);
 
   const refrescarApartadosPorEnviar = useCallback(async () => {
-    if (sesion?.rol !== "administrativo") return setApartadosPorEnviarCount(0);
+    if (sesion?.rol !== "administrativo") return setAvisosApartados(SIN_AVISOS_APARTADOS);
     try {
-      const datos = await api.get<Record<string, unknown>[]>("/apartados?estado=apartado") || [];
-      // Un traslado a San Gil solo se envía a producción si lleva material por rollo (tejas por producir).
-      setApartadosPorEnviarCount(datos.map(apartadoDesdeApi).filter((ap) => ap.faltantes.length === 0
-        && (!ap.trasladoA || ap.items.some((it) => it.modalidad === "por_rollo" && !it.rolloId))).length);
+      const datos = (await api.get<Record<string, unknown>[]>(
+        "/apartados?estados=apartado&estados=en_produccion&estados=produccion_terminada") || []).map(apartadoDesdeApi);
+      // Ventas y maquilas necesitan aprobación (y autorización de despacho); OI y traslados no.
+      const necesita = (ap: (typeof datos)[number]) => !ap.ordenInterna && !ap.trasladoA;
+      const enApartado = datos.filter((ap) => ap.estado === "apartado");
+      const numeros = (lista: typeof datos) => [...new Set(lista.map((ap) => ap.numeroCotizacion))];
+      setAvisosApartados({
+        // Un traslado a San Gil solo se envía a producción si lleva material por rollo (tejas por producir).
+        porEnviar: enApartado.filter((ap) => ap.faltantes.length === 0 && (!necesita(ap) || ap.aprobadaPor)
+          && (!ap.trasladoA || ap.items.some((it) => it.modalidad === "por_rollo" && !it.rolloId))).length,
+        aprobadas: numeros(enApartado.filter((ap) => necesita(ap) && ap.aprobadaPor)),
+        despachos: numeros(datos.filter((ap) => necesita(ap) && ap.despachoAutorizadoPor
+          && (ap.estado === "produccion_terminada" || (ap.estado === "en_produccion" && ap.salidaPendiente)))),
+      });
     } catch {
       /* Sin conexión un momento: se conserva lo que había (antes se vaciaba y los avisos desaparecían). */
     }
@@ -271,7 +282,7 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
     trasladosRollos, refrescarTrasladosRollos,
     productosSinCodigo, refrescarProductosSinCodigo,
     produccionPendienteCount, refrescarProduccionPendiente,
-    apartadosPorEnviarCount, refrescarApartadosPorEnviar,
+    avisosApartados, refrescarApartadosPorEnviar,
     pedirMaterial, refrescarPedirMaterial,
     alertasImportacion, refrescarAlertasImportacion,
     mermaPorRevisar, refrescarMermaPorRevisar,

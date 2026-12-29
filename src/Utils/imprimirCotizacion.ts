@@ -21,7 +21,7 @@ export type CotizacionParaImprimir = {
 // Asia: el ícono sacado del sello de caucho y el nombre en letra (la foto lo dejaba borroso).
 const SELLOS: Record<string, { nombre: string; campos: string[]; logo?: string; icono?: string }> = {
   AR: { nombre: "Arqui Tejas", logo: "/logo-arquitejas.jpg", campos: ["Fecha", "Hora", "Cédula", "Celular", "Nombre", "Placa"] },
-  ABG: { nombre: "Asia Business Group S.A.S.", icono: "/logo-asia-icono.png", campos: ["Fecha", "Cédula", "Celular", "Nombre", "Placa"] },
+  ABG: { nombre: "Asia Business Group S.A.S.", icono: "/logo-asia-icono.png", campos: ["Fecha", "Hora", "Cédula", "Celular", "Nombre", "Placa"] },
 };
 
 // El sello lleva los logos de las dos empresas, sea cual sea la cotización.

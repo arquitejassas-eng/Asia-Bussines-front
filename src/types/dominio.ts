@@ -66,6 +66,6 @@ export type AlmacenGlobal = {
   eliminarBodega: (bodega: Bodega) => Promise<void>;
   eliminandoBodega: number | null;
   produccionPendienteCount: number; refrescarProduccionPendiente: () => Promise<void>;
-  apartadosPorEnviarCount: number; refrescarApartadosPorEnviar: () => Promise<void>;
+  avisosApartados: import("../Componentes/AvisosApartados").AvisosApartados; refrescarApartadosPorEnviar: () => Promise<void>;
   pedirMaterial: import("../Componentes/AvisosPedirMaterial").CotizacionPorPedir[]; refrescarPedirMaterial: () => Promise<void>;
 };

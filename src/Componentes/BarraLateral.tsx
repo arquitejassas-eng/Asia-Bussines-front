@@ -37,7 +37,9 @@ const MODULOS: Modulo[] = [
 
 export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 0 }: Props) {
   const location = useLocation();
-  const apartadosPorEnviar = useContext(ApartadosPorEnviarContexto);
+  const avisosApartados = useContext(ApartadosPorEnviarContexto);
+  const apartadosPorEnviar = avisosApartados.porEnviar;
+  const esEncargadaBodega = sesion?.rol === "administrativo";
   const trasladosRollos = useContext(TrasladosRollosContexto);
   const productosSinCodigo = useContext(ProductosSinCodigoContexto);
   const alertasImportacion = useContext(AlertasImportacionContexto);
@@ -118,6 +120,16 @@ export default function BarraLateral({ sesion, onCerrarSesion, notificaciones = 
           </div>
         ))}
       </nav>
+      {esEncargadaBodega && avisosApartados.aprobadas.length > 0 && (
+        <Link to="/apartados" className="barra-aviso-aprobacion">
+          ✓ Aprobada{avisosApartados.aprobadas.length === 1 ? "" : "s"}, enviar a producción: <strong>{avisosApartados.aprobadas.join(", ")}</strong>
+        </Link>
+      )}
+      {esEncargadaBodega && avisosApartados.despachos.length > 0 && (
+        <Link to="/apartados" className="barra-aviso-aprobacion">
+          🚚 Despacho autorizado, dar salida: <strong>{avisosApartados.despachos.join(", ")}</strong>
+        </Link>
+      )}
       {(cotizacionesPorPedir.length > 0 || yaPedidas.length > 0) && (
         <div className="barra-pedir" ref={pedirRef}>
           <button type="button" className={`barra-pedir-boton ${cotizacionesPorPedir.length ? "" : "barra-pedir-boton-ok"}`}
