@@ -18,6 +18,7 @@ td.cantidad, th.cantidad { width: 1%; white-space: nowrap; text-align: right; fo
 /* Sello de entrega (como el de caucho de cada empresa). */
 .sello { width: 340px; margin-top: 36px; border: 2px solid #111; border-radius: 8px; padding: 12px 16px; break-inside: avoid; }
 .sello-empresa { font-weight: bold; font-size: 15px; text-align: right; margin-bottom: 8px; }
+.sello-empresa img { height: 54px; }
 .sello .campo { display: flex; align-items: flex-end; gap: 6px; margin: 10px 0; font-weight: bold; font-size: 12px; }
 .sello .campo i { flex: 1; border-bottom: 1px solid #111; height: 14px; }
 .sello-pie { display: flex; align-items: flex-end; gap: 14px; margin-top: 16px; }

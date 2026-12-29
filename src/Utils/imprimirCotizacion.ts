@@ -18,8 +18,8 @@ export type CotizacionParaImprimir = {
 };
 
 // El sello de entrega de cada empresa, como el de caucho: quien recibe lo llena y firma.
-const SELLOS: Record<string, { nombre: string; campos: string[] }> = {
-  AR: { nombre: "Arqui Tejas", campos: ["Fecha", "Hora", "Cédula", "Celular", "Nombre", "Placa"] },
+const SELLOS: Record<string, { nombre: string; campos: string[]; logo?: string }> = {
+  AR: { nombre: "Arqui Tejas", logo: "/logo-arquitejas.jpg", campos: ["Fecha", "Hora", "Cédula", "Celular", "Nombre", "Placa"] },
   ABG: { nombre: "Asia Business Group S.A.S.", campos: ["Fecha", "Cédula", "Celular", "Nombre", "Placa"] },
 };
 
@@ -28,7 +28,8 @@ function selloDeEntrega(sigla: string | undefined): string {
   if (!sello) return "";
   const campos = sello.campos.map((c) => `<div class="campo"><span>${c.toUpperCase()}:</span><i></i></div>`).join("");
   return `<div class="sello">
-  <div class="sello-empresa">${escapar(sello.nombre)}</div>
+  <div class="sello-empresa">${sello.logo
+    ? `<img src="${window.location.origin}${sello.logo}" alt="${escapar(sello.nombre)}">` : escapar(sello.nombre)}</div>
   ${campos}
   <div class="sello-pie">
     <div class="sello-check"><b></b><span>SE ENTREGA COMPLETO<br>Y EN BUEN ESTADO</span></div>
