@@ -37,6 +37,7 @@ def eliminar_bodega(db: Session, bodega_id: int) -> None:
     from sqlalchemy import func, or_, select
 
     from app.db.base import Base
+    from app.models.solicitud import EstadoSolicitud, Solicitud
     from app.models.usuario import usuario_bodegas
 
     bodega = db.get(Bodega, bodega_id)
@@ -53,10 +54,18 @@ def eliminar_bodega(db: Session, bodega_id: int) -> None:
             if fk.column.table.name == Bodega.__tablename__:
                 columnas.setdefault(tabla.name, []).append(fk.parent)
 
+    # Un traslado pendiente o rechazado nunca movió material: se borra con la
+    # bodega. Los aceptados, despachados o recibidos sí son historial.
+    sin_mover = (EstadoSolicitud.PENDIENTE, EstadoSolicitud.RECHAZADA)
+    de_la_bodega = (Solicitud.bodega_solicitante_id == bodega_id) | (Solicitud.bodega_propietaria_id == bodega_id)
+
     tiene = []
     for nombre_tabla, cols in columnas.items():
         tabla = Base.metadata.tables[nombre_tabla]
-        cuantos = db.execute(select(func.count()).select_from(tabla).where(or_(*(c == bodega_id for c in cols)))).scalar() or 0
+        filtro = or_(*(c == bodega_id for c in cols))
+        if nombre_tabla == Solicitud.__tablename__:
+            filtro = filtro & tabla.c.estado.notin_(sin_mover)
+        cuantos = db.execute(select(func.count()).select_from(tabla).where(filtro)).scalar() or 0
         if cuantos:
             tiene.append(f"{cuantos} {_LO_QUE_TIENE.get(nombre_tabla, nombre_tabla)}")
     if tiene:
@@ -65,5 +74,6 @@ def eliminar_bodega(db: Session, bodega_id: int) -> None:
             detail=f"No se puede eliminar {bodega.nombre}: tiene " + ", ".join(tiene) + ".",
         )
 
+    db.query(Solicitud).filter(de_la_bodega, Solicitud.estado.in_(sin_mover)).delete(synchronize_session=False)
     db.execute(usuario_bodegas.delete().where(usuario_bodegas.c.bodega_id == bodega_id))
     db.delete(bodega)
