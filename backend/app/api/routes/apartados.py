@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.api.deps import get_db, requiere_rol, usuario_actual
+from app.api.deps import get_db, requiere_permiso, requiere_rol, usuario_actual
 from app.models.apartado import Apartado, ApartadoItem, EstadoApartado, ModalidadApartado
 from app.models.bodega import Bodega
 from app.models.producto import Producto
@@ -1401,6 +1401,20 @@ def _anular_en_siigo(db: Session, anulada: Apartado, usuario: Usuario) -> None:
               dependencies=[Depends(requiere_rol(RolUsuario.ADMINISTRATIVO))])
 def enviar_a_produccion(apartado_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)) -> Apartado:
     apartado = srv.enviar_a_produccion(db, apartado_id, usuario)
+    db.commit(); db.refresh(apartado)
+    return apartado
+
+
+@router.patch("/{apartado_id}/aprobar", response_model=ApartadoResponse)
+def aprobar(apartado_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(requiere_permiso("aprobar"))) -> Apartado:
+    apartado = srv.aprobar_cotizacion(db, apartado_id, usuario)
+    db.commit(); db.refresh(apartado)
+    return apartado
+
+
+@router.patch("/{apartado_id}/quitar-aprobacion", response_model=ApartadoResponse)
+def quitar_aprobacion(apartado_id: int, db: Session = Depends(get_db), usuario: Usuario = Depends(requiere_permiso("aprobar"))) -> Apartado:
+    apartado = srv.quitar_aprobacion(db, apartado_id, usuario)
     db.commit(); db.refresh(apartado)
     return apartado
 

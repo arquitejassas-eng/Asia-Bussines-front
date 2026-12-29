@@ -6,7 +6,7 @@ import "../Style/Bodegas.css";
 import type { AlmacenGlobal, Sesion } from "../types/dominio";
 
 // Permisos que se dan por cuenta, aparte del rol (backend models/usuario.PERMISOS).
-const PERMISOS: Record<string, string> = { precios: "Lista de precios" };
+const PERMISOS: Record<string, string> = { precios: "Lista de precios", aprobar: "Aprobar cotizaciones" };
 
 const ETIQUETAS_ROL: Record<string, string> = {
   superadmin: "SUPERADMIN",

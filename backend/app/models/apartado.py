@@ -75,6 +75,12 @@ class Apartado(Base):
     fecha_creacion: Mapped[DateTime] = mapped_column(DateTime(timezone=True))
     estado: Mapped[EstadoApartado] = mapped_column(Enum(EstadoApartado), default=EstadoApartado.APARTADO, index=True)
 
+    # Ventas y maquilas no se envían a producción hasta que alguien con el
+    # permiso "aprobar" la apruebe (services/apartados.py::aprobar_cotizacion).
+    # Se aprueba la cotización entera: todas sus partes. "" = sin aprobar.
+    aprobada_por: Mapped[str] = mapped_column(String(150), default="", server_default="")
+    aprobada_en: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     enviado_a_produccion_por: Mapped[str] = mapped_column(String(150), default="")
     fecha_enviado_a_produccion: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

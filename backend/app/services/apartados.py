@@ -2429,10 +2429,60 @@ def eliminar_apartado_cancelado(db: Session, apartado_id: int, usuario: Usuario)
     db.delete(apartado)
 
 
+def necesita_aprobacion(apartado: Apartado) -> bool:
+    """Ventas y maquilas; las órdenes internas y los traslados no."""
+    return not apartado.orden_interna and not apartado.traslado_a
+
+
+def _partes_de_la_cotizacion(db: Session, apartado: Apartado) -> list[Apartado]:
+    return db.query(Apartado).filter(
+        Apartado.numero_cotizacion == apartado.numero_cotizacion,
+        Apartado.orden_interna.is_(False), Apartado.traslado_a == "",
+        Apartado.estado != EstadoApartado.CANCELADO,
+    ).all()
+
+
+def esta_aprobada(db: Session, apartado: Apartado) -> bool:
+    """Una parte nueva (separada o movida a otra bodega) se aprueba con la
+    cotización: basta con que una parte lo esté."""
+    if apartado.aprobada_por:
+        return True
+    return any(p.aprobada_por for p in _partes_de_la_cotizacion(db, apartado))
+
+
+def aprobar_cotizacion(db: Session, apartado_id: int, usuario: Usuario) -> Apartado:
+    apartado = db.get(Apartado, apartado_id)
+    if apartado is None:
+        raise HTTPException(status_code=404, detail="Cotización no encontrada.")
+    if not necesita_aprobacion(apartado):
+        raise HTTPException(status_code=400, detail="Las órdenes internas y los traslados no se aprueban.")
+    if apartado.estado == EstadoApartado.CANCELADO:
+        raise HTTPException(status_code=400, detail="Esta cotización está anulada.")
+    ahora = datetime.now(timezone.utc)
+    for parte in _partes_de_la_cotizacion(db, apartado):
+        if not parte.aprobada_por:
+            parte.aprobada_por, parte.aprobada_en = usuario.correo, ahora
+    return apartado
+
+
+def quitar_aprobacion(db: Session, apartado_id: int, usuario: Usuario) -> Apartado:
+    apartado = db.get(Apartado, apartado_id)
+    if apartado is None:
+        raise HTTPException(status_code=404, detail="Cotización no encontrada.")
+    partes = _partes_de_la_cotizacion(db, apartado)
+    if any(p.estado != EstadoApartado.APARTADO for p in partes):
+        raise HTTPException(status_code=400, detail=f"{apartado.numero_cotizacion} ya pasó a producción: no se le puede quitar la aprobación.")
+    for parte in partes:
+        parte.aprobada_por, parte.aprobada_en = "", None
+    return apartado
+
+
 def enviar_a_produccion(db: Session, apartado_id: int, usuario: Usuario) -> Apartado:
     apartado = apartado_de_mi_bodega(db, apartado_id, usuario)
     if apartado.estado != EstadoApartado.APARTADO:
         raise HTTPException(status_code=400, detail="Este apartado ya fue enviado a producción o no está activo.")
+    if necesita_aprobacion(apartado) and not esta_aprobada(db, apartado):
+        raise HTTPException(status_code=400, detail=f"{apartado.numero_cotizacion} todavía no está aprobada: no se puede enviar a producción.")
     # Le falta material y solo hay de una importación controlada: decide Admin Inventario.
     from app.services.importaciones_controladas import exigir_sin_alerta_pendiente
     exigir_sin_alerta_pendiente(db, apartado)

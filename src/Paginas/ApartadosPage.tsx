@@ -1078,6 +1078,38 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     );
   }
 
+  // Ventas y maquilas necesitan aprobación antes de producción (las órdenes
+  // internas y los traslados no). Se aprueba la cotización entera.
+  const necesitaAprobacion = (ap: ApartadoDeLista) => !ap.ordenInterna && !ap.trasladoA;
+  const partesDe = (numero: string) => [...a.apartados, ...a.partesDeOtrasBodegas]
+    .filter((p) => p.numeroCotizacion === numero && p.estado !== "cancelado");
+  const faltaAprobar = (ap: ApartadoDeLista) => necesitaAprobacion(ap) && !partesDe(ap.numeroCotizacion).some((p) => p.aprobadaPor);
+
+  function accionesAprobacion(ap: ApartadoDeLista) {
+    if (!a.puedeAprobar || !necesitaAprobacion(ap) || ap.estado === "cancelado") return null;
+    const partes = partesDe(ap.numeroCotizacion);
+    if (faltaAprobar(ap)) {
+      if (!partes.some((p) => p.estado === "apartado")) return null;
+      return (
+        <button onClick={() => setConfirmacion({
+          titulo: `¿${ap.numeroCotizacion} ya está aprobada?`,
+          mensaje: "Queda lista para enviar a producción.",
+          textoConfirmar: "Sí, está aprobada",
+          ejecutar: () => a.aprobarCotizacion(ap.id),
+        })}>¿Ya está aprobada?</button>
+      );
+    }
+    if (!partes.every((p) => p.estado === "apartado")) return null;
+    return (
+      <button onClick={() => setConfirmacion({
+        titulo: `¿Quitar la aprobación de ${ap.numeroCotizacion}?`,
+        mensaje: "No se podrá enviar a producción hasta que la vuelvas a aprobar.",
+        textoConfirmar: "Sí, quitar aprobación",
+        ejecutar: () => a.quitarAprobacion(ap.id),
+      })}>Quitar aprobación</button>
+    );
+  }
+
   function accionesDeParte(ap: ApartadoDeLista) {
     const enCamino = ap.items.filter((it) => it.enCamino);
     const recibirLineas = enCamino.length > 0 && ap.envioEstado !== "en_camino"
@@ -1204,13 +1236,15 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           Convertir lámina lisa
         </button>
       )}
-      {a.puedeEnviarAProduccion && ap.estado === "apartado" && (
+      {a.puedeEnviarAProduccion && ap.estado === "apartado" && (faltaAprobar(ap) ? (
+        <button disabled>Falta aprobación</button>
+      ) : (
         <button
           title={ap.faltantes.length ? (ap.faltantesEnCamino ? "El material que falta ya viene en camino"
             : ap.faltantes.join("; ")) : undefined}
           onClick={() => confirmarEnvioAProduccion(ap)}
         >Enviar a producción</button>
-      )}
+      ))}
       {a.puedeQuitarDeProduccion && (ap.estado === "enviado_a_produccion" || ap.estado === "en_produccion") && (
         <button onClick={() => setConfirmacion({
           titulo: `¿Quitar ${ap.numeroCotizacion} de producción?`,
@@ -1346,7 +1380,10 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       : [];
     return (
       <>
-      {a.puedeEnviarAProduccion && porEnviar.length > 0 && (
+      {a.puedeEnviarAProduccion && porEnviar.length > 0 && faltaAprobar(porEnviar[0]) && (
+        <button disabled>Falta aprobación</button>
+      )}
+      {a.puedeEnviarAProduccion && porEnviar.length > 0 && !faltaAprobar(porEnviar[0]) && (
         <button
           title={esperando.length ? esperando.join("; ") : undefined}
           onClick={() => setConfirmacion({
@@ -2449,6 +2486,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                                   Imprimir
                                 </button>
                               )}
+                              {accionesAprobacion(ap)}
                               {/* La bodega solo actúa sobre su parte (la primera del grupo). */}
                               {variasBodegas && veTodasLasBodegas ? accionesDeCotizacion(grupo) : accionesDeParte(ap)}
                             </td>

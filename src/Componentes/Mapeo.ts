@@ -198,6 +198,7 @@ export function apartadoDesdeApi(a: RegistroApi) {
     cliente: texto(a.cliente), creadoPor: texto(a.creado_por), fechaCreacion: texto(a.fecha_creacion),
     estado: texto(a.estado), enviadoAProduccionPor: texto(a.enviado_a_produccion_por),
     fechaEnviadoAProduccion: a.fecha_enviado_a_produccion == null ? null : texto(a.fecha_enviado_a_produccion),
+    aprobadaPor: texto(a.aprobada_por), aprobadaEn: a.aprobada_en == null ? null : texto(a.aprobada_en),
     canceladoPor: texto(a.cancelado_por), fechaCancelado: a.fecha_cancelado == null ? null : texto(a.fecha_cancelado),
     fechaEntregado: a.fecha_entregado == null ? null : texto(a.fecha_entregado), observaciones: texto(a.observaciones),
     stockSeparadoConfirmado: Boolean(a.stock_separado_confirmado), stockSeparadoPor: texto(a.stock_separado_por),

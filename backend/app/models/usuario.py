@@ -27,7 +27,7 @@ class RolUsuario(str, enum.Enum):
 # Permisos que el superadmin le da a una cuenta, además de lo de su rol
 # (ej. "precios": editar la lista de precios). No dependen del rol: una
 # cuenta de Admin Inventario no los tiene si no se le marcan.
-PERMISOS = {"precios": "Lista de precios"}
+PERMISOS = {"precios": "Lista de precios", "aprobar": "Aprobar cotizaciones"}
 
 
 usuario_bodegas = Table(
