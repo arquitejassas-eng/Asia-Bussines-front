@@ -90,5 +90,12 @@ ${c.trasladoA ? "" : selloDeEntrega(c.empresaSigla)}
     if (ventana.frameElement) setTimeout(() => cerrarImpresion(ventana), 1000);
   };
   ventana.onload = imprimir;
-  setTimeout(imprimir, 400);
+  // Si hay logo, espera a que cargue (hasta 3 s) para que salga en el papel.
+  const inicio = Date.now();
+  const cuandoCarguenImagenes = () => {
+    const pendientes = Array.from(ventana.document.images).some((img) => !img.complete);
+    if (pendientes && Date.now() - inicio < 3000) setTimeout(cuandoCarguenImagenes, 150);
+    else imprimir();
+  };
+  setTimeout(cuandoCarguenImagenes, 400);
 }
