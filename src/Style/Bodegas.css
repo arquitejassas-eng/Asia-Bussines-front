@@ -635,6 +635,11 @@
   box-shadow: none;
 }
 
+/* Cantidad con el botón «Todo» al lado (pide todo lo disponible). */
+.bodegas-cantidad-fila { display: flex; gap: 0.5rem; align-items: stretch; }
+.bodegas-cantidad-fila input { flex: 1; min-width: 0; }
+.bodegas-cantidad-fila button { flex: none; padding: 0 1rem; }
+
 .bodegas-solicitar-empresa {
   color: #b3261e;
   font-weight: 800;

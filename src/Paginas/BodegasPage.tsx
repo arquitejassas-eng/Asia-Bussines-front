@@ -297,15 +297,26 @@ function BodegasPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onCe
                   </select>
 
                   <label>Cantidad</label>
-                  <input
-                    aria-label="Cantidad"
-                    type="number"
-                    min="1"
-                    max={b.productoSeleccionado.stock}
-                    value={b.formularioSolicitud.cantidad}
-                    onChange={(e) => b.actualizarCampoSolicitud("cantidad", e.target.value)}
-                    readOnly={Boolean(b.productoSeleccionado.rolloId)}
-                  />
+                  <div className="bodegas-cantidad-fila">
+                    <input
+                      aria-label="Cantidad"
+                      type="number"
+                      min="1"
+                      max={b.productoSeleccionado.stock}
+                      value={b.formularioSolicitud.cantidad}
+                      onChange={(e) => b.actualizarCampoSolicitud("cantidad", e.target.value)}
+                      readOnly={Boolean(b.productoSeleccionado.rolloId)}
+                    />
+                    {!b.productoSeleccionado.rolloId && (
+                      <button
+                        type="button"
+                        className="bodegas-boton-secundario"
+                        onClick={() => b.actualizarCampoSolicitud("cantidad", String(b.productoSeleccionado!.stock))}
+                      >
+                        Todo
+                      </button>
+                    )}
+                  </div>
 
                   <label>Para la cotización (opcional)</label>
                   <input

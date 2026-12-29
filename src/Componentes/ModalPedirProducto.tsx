@@ -76,7 +76,10 @@ export default function ModalPedirProducto({ producto, bodegas, alCerrar, alPedi
         </label>
         <label>
           Cantidad
-          <input value={cantidad} onChange={(e) => setCantidad(e.target.value)} inputMode="decimal" />
+          <div className="bodegas-cantidad-fila">
+            <input value={cantidad} onChange={(e) => setCantidad(e.target.value)} inputMode="decimal" />
+            <button type="button" className="rollos-boton-secundario" onClick={() => setCantidad(String(hay))}>Todo</button>
+          </div>
         </label>
         <label>
           Para la cotización (opcional)
