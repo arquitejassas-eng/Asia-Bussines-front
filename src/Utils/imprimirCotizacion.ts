@@ -24,16 +24,18 @@ const SELLOS: Record<string, { nombre: string; campos: string[]; logo?: string; 
   ABG: { nombre: "Asia Business Group S.A.S.", icono: "/logo-asia-icono.png", campos: ["Fecha", "Cédula", "Celular", "Nombre", "Placa"] },
 };
 
+// El sello lleva los logos de las dos empresas, sea cual sea la cotización.
+const LOGOS_DOS_EMPRESAS = [
+  `<img src="${window.location.origin}${SELLOS.AR.logo}" alt="Arqui Tejas">`,
+  `<span class="sello-marca"><img src="${window.location.origin}${SELLOS.ABG.icono}" alt=""><span>ASIA<br>BUSINESS<br>GROUP S.A.S.</span></span>`,
+].join("");
+
 function selloDeEntrega(sigla: string | undefined): string {
   const sello = SELLOS[sigla || ""];
   if (!sello) return "";
   const campos = sello.campos.map((c) => `<div class="campo"><span>${c.toUpperCase()}:</span><i></i></div>`).join("");
   return `<div class="sello">
-  <div class="sello-empresa">${sello.logo
-    ? `<img src="${window.location.origin}${sello.logo}" alt="${escapar(sello.nombre)}">`
-    : sello.icono
-      ? `<span class="sello-marca"><img src="${window.location.origin}${sello.icono}" alt=""><span>ASIA<br>BUSINESS<br>GROUP S.A.S.</span></span>`
-      : escapar(sello.nombre)}</div>
+  <div class="sello-empresa">${LOGOS_DOS_EMPRESAS}</div>
   ${campos}
   <div class="sello-pie">
     <div class="sello-check"><b></b><span>SE ENTREGA COMPLETO<br>Y EN BUEN ESTADO</span></div>
