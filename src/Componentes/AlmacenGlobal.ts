@@ -72,6 +72,22 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
     }
   }
 
+  const [eliminandoBodega, setEliminandoBodega] = useState<number | null>(null);
+
+  async function eliminarBodega(bodega: Bodega) {
+    if (!window.confirm(`¿Eliminar la bodega ${bodega.nombre}? No se puede deshacer.`)) return;
+    setEliminandoBodega(bodega.id);
+    setErrorBodega("");
+    try {
+      await api.delete(`/bodegas/${bodega.id}`);
+      await cargarBodegas();
+    } catch (err) {
+      setErrorBodega(err instanceof ErrorApi ? err.message : "No se pudo eliminar la bodega.");
+    } finally {
+      setEliminandoBodega(null);
+    }
+  }
+
   const refrescarSolicitudesPendientes = useCallback(async () => {
     if (!sesion?.correo) return setSolicitudes([]);
     try {
@@ -261,6 +277,6 @@ export function useAlmacenGlobal(sesion: Sesion | null | undefined) {
     mermaPorRevisar, refrescarMermaPorRevisar,
     unidadesFamilia, unidadPorFamilia, decimalesPorFamilia, cargarUnidadesFamilia, guardarUnidadFamilia,
     mostrarFormularioBodega, setMostrarFormularioBodega, nombreBodegaNueva, setNombreBodegaNueva,
-    guardandoBodega, errorBodega, crearBodega,
+    guardandoBodega, errorBodega, crearBodega, eliminarBodega, eliminandoBodega,
   };
 }

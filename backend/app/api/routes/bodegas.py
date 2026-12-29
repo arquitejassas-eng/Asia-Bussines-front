@@ -36,6 +36,13 @@ def crear_bodega(datos: BodegaCrear, db: Session = Depends(get_db)) -> Bodega:
     return bodega
 
 
+@router.delete("/{bodega_id}", status_code=status.HTTP_204_NO_CONTENT,
+               dependencies=[Depends(requiere_rol(RolUsuario.SUPERADMIN))])
+def eliminar_bodega(bodega_id: int, db: Session = Depends(get_db)) -> None:
+    srv_bodegas.eliminar_bodega(db, bodega_id)
+    db.commit()
+
+
 @router.get("", response_model=list[BodegaResponse])
 def listar_bodegas(
     nombre: str = "", db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual)

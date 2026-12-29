@@ -197,17 +197,28 @@ function UsuariosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; onC
               <thead>
                 <tr>
                   <th>Bodega</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {almacen.bodegas.length === 0 ? (
                   <tr>
-                    <td className="inventario-vacio">No hay bodegas registradas.</td>
+                    <td colSpan={2} className="inventario-vacio">No hay bodegas registradas.</td>
                   </tr>
                 ) : (
                   almacen.bodegas.map((b) => (
                     <tr key={b.id}>
                       <td>{b.nombre}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="inventario-boton-cancelar"
+                          disabled={almacen.eliminandoBodega === b.id}
+                          onClick={() => almacen.eliminarBodega(b)}
+                        >
+                          {almacen.eliminandoBodega === b.id ? "Eliminando..." : "Eliminar"}
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
