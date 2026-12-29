@@ -892,6 +892,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       bodegas: grupo.map((p) => p.bodegaNombre).filter(Boolean).join(" + "),
       lineas, kilos: extra.kilos, lineasSinPeso: extra.lineas_sin_peso,
       trasladoA: ap.trasladoA || undefined,
+      empresaSigla: ap.empresa,
     });
   }
 
