@@ -943,13 +943,9 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
         ...item, productoId: producto.id, productoCodigo: producto.codigo, productoDescripcion: producto.descripcion,
         productoCalibre: producto.calibre, productoMetrosPorUnidad: producto.metrosPorUnidad, productoFamilia: producto.familia,
         busquedaProducto: "", hayFisico: false, deSegunda: false, productoSegunda: producto.stockSegunda || 0,
-        // Si no escribió una descripción propia, se autocompleta con el
-        // nombre del producto (o su código si no tiene) -- así la lista de
-        // apartados y la hoja impresa dicen qué es cada línea. Si la que hay
-        // es la que puso el producto anterior, se cambia por la del nuevo.
-        descripcion: item.descripcion.trim()
-          && ![item.productoCodigo, item.productoDescripcion].includes(item.descripcion.trim())
-          ? item.descripcion : (producto.descripcion || producto.codigo),
+        // La descripción de un producto de stock la pone el sistema (el nombre
+        // del producto, o su código si no tiene) y no se puede cambiar.
+        descripcion: producto.descripcion || producto.codigo,
       } : item)),
     }));
     setResultadosBusquedaProducto((actual) => {

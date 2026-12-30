@@ -2174,6 +2174,10 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                       </p>
                     )}
                   </div>
+                  ) : item.modalidad === "por_stock" && item.productoId ? (
+                  <div className="u-fila-completa">
+                    <p className="apartado-descripcion-armada"><strong>Descripción:</strong> {item.descripcion || item.productoDescripcion || item.productoCodigo || "—"}</p>
+                  </div>
                   ) : (
                   <div className="u-fila-completa">
                     <label>Descripción{a.siigo.enSiigo && item.modalidad === "por_rollo" ? " *" : ""}</label>
