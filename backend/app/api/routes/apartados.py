@@ -945,6 +945,12 @@ def ordenar_lineas(
 def editar_apartado(
     apartado_id: int, datos: ApartadoEditar, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
 ) -> Apartado:
+    # Ya aprobada, solo Admin Inventario la corrige.
+    actual = db.get(Apartado, apartado_id)
+    if (actual is not None and usuario.rol != RolUsuario.ADMIN_INVENTARIO
+            and srv.necesita_aprobacion(actual) and srv.esta_aprobada(db, actual)):
+        raise HTTPException(status_code=403, detail=(
+            f"La cotización {actual.numero_cotizacion} ya está aprobada: solo Admin Inventario la puede editar."))
     exigir_linea_de_capuchon(db, datos.items)
     precios.revisar_cotizacion(db, datos, usuario)
     resultado = _editar_apartado(apartado_id, datos, db, usuario)
@@ -1330,6 +1336,9 @@ def copiar_con_otro_nit(apartado_id: int, datos: CopiarConNitRequest, db: Sessio
         raise HTTPException(status_code=400, detail="Escribe el NIT o la cédula correcta.")
     # Con el mismo NIT también se puede: sirve para rehacerla y agregarle líneas.
     mismo_nit = nit == re.sub(r"[^0-9A-Za-z]", "", original.cliente_identificacion or "")
+    if usuario.rol != RolUsuario.ADMIN_INVENTARIO and srv.esta_aprobada(db, original):
+        raise HTTPException(status_code=403, detail=(
+            f"La cotización {original.numero_cotizacion} ya está aprobada: solo Admin Inventario la puede copiar."))
     partes = siigo_cotizacion.partes_de_la_cotizacion(db, original) or [original]
     if any(p.estado != EstadoApartado.APARTADO for p in partes):
         raise HTTPException(status_code=400, detail=(

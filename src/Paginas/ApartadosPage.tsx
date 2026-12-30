@@ -1302,7 +1302,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
         <button title="Si ya la hicieron a mano en Siigo: se enlaza con esa, sin crear otra" disabled={a.subiendoASiigo === ap.id}
           onClick={() => a.enlazarApartadoConSiigo(ap.id, ap.numeroCotizacion)}>Enlazar con una de Siigo</button>
       )}
-      {a.puedeEditarApartados && ap.siigoId && ap.estado === "apartado" && !ap.ordenInterna && !ap.trasladoA && (
+      {a.puedeEditarApartados && ap.siigoId && ap.estado === "apartado" && !ap.ordenInterna && !ap.trasladoA
+        && (sesion?.rol === "admin_inventario" || !ap.aprobadaPor) && (
         <button title="Crea una igual en Siigo (mismo NIT u otro) y anula esta" onClick={() => abrirCopiaConNit(ap)}>
           Copiar a una nueva
         </button>
@@ -1447,7 +1448,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           onClick={() => a.enlazarApartadoConSiigo(primeraActiva.id, numero)}>Enlazar con una de Siigo</button>
       )}
       {a.puedeEditarApartados && primeraActiva && primeraActiva.siigoId && !primeraActiva.ordenInterna && !primeraActiva.trasladoA
-        && activas.length === grupo.length && grupo.every((parte) => parte.estado === "apartado") && (
+        && activas.length === grupo.length && grupo.every((parte) => parte.estado === "apartado")
+        && (sesion?.rol === "admin_inventario" || !grupo.some((parte) => parte.aprobadaPor)) && (
         <button title="Crea una igual en Siigo (mismo NIT u otro) y anula esta" onClick={() => abrirCopiaConNit(primeraActiva)}>
           Copiar a una nueva
         </button>
@@ -2484,8 +2486,9 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
                             </td>
                             <td className="ap-col-fecha u-sin-partir" data-etiqueta="Creado">{formatearFechaColombia(ap.fechaCreacion, false)}</td>
                             <td className="inventario-acciones ap-col-acciones">
-                              {/* Ya enviada a producción (cualquiera de sus partes) solo la corrige Admin Inventario. */}
-                              {a.puedeEditarApartados && !ap.trasladoA && partesActivas.length > 0 && (esAdminInventario || partesActivas.every((parte) => parte.estado === "apartado")) && (
+                              {/* Ya aprobada o enviada a producción (cualquiera de sus partes) solo la corrige Admin Inventario. */}
+                              {a.puedeEditarApartados && !ap.trasladoA && partesActivas.length > 0 && (esAdminInventario
+                                || (partesActivas.every((parte) => parte.estado === "apartado") && !grupo.some((parte) => parte.aprobadaPor))) && (
                                 <button onClick={() => abrirEdicion(partesActivas)}>Editar</button>
                               )}
                               {/* La jefe de bodega: sus órdenes internas, mientras no se envíen a producción. */}
