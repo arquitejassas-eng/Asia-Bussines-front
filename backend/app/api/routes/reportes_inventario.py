@@ -21,7 +21,8 @@ from app.models.usuario import RolUsuario
 from app.services.clasificacion import peso_actual_del_rollo
 from app.services.apartados import EMPRESA_DE_LINEA, ESTADOS_RESERVA_ACTIVA
 from app.services.empresas import AMBAS_EMPRESAS
-from app.models.solicitud import ESTADOS_TRASLADO_EN_CURSO, Solicitud
+from app.models.envio import Envio, EnvioItem, EstadoEnvio
+from app.models.solicitud import ESTADOS_TRASLADO_EN_CURSO, EstadoSolicitud, Solicitud
 from app.services.material_en_camino import EN_CAMINO
 from app.services.venta_entre_empresas import MOTIVO_COMPRA_OTRA_EMPRESA
 from app.services.saldos_movimientos import inventario_a_fecha
@@ -91,21 +92,67 @@ def existencias_productos(fecha: date | None = Query(default=None), db: Session 
             .group_by(ApartadoItem.producto_id, Apartado.bodega_id)
         )
     }
+    en_camino = _productos_en_camino(db, bodegas)
     filas = []
+    plantillas: dict[tuple[str, str], Producto] = {}
     for p in db.query(Producto).filter(Producto.familia != "Rollos de acero").order_by(Producto.familia, Producto.codigo):
+        plantillas.setdefault((p.codigo, p.empresa or ""), p)
         stock = float(p.stock or 0)
         reservado = apartado.get((p.id, p.bodega_id), 0.0)
-        if stock == 0 and reservado == 0:
+        viaje = en_camino.pop((p.codigo, p.empresa or "", p.bodega_id), None)
+        if stock == 0 and reservado == 0 and viaje is None:
             continue
-        filas.append({
-            "codigo": p.codigo, "descripcion": p.descripcion, "familia": (p.familia or "").strip() or "SIN FAMILIA",
-            "ral": (p.ral or "").strip().upper().removeprefix("RAL").strip() or ral_de_codigo(p.codigo_rollo_origen),
-            "empresa": p.empresa or "", "bodega": bodegas.get(p.bodega_id, SIN_BODEGA) if p.bodega_id else SIN_BODEGA,
-            "stock": round(stock, 2), "apartado": round(reservado, 2), "libre": round(stock - reservado, 2),
-            "metros_por_unidad": float(p.metros_por_unidad) if p.metros_por_unidad else None,
-            "segunda": round(float(p.stock_segunda or 0), 2),
-        })
+        filas.append(_fila_producto(p, p.bodega_id, bodegas, stock, reservado, viaje))
+    # Lo que va en camino de una bodega que ya no tiene fila de ese producto.
+    for (codigo, empresa, bodega_id), viaje in en_camino.items():
+        plantilla = plantillas.get((codigo, empresa))
+        if plantilla is not None:
+            filas.append(_fila_producto(plantilla, bodega_id, bodegas, 0.0, 0.0, viaje, segunda=0.0))
     return filas
+
+
+def _fila_producto(p: Producto, bodega_id: int | None, bodegas: dict[int, str], stock: float, reservado: float,
+                   viaje: tuple[float, list[str]] | None, segunda: float | None = None) -> dict:
+    """Lo que va en camino (despachado, sin recibir) sigue contando en la
+    bodega de donde salió, como apartado: no se puede vender."""
+    cantidad, destinos = viaje or (0.0, [])
+    stock += cantidad
+    reservado += cantidad
+    return {
+        "codigo": p.codigo, "descripcion": p.descripcion, "familia": (p.familia or "").strip() or "SIN FAMILIA",
+        "ral": (p.ral or "").strip().upper().removeprefix("RAL").strip() or ral_de_codigo(p.codigo_rollo_origen),
+        "empresa": p.empresa or "", "bodega": bodegas.get(bodega_id, SIN_BODEGA) if bodega_id else SIN_BODEGA,
+        "stock": round(stock, 2), "apartado": round(reservado, 2), "libre": round(stock - reservado, 2),
+        "metros_por_unidad": float(p.metros_por_unidad) if p.metros_por_unidad else None,
+        "segunda": round(float(p.stock_segunda or 0) if segunda is None else segunda, 2),
+        "en_camino": round(cantidad, 2), "en_camino_a": ", ".join(dict.fromkeys(destinos)),
+    }
+
+
+def _productos_en_camino(db: Session, bodegas: dict[int, str]) -> dict[tuple[str, str, int | None], tuple[float, list[str]]]:
+    """(código, empresa, bodega de origen) -> (cantidad, bodegas destino) de
+    los productos despachados que todavía no reciben: traslados entre
+    bodegas y envíos de Admin Inventario. Ya salieron del stock de origen."""
+    viajes: dict[tuple[str, str, int | None], tuple[float, list[str]]] = {}
+
+    def sumar(clave, cantidad, destino_id):
+        total, destinos = viajes.get(clave, (0.0, []))
+        viajes[clave] = (total + float(cantidad or 0), [*destinos, bodegas.get(destino_id, "")])
+
+    for codigo, empresa, origen, destino, cantidad in (
+        db.query(Solicitud.producto_codigo, Solicitud.empresa, Solicitud.bodega_propietaria_id,
+                 Solicitud.bodega_solicitante_id, Solicitud.cantidad)
+        .filter(Solicitud.estado == EstadoSolicitud.DESPACHADA, Solicitud.rollo_id.is_(None))
+    ):
+        sumar((codigo, empresa or "", origen), cantidad, destino)
+    for codigo, empresa, destino, cantidad in (
+        db.query(EnvioItem.producto_codigo, EnvioItem.empresa, Envio.bodega_destino_id, EnvioItem.cantidad)
+        .join(Envio, Envio.id == EnvioItem.envio_id)
+        .filter(Envio.estado == EstadoEnvio.PENDIENTE_CONFIRMACION, EnvioItem.rollo_id.is_(None),
+                EnvioItem.producto_codigo.isnot(None))
+    ):
+        sumar((codigo, empresa or "", None), cantidad, destino)
+    return viajes
 
 
 def _rollos_a_fecha(db: Session, fecha: date, bodegas: dict[int, str], espesores: dict) -> list[dict]:

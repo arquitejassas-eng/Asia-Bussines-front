@@ -15,6 +15,8 @@ type FilaProducto = {
   stock: number; apartado: number; libre: number; ral?: string;
   // m² por caja (porcelanato) y unidades de segunda (null en el inventario a una fecha).
   metros_por_unidad?: number | null; segunda?: number | null;
+  // Despachado a otra bodega, sin recibir: cuenta aquí como apartado.
+  en_camino?: number; en_camino_a?: string;
 };
 type FilaRollo = {
   importacion: string; referencia: string; codigo: string; descripcion: string; empresa: string; color: string;
@@ -154,14 +156,15 @@ export function ReporteInventarioPorTipo() {
 
   const filasProductos = useMemo(() => {
     const grupos = new Map<string, { codigo: string; descripcion: string; familia: string; empresa: string; ral: string; porBodega: Record<string, number>; total: number; apartado: number; libre: number;
-      segunda: number; m2: number | null; m2Segunda: number | null }>();
+      segunda: number; m2: number | null; m2Segunda: number | null; enCamino: string[] }>();
     for (const p of productosFiltrados) {
       const clave = `${p.codigo}|${p.empresa}`;
       const g = grupos.get(clave) || { codigo: p.codigo, descripcion: p.descripcion, familia: p.familia, empresa: p.empresa, ral: p.ral || "", porBodega: {}, total: 0, apartado: 0, libre: 0,
-        segunda: 0, m2: null, m2Segunda: null };
+        segunda: 0, m2: null, m2Segunda: null, enCamino: [] };
       g.porBodega[p.bodega] = (g.porBodega[p.bodega] || 0) + p.stock;
       g.total += p.stock; g.apartado += p.apartado; g.libre += p.libre;
       g.segunda += p.segunda || 0;
+      if (p.en_camino) g.enCamino.push(`${numero.format(p.en_camino)} de ${p.bodega} a ${p.en_camino_a}`);
       // Porcelanato: cajas × m² por caja.
       if (esPorcelanato(p.familia) && p.metros_por_unidad) {
         g.m2 = (g.m2 || 0) + p.stock * p.metros_por_unidad;
@@ -276,7 +279,7 @@ export function ReporteInventarioPorTipo() {
           ...(conSegunda ? { "De primera": redondear(g.total - g.segunda), "De segunda": redondear(g.segunda) } : {}),
           ...(conM2 ? { "Total m²": g.m2 == null ? "" : redondear(g.m2),
             ...(conSegunda ? { "m² de primera": g.m2 == null ? "" : redondear(g.m2 - (g.m2Segunda || 0)), "m² de segunda": g.m2Segunda == null ? "" : redondear(g.m2Segunda) } : {}) } : {}),
-          "Apartado": g.apartado, "Libre": g.libre,
+          "Apartado": g.apartado, "Libre": g.libre, "En camino": g.enCamino.join(" · "),
         })) },
         // Una fila por producto y bodega: dice en qué bodega está cada cosa.
         { nombre: "Por bodega", filas: [...productosFiltrados]
@@ -288,7 +291,7 @@ export function ReporteInventarioPorTipo() {
             ...(conSegunda ? { "De segunda": p.segunda || 0 } : {}),
             ...(conM2 ? { "m²": esPorcelanato(p.familia) && p.metros_por_unidad ? redondear(p.stock * p.metros_por_unidad) : "",
               ...(conSegunda ? { "m² de segunda": esPorcelanato(p.familia) && p.metros_por_unidad ? redondear((p.segunda || 0) * p.metros_por_unidad) : "" } : {}) } : {}),
-            "Apartado": p.apartado, "Libre": p.libre,
+            "Apartado": p.apartado, "Libre": p.libre, "En camino": p.en_camino ? `${p.en_camino} a ${p.en_camino_a}` : "",
           })) },
         ...(conLamina && filasRollos.length ? hojasLamina("Lámina - ") : []),
       ], `Inventario ${sufijo}.xlsx`);
@@ -536,7 +539,8 @@ export function ReporteInventarioPorTipo() {
                         </>}
                         {conM2 && <td className="reportes-num">{g.m2 == null ? "—" : <strong>{numero.format(redondear(g.m2))} m²</strong>}</td>}
                         {conM2 && conSegunda && <td className="reportes-num">{g.m2Segunda ? `${numero.format(redondear(g.m2Segunda))} m²` : "—"}</td>}
-                        <td className="reportes-num">{g.apartado ? numero.format(g.apartado) : "—"}</td>
+                        <td className="reportes-num">{g.apartado ? numero.format(g.apartado) : "—"}
+                          {g.enCamino.map((t) => <span key={t} className="reportes-sub reportes-apartado">{t} (en camino)</span>)}</td>
                         <td className={`reportes-num${g.libre < 0 ? " reportes-negativo" : ""}`}>{numero.format(g.libre)}</td>
                       </tr>
                     ))}
