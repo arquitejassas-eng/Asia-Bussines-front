@@ -135,6 +135,7 @@ export default function PanelResumenProductos({ grupos, bodegas, unidadPorFamili
                           <td key={b.id} data-etiqueta={b.nombre}>
                             {f.porBodega[b.id] ?? 0}
                             {(f.segundaPorBodega[b.id] ?? 0) > 0 && <small className="inventario-de-segunda">{f.segundaPorBodega[b.id]} de segunda</small>}
+                            {f.enCaminoPorBodega[b.id] && <small className="inventario-en-camino">+{f.enCaminoPorBodega[b.id]} (en camino)</small>}
                             <DetalleEmpresaCelda porEmpresa={f.porBodegaEmpresa[b.id]} />
                             <CeldaApartado reservado={f.reservadoPorBodega[b.id]} libre={f.librePorBodega[b.id]} unidad="" />
                             <NotaEditable nota={f.notaPorBodega[b.id] || ""} etiqueta={`${f.codigo} en ${b.nombre}`}

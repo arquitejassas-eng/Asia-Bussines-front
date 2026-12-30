@@ -38,6 +38,8 @@ class FilaComparativoResponse(BaseModel):
     # Solo productos: cuántas de cada sede son de segunda (y el total).
     segunda_por_bodega: dict[int, float] = {}
     segunda_total: float = 0.0
+    # Solo productos: lo despachado desde cada sede que todavía no reciben ("12 a Ricaurte").
+    en_camino_por_bodega: dict[int, str] = {}
     # Solo rollos: cuántos rollos con material de este código tienen nota.
     rollos_con_nota: int = 0
     # Solo para rollos (peso ACTUAL en toneladas -- según metros disponibles

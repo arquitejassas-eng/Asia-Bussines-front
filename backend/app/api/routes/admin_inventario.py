@@ -226,6 +226,24 @@ def _pivotear(filas, *, con_color: bool, con_peso: bool = False, con_familia: bo
     ]
 
 
+def _agregar_en_camino(db: Session, filas: dict[str, FilaComparativoResponse], bodegas: list[Bodega], empresa: str) -> None:
+    """Productos despachados de una sede a otra que todavía no reciben: ya
+    salieron del stock de origen, y la celda de origen dice a dónde van."""
+    nombres = {b.id: b.nombre for b in bodegas}
+    viajes: dict[tuple[str, int], dict[int, float]] = {}
+    consulta = db.query(Solicitud.producto_codigo, Solicitud.bodega_propietaria_id, Solicitud.bodega_solicitante_id,
+                        Solicitud.cantidad).filter(Solicitud.estado == EstadoSolicitud.DESPACHADA, Solicitud.rollo_id.is_(None))
+    if empresa:
+        consulta = consulta.filter(Solicitud.empresa == filtro_empresa(empresa))
+    for codigo, origen, destino, cantidad in consulta:
+        if codigo in filas:
+            destinos = viajes.setdefault((codigo, origen), {})
+            destinos[destino] = destinos.get(destino, 0.0) + float(cantidad or 0)
+    for (codigo, origen), destinos in viajes.items():
+        filas[codigo].en_camino_por_bodega[origen] = ", ".join(
+            f"{round(c, 2):g} a {nombres.get(d, 'otra bodega')}" for d, c in destinos.items())
+
+
 @router.get("/comparativo", response_model=ComparativoInventarioResponse)
 def comparativo_inventario(empresa: str = "", db: Session = Depends(get_db)) -> dict:
     """Compara el inventario de todas las sedes en un solo lugar. Solo
@@ -325,6 +343,7 @@ def comparativo_inventario(empresa: str = "", db: Session = Depends(get_db)) -> 
         if codigo in notas:
             notas[codigo].segunda_por_bodega[bodega_id] = round(float(segunda or 0), 2)
             notas[codigo].segunda_total = round(notas[codigo].segunda_total + float(segunda or 0), 2)
+    _agregar_en_camino(db, notas, bodegas, empresa)
     peso_actual_total_por_bodega: dict[int, float] = {}
     for fila in rollos_pivotados:
         for bodega_id, peso in fila.peso_actual_por_bodega.items():
