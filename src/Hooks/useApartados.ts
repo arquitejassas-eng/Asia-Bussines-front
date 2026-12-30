@@ -702,6 +702,8 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
       ...actual,
       items: actual.items.map((item, i) => (i === indice ? conDescripcionTeja({
         ...item, [campo]: valor,
+        // Otro tipo de pieza (teja -> caballete...): la descripción era de la anterior.
+        ...(campo === "tipoProducto" && valor !== item.tipoProducto ? { descripcion: "" } : {}),
         // Si la línea acaba de cambiar y el servidor no ha dicho cómo se cobra, el
         // valor se calcula cuando responda (y no se borra el precio recién escrito).
         ...(campo !== "precioUnidad" ? {}
