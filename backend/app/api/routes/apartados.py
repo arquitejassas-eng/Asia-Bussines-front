@@ -29,6 +29,7 @@ from app.schemas.inventario import ProductoResponse
 from app.services import apartados as srv
 from app.services import siigo, siigo_cotizacion
 from app.services import importaciones_controladas, importar_cotizaciones, maquila, precios
+from app.services.capuchon import exigir_linea_de_capuchon
 from app.services.salida_apartado import registrar_salida
 from app.services.seccionados import CONVERSIONES_DE_LAMINA, LAMINA_LISA, SECCIONES_POR_TIPO_PRODUCTO
 
@@ -539,6 +540,7 @@ def crear_apartado(datos: ApartadoCrear, db: Session = Depends(get_db), usuario:
     # producción interna (para stock), solo Admin Inventario.
     if usuario.rol == RolUsuario.VENDEDOR and datos.orden_interna:
         raise HTTPException(status_code=403, detail="Las órdenes de producción interna las crea Admin Inventario.")
+    exigir_linea_de_capuchon(db, datos.items)
     precios.revisar_cotizacion(db, datos, usuario)
     # La encargada de la bodega solo crea traslados a una bodega sin
     # inventario (San Gil). Pueden salir de otra bodega (ej. la de Santander
@@ -943,6 +945,7 @@ def ordenar_lineas(
 def editar_apartado(
     apartado_id: int, datos: ApartadoEditar, db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_actual),
 ) -> Apartado:
+    exigir_linea_de_capuchon(db, datos.items)
     precios.revisar_cotizacion(db, datos, usuario)
     resultado = _editar_apartado(apartado_id, datos, db, usuario)
     numero = resultado.get("numero_cotizacion") if isinstance(resultado, dict) else getattr(resultado, "numero_cotizacion", "")
