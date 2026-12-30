@@ -1328,8 +1328,8 @@ def copiar_con_otro_nit(apartado_id: int, datos: CopiarConNitRequest, db: Sessio
     nit = re.sub(r"[^0-9A-Za-z]", "", datos.cliente_identificacion)
     if not nit:
         raise HTTPException(status_code=400, detail="Escribe el NIT o la cédula correcta.")
-    if nit == re.sub(r"[^0-9A-Za-z]", "", original.cliente_identificacion or ""):
-        raise HTTPException(status_code=400, detail="Ese es el mismo NIT que ya tiene la cotización.")
+    # Con el mismo NIT también se puede: sirve para rehacerla y agregarle líneas.
+    mismo_nit = nit == re.sub(r"[^0-9A-Za-z]", "", original.cliente_identificacion or "")
     partes = siigo_cotizacion.partes_de_la_cotizacion(db, original) or [original]
     if any(p.estado != EstadoApartado.APARTADO for p in partes):
         raise HTTPException(status_code=400, detail=(
@@ -1370,12 +1370,14 @@ def copiar_con_otro_nit(apartado_id: int, datos: CopiarConNitRequest, db: Sessio
             "que no se haya creado antes de volver a intentarlo."))
     numero_nuevo = creados[0].numero_cotizacion
     for parte in partes:
-        parte.siigo_error = f"Recuerda anular {siigo_viejo} en Siigo: se copió como {numero_nuevo} con el NIT {nit}."
+        parte.siigo_error = f"Recuerda anular {siigo_viejo} en Siigo: se copió como {numero_nuevo}" + ("." if mismo_nit else f" con el NIT {nit}.")
         parte.observaciones = ((parte.observaciones + " · ") if parte.observaciones else "") + (
-            f"Copiada como {numero_nuevo} con el NIT {nit} (la {numero_viejo} tenía otro NIT).")
+            f"Copiada como {numero_nuevo}." if mismo_nit
+            else f"Copiada como {numero_nuevo} con el NIT {nit} (la {numero_viejo} tenía otro NIT).")
     for parte in creados:
         parte.observaciones = ((parte.observaciones + " · ") if parte.observaciones else "") + (
-            f"Copia de la {numero_viejo} (tenía otro NIT); esa quedó anulada.")
+            f"Copia de la {numero_viejo}; esa quedó anulada." if mismo_nit
+            else f"Copia de la {numero_viejo} (tenía otro NIT); esa quedó anulada.")
     siigo_cotizacion.guardar_o_deshacer_en_siigo(db, creados[0], "")
     _revisar_importaciones(db, {numero_nuevo})
     nueva = db.query(Apartado).options(

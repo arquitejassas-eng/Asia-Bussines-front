@@ -685,7 +685,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
   const [errorCopia, setErrorCopia] = useState("");
   const [guardandoCopia, setGuardandoCopia] = useState(false);
   function abrirCopiaConNit(ap: ApartadoDeLista) {
-    setCopiandoNit(ap); setNitNuevo(""); setClienteNuevo(ap.cliente || ""); setErrorCopia("");
+    setCopiandoNit(ap); setNitNuevo(ap.clienteIdentificacion || ""); setClienteNuevo(ap.cliente || ""); setErrorCopia("");
   }
   async function confirmarCopiaConNit() {
     if (!copiandoNit || guardandoCopia) return;
@@ -693,7 +693,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
     setErrorCopia("");
     try {
       const numero = await a.copiarConOtroNit(copiandoNit.id, nitNuevo, clienteNuevo);
-      setMensajeInformativo(`Listo: quedó la ${numero} en Siigo con el NIT ${nitNuevo.trim()} y la ${copiandoNit.numeroCotizacion} quedó anulada aquí. `
+      setMensajeInformativo(`Listo: quedó la ${numero} en Siigo con el NIT ${nitNuevo.trim()} y la ${copiandoNit.numeroCotizacion} quedó anulada aquí. Si le faltan productos, edítala. `
         + `Anula la ${copiandoNit.siigoNumero || copiandoNit.numeroCotizacion} en Siigo.`);
       setCopiandoNit(null);
     } catch (err) {
@@ -1303,8 +1303,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           onClick={() => a.enlazarApartadoConSiigo(ap.id, ap.numeroCotizacion)}>Enlazar con una de Siigo</button>
       )}
       {a.puedeEditarApartados && ap.siigoId && ap.estado === "apartado" && !ap.ordenInterna && !ap.trasladoA && (
-        <button title="Siigo no deja cambiar el NIT: crea una igual con el NIT correcto y anula esta" onClick={() => abrirCopiaConNit(ap)}>
-          Copiar con otro NIT
+        <button title="Crea una igual en Siigo (mismo NIT u otro) y anula esta" onClick={() => abrirCopiaConNit(ap)}>
+          Copiar a una nueva
         </button>
       )}
       {(a.puedeCancelarApartados ? ESTADOS_CANCELABLES.includes(ap.estado) : esMiOrdenInterna(ap) && ap.estado === "apartado") && (
@@ -1448,8 +1448,8 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       )}
       {a.puedeEditarApartados && primeraActiva && primeraActiva.siigoId && !primeraActiva.ordenInterna && !primeraActiva.trasladoA
         && activas.length === grupo.length && grupo.every((parte) => parte.estado === "apartado") && (
-        <button title="Siigo no deja cambiar el NIT: crea una igual con el NIT correcto y anula esta" onClick={() => abrirCopiaConNit(primeraActiva)}>
-          Copiar con otro NIT
+        <button title="Crea una igual en Siigo (mismo NIT u otro) y anula esta" onClick={() => abrirCopiaConNit(primeraActiva)}>
+          Copiar a una nueva
         </button>
       )}
       {a.puedeCancelarApartados && activas.length > 0 && (
@@ -2606,14 +2606,14 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
       {copiandoNit && (
         <div className="rollos-modal-fondo" onClick={() => !guardandoCopia && setCopiandoNit(null)}>
           <div className="rollos-modal" role="dialog" aria-modal="true" aria-labelledby="copiar-nit-titulo" onClick={(e) => e.stopPropagation()}>
-            <h3 id="copiar-nit-titulo">Copiar la {copiandoNit.numeroCotizacion} con otro NIT</h3>
+            <h3 id="copiar-nit-titulo">Copiar la {copiandoNit.numeroCotizacion}</h3>
             <p className="rollos-texto-ayuda">
-              Se crea en Siigo una cotización igual (mismas líneas, precios e impuestos) con el NIT correcto; Siigo le da su número.
+              Se crea en Siigo una cotización igual (mismas líneas, precios e impuestos), con el mismo NIT u otro; Siigo le da su número.
               La <strong>{copiandoNit.numeroCotizacion}</strong> queda <strong>anulada</strong> aquí y su material pasa a la nueva.
               Después anula la {copiandoNit.siigoNumero || copiandoNit.numeroCotizacion} en Siigo.
             </p>
             <label>
-              NIT o cédula correcta *
+              NIT o cédula *
               <input value={nitNuevo} inputMode="numeric" maxLength={20} placeholder="Ej. 901497262" autoFocus
                 onChange={(e) => setNitNuevo(e.target.value)} />
             </label>
