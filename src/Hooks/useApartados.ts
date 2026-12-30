@@ -786,6 +786,8 @@ export function useApartados(sesion: { rol?: string; bodegaId?: number | null; p
         // "Material de las dos empresas" es solo para lámina por producir.
         empresa: modalidad !== "por_rollo" && item.empresa === AMBAS_EMPRESAS ? "" : item.empresa,
         codigoInterno: "", medida: "",
+        // La descripción era del tipo anterior (ej. «TEJAS» de material por rollo): no pasa al nuevo.
+        descripcion: modalidad === item.modalidad ? item.descripcion : "",
         productoId: null, productoCodigo: "", productoDescripcion: "", busquedaProducto: "",
         rolloId: null, rolloResumen: "", busquedaRollo: "",
         cantidad: modalidad === "rollo_completo" ? "1" : (item.modalidad === "rollo_completo" ? "" : item.cantidad),
