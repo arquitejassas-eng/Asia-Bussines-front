@@ -1336,9 +1336,7 @@ def copiar_con_otro_nit(apartado_id: int, datos: CopiarConNitRequest, db: Sessio
         raise HTTPException(status_code=400, detail="Escribe el NIT o la cédula correcta.")
     # Con el mismo NIT también se puede: sirve para rehacerla y agregarle líneas.
     mismo_nit = nit == re.sub(r"[^0-9A-Za-z]", "", original.cliente_identificacion or "")
-    if usuario.rol != RolUsuario.ADMIN_INVENTARIO and srv.esta_aprobada(db, original):
-        raise HTTPException(status_code=403, detail=(
-            f"La cotización {original.numero_cotizacion} ya está aprobada: solo Admin Inventario la puede copiar."))
+    # Aprobada también se copia: la nueva (otro número) queda sin aprobar.
     partes = siigo_cotizacion.partes_de_la_cotizacion(db, original) or [original]
     if any(p.estado != EstadoApartado.APARTADO for p in partes):
         raise HTTPException(status_code=400, detail=(

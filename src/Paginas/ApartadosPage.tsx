@@ -1302,8 +1302,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
         <button title="Si ya la hicieron a mano en Siigo: se enlaza con esa, sin crear otra" disabled={a.subiendoASiigo === ap.id}
           onClick={() => a.enlazarApartadoConSiigo(ap.id, ap.numeroCotizacion)}>Enlazar con una de Siigo</button>
       )}
-      {a.puedeEditarApartados && ap.siigoId && ap.estado === "apartado" && !ap.ordenInterna && !ap.trasladoA
-        && (sesion?.rol === "admin_inventario" || !ap.aprobadaPor) && (
+      {a.puedeEditarApartados && ap.siigoId && ap.estado === "apartado" && !ap.ordenInterna && !ap.trasladoA && (
         <button title="Crea una igual en Siigo (mismo NIT u otro) y anula esta" onClick={() => abrirCopiaConNit(ap)}>
           Copiar a una nueva
         </button>
@@ -1448,8 +1447,7 @@ function ApartadosPage({ sesion, onCerrarSesion, almacen }: { sesion: Sesion; on
           onClick={() => a.enlazarApartadoConSiigo(primeraActiva.id, numero)}>Enlazar con una de Siigo</button>
       )}
       {a.puedeEditarApartados && primeraActiva && primeraActiva.siigoId && !primeraActiva.ordenInterna && !primeraActiva.trasladoA
-        && activas.length === grupo.length && grupo.every((parte) => parte.estado === "apartado")
-        && (sesion?.rol === "admin_inventario" || !grupo.some((parte) => parte.aprobadaPor)) && (
+        && activas.length === grupo.length && grupo.every((parte) => parte.estado === "apartado") && (
         <button title="Crea una igual en Siigo (mismo NIT u otro) y anula esta" onClick={() => abrirCopiaConNit(primeraActiva)}>
           Copiar a una nueva
         </button>
